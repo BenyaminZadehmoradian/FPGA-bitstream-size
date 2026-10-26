@@ -1,0 +1,4 @@
+device,frames,config_bits_per_frame,dummy_bits_per_frame,luts_k,source_frames,source_luts
+LFE5U-25,7562,592,0,24,Project Trellis bitstream_format,ECP5 family datasheet (not fetched in this study)
+LFE5U-45,9470,846,2,44,Project Trellis bitstream_format,ECP5 family datasheet (not fetched in this study)
+LFE5U-85,13294,1136,0,84,Project Trellis bitstream_format,ECP5 family datasheet (not fetched in this study)

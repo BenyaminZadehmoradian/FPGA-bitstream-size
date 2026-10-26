@@ -1,0 +1,5 @@
+results/vivado_runs/
+*.jou
+*.log
+.Xil/
+__pycache__/

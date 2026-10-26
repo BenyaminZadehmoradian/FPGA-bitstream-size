@@ -1,0 +1,153 @@
+========================================================================
+1. UltraScale / UltraScale+ : bitstream = (frames * words/frame + overhead) * 32
+========================================================================
+device       table bits  computed bits  match  overhead %
+KU025       128,055,264    128,055,264   True     0.0134%
+KU035       128,055,264    128,055,264   True     0.0134%
+KU040       128,055,264    128,055,264   True     0.0134%
+KU060       192,999,264    192,999,264   True     0.0089%
+KU085       386,012,160    386,012,160   True     0.0124%
+KU095       286,746,912    286,746,912   True     0.0060%
+KU115       386,012,160    386,012,160   True     0.0124%
+VU065       200,713,824    200,713,824   True     0.0086%
+VU080       286,746,912    286,746,912   True     0.0060%
+VU095       286,746,912    286,746,912   True     0.0060%
+VU125       401,441,280    401,441,280   True     0.0120%
+VU160       602,155,936    602,155,936   True     0.0110%
+VU190       602,155,936    602,155,936   True     0.0110%
+VU440     1,031,730,976  1,031,730,976   True     0.0064%
+AU7P         24,586,336     24,586,336   True     0.0670%
+AU10P        42,799,456     42,799,456   True     0.0385%
+AU15P        42,799,456     42,799,456   True     0.0385%
+AU20P       123,449,056    123,449,056   True     0.0133%
+AU25P       123,449,056    123,449,056   True     0.0133%
+KU3P        123,449,056    123,449,056   True     0.0133%
+KU5P        123,449,056    123,449,056   True     0.0133%
+KU9P        212,086,240    212,086,240   True     0.0078%
+KU11P       188,647,264    188,647,264   True     0.0087%
+KU13P       229,605,952    229,605,952   True     0.0072%
+KU15P       290,744,896    290,744,896   True     0.0057%
+KU19P       521,959,264    521,959,264   True     0.0032%
+VU3P        213,752,800    213,752,800   True     0.0077%
+VU5P        427,519,232    427,519,232   True     0.0109%
+VU7P        427,519,232    427,519,232   True     0.0109%
+VU9P        641,272,864    641,272,864   True     0.0100%
+VU11P       679,913,248    679,913,248   True     0.0094%
+VU13P       906,547,008    906,547,008   True     0.0090%
+VU19P     1,592,895,936  1,592,895,936   True     0.0051%
+VU23P       521,959,264    521,959,264   True     0.0032%
+VU27P       906,547,008    906,547,008   True     0.0090%
+VU29P       906,547,008    906,547,008   True     0.0090%
+VU31P       226,632,928    226,632,928   True     0.0073%
+VU33P       226,632,928    226,632,928   True     0.0073%
+VU35P       453,279,488    453,279,488   True     0.0103%
+VU37P       679,913,248    679,913,248   True     0.0094%
+VU45P       453,279,488    453,279,488   True     0.0103%
+VU47P       679,913,248    679,913,248   True     0.0094%
+VU57P       679,913,248    679,913,248   True     0.0094%
+
+43/43 devices match the formula exactly.
+
+========================================================================
+2. Different part numbers with IDENTICAL full-bitstream length (same die)
+========================================================================
+  AMD 7-series       4,310,752 bits : 7S6, 7S15
+  AMD 7-series       9,934,432 bits : 7S25, 7A12T, 7A25T
+  AMD 7-series      17,536,096 bits : 7S50, 7A15T, 7A35T, 7A50T
+  AMD 7-series      29,494,496 bits : 7S75, 7S100
+  AMD 7-series      30,606,304 bits : 7A75T, 7A100T
+  AMD 7-series     149,880,032 bits : 7K420T, 7K480T
+  AMD 7-series     229,878,496 bits : 7VX550T, 7VX690T
+  AMD 7-series      16,669,920 bits : 7Z007S, 7Z010
+  AMD 7-series     106,571,232 bits : 7Z035, 7Z045
+  AMD US/US+       128,055,264 bits : KU025, KU035, KU040
+  AMD US/US+       386,012,160 bits : KU085, KU115
+  AMD US/US+       286,746,912 bits : KU095, VU080, VU095
+  AMD US/US+       602,155,936 bits : VU160, VU190
+  AMD US/US+        42,799,456 bits : AU10P, AU15P
+  AMD US/US+       123,449,056 bits : AU20P, AU25P, KU3P, KU5P
+  AMD US/US+       521,959,264 bits : KU19P, VU23P
+  AMD US/US+       427,519,232 bits : VU5P, VU7P
+  AMD US/US+       679,913,248 bits : VU11P, VU37P, VU47P, VU57P
+  AMD US/US+       906,547,008 bits : VU13P, VU27P, VU29P
+  AMD US/US+       226,632,928 bits : VU31P, VU33P
+  AMD US/US+       453,279,488 bits : VU35P, VU45P
+  Intel               21061280 bits : Cyclone V E A2, Cyclone V E A4
+  Intel               33958560 bits : Cyclone V E A5, Cyclone V GX C4, Cyclone V GX C5, Cyclone V GT D5, Cyclone V SE A2, Cyclone V SE A4, Cyclone V SX C2, Cyclone V SX C4
+  Intel               56167552 bits : Cyclone V E A7, Cyclone V GX C7, Cyclone V GT D7
+  Intel              102871776 bits : Cyclone V E A9, Cyclone V GX C9, Cyclone V GT D9
+  Intel               56057632 bits : Cyclone V SE A5, Cyclone V SE A6, Cyclone V SX C5, Cyclone V SX C6, Cyclone V ST D5, Cyclone V ST D6
+  Intel                    293 Mbits: Agilex 7 AGF006, Agilex 7 AGF008
+  Intel                    511 Mbits: Agilex 7 AGF012, Agilex 7 AGF014
+  Intel                    628 Mbits: Agilex 7 AGF019, Agilex 7 AGF023
+  Intel                    733 Mbits: Agilex 7 AGI019, Agilex 7 AGI023
+  Intel                    928 Mbits: Agilex 7 AGF022, Agilex 7 AGF027
+  Intel                    969 Mbits: Agilex 7 AGI022, Agilex 7 AGI027
+  Intel                   1436 Mbits: Agilex 7 AGI035, Agilex 7 AGI040
+
+========================================================================
+3. Resource ratio vs bitstream ratio (AMD 7-series, uncompressed)
+========================================================================
+pair                LC ratio  BRAM ratio  bitstream ratio
+7A35T -> 7A50T          1.57        1.50             1.00
+7A12T -> 7A25T          1.82        2.25             1.00
+7A50T -> 7A100T         1.94        1.80             1.75
+7A100T -> 7A200T        2.12        2.70             2.54
+7A35T -> 7A100T         3.05        2.70             1.75
+7K70T -> 7K160T         2.47        2.41             2.22
+7K160T -> 7K325T        2.01        1.37             1.71
+7K325T -> 7K410T        1.25        1.79             1.39
+7S25 -> 7S50            2.23        1.67             1.77
+7S50 -> 7S100           1.96        1.60             1.68
+
+Bits per logic cell (shows there is no single constant):
+  7S6         718 bits/LC
+  7S15        337 bits/LC
+  7S25        425 bits/LC
+  7S50        336 bits/LC
+  7S75        384 bits/LC
+  7S100       288 bits/LC
+  7A12T       776 bits/LC
+  7A15T      1054 bits/LC
+  7A25T       425 bits/LC
+  7A35T       527 bits/LC
+  7A50T       336 bits/LC
+  7A75T       405 bits/LC
+  7A100T      302 bits/LC
+  7A200T      361 bits/LC
+  7K70T       367 bits/LC
+  7K160T      330 bits/LC
+  7K325T      281 bits/LC
+  7K355T      316 bits/LC
+  7K410T      312 bits/LC
+  7K420T      359 bits/LC
+  7K480T      314 bits/LC
+
+========================================================================
+4. Lattice ECP5 configuration payload (frames * (bits + dummy))
+========================================================================
+  LFE5U-25     4,476,704 bits  payload ratio 1.00  LUT ratio 1.00
+  LFE5U-45     8,030,560 bits  payload ratio 1.79  LUT ratio 1.83
+  LFE5U-85    15,101,984 bits  payload ratio 3.37  LUT ratio 3.50
+  (payload only: commands, headers and per-frame CRC are not included)
+
+========================================================================
+5. Ideal configuration time = bits / (CCLK * bus width)  [lower bound]
+========================================================================
+device            SPI x1 @50MHz          SPI x4 @50MHz         SPI x4 @100MHz  SelectMAP x32 @100MHz
+7S25                   198.7 ms                49.7 ms                24.8 ms                 3.1 ms
+7A35T                  350.7 ms                87.7 ms                43.8 ms                 5.5 ms
+7A100T                 612.1 ms               153.0 ms                76.5 ms                 9.6 ms
+7A200T                1556.9 ms               389.2 ms               194.6 ms                24.3 ms
+7K325T                1831.0 ms               457.7 ms               228.9 ms                28.6 ms
+
+========================================================================
+6. Measured effect of compression (Meyer et al., DATE 2011, Spartan-6 LX45T)
+========================================================================
+  size: 1450 KB -> 920 KB compressed (36.6% smaller)
+  SPI x1 CR2     5297 ms ->   3382 ms  (36.2% faster)
+  SPI x1 CR40     292 ms ->    196 ms  (32.9% faster)
+  SPI x2 CR2     2671 ms ->   1699 ms  (36.4% faster)
+  SPI x2 CR40     161 ms ->    113 ms  (29.8% faster)
+  SPI x4 CR2     1348 ms ->    872 ms  (35.3% faster)
+  SPI x4 CR40      97 ms ->     73 ms  (24.7% faster)

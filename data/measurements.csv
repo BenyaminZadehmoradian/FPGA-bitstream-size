@@ -1,0 +1,47 @@
+study,device,scenario,metric,value,unit,note
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,full bitstream,size,1450,KB,traditional
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,compressed bitstream,size,920,KB,Xilinx compression
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,fast start-up (partial),size,314,KB,
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x1 CR2 full,config_time,5297,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x1 CR2 compressed,config_time,3382,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x1 CR2 fast start-up,config_time,1157,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x1 CR40 full,config_time,292,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x1 CR40 compressed,config_time,196,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x1 CR40 fast start-up,config_time,85,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x2 CR2 full,config_time,2671,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x2 CR2 compressed,config_time,1699,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x2 CR2 fast start-up,config_time,596,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x2 CR40 full,config_time,161,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x2 CR40 compressed,config_time,113,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x2 CR40 fast start-up,config_time,58,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x4 CR2 full,config_time,1348,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x4 CR2 compressed,config_time,872,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x4 CR2 fast start-up,config_time,311,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x4 CR40 full,config_time,97,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x4 CR40 compressed,config_time,73,ms,measured
+Meyer et al. DATE 2011,Spartan-6 XC6SLX45T,SPI x4 CR40 fast start-up,config_time,45,ms,measured
+Papadimitriou et al. TRETS 2011,Virtex-II Pro,CF -> PPC phase,throughput,0.33,MB/s,theoretical 64 MB/s
+Papadimitriou et al. TRETS 2011,Virtex-II Pro,PPC -> ICAP phase,throughput,1.17,MB/s,theoretical 95.3 MB/s
+Papadimitriou et al. TRETS 2011,Virtex-II Pro,ICAP -> config memory phase,throughput,77.32,MB/s,theoretical 95.3 MB/s
+Papadimitriou et al. TRETS 2011,Virtex-II Pro,AES partial 749737 B,config_time,3732.16,ms,model 2748.19 ms (26.36% error)
+Papadimitriou et al. TRETS 2011,Virtex-II Pro,DES/3DES partial 744037 B,config_time,3649.75,ms,model 2727.30 ms (25.27% error)
+Papadimitriou et al. TRETS 2011,Virtex-II Pro,Blanking 673895 B,config_time,3359.19,ms,model 2470.19 ms (26.46% error)
+Olivito et al. IET CDT,Virtex-5 LX110T,XPS_HWICAP from Flash,latency_per_MB,2900,ms/MB,
+Olivito et al. IET CDT,Virtex-5 LX110T,XPS_HWICAP from DDR2 no DMA,latency_per_MB,117,ms/MB,
+Olivito et al. IET CDT,Virtex-5 LX110T,XPS_HWICAP from DDR2 with DMA,latency_per_MB,34.7,ms/MB,
+Olivito et al. IET CDT,Virtex-5 LX110T,XPS_HWICAP on-chip no DMA,latency_per_MB,79,ms/MB,
+Olivito et al. IET CDT,Virtex-5 LX110T,XPS_HWICAP on-chip with DMA,latency_per_MB,28,ms/MB,
+Olivito et al. IET CDT,Virtex-5 LX110T,Multi-Mode ICAP on-chip,latency_per_MB,2.5,ms/MB,ICAP limit ~400 MB/s
+Vipin & Fahmy CSUR 2018,various,DyRACT,throughput,399.80,MB/s,survey table 3
+Vipin & Fahmy CSUR 2018,various,ZyCAP,throughput,382,MB/s,survey table 3
+Vipin & Fahmy CSUR 2018,Zynq,PCAP,throughput,128,MB/s,survey table 3
+Vipin & Fahmy CSUR 2018,Zynq,Xilinx ICAP no DMA,throughput,19,MB/s,survey table 3
+Vipin & Fahmy CSUR 2018,Zynq,Xilinx ICAP with DMA,throughput,67,MB/s,survey table 3
+Vipin & Fahmy CSUR 2018,various,Xilinx PLB controller,throughput,8.48,MB/s,survey table 3
+Vipin & Fahmy CSUR 2018,various,Xilinx AXI controller,throughput,9.10,MB/s,survey table 3
+Yan et al. TVLSI 2017,Xilinx and Altera,28 full bitstreams,memory_saved,23.77-58.68,%,range across algorithms
+Yan et al. TVLSI 2017,Xilinx 7-series (Zynq),11 default partial bitstreams,xilinx_compress_ratio,30.17,%,compressed/original
+Yan et al. TVLSI 2017,Xilinx 7-series (Zynq),default partial bitstreams RLE_x3,compress_ratio,12.86,%,compressed/original
+Sellers et al. FPL 2009,Virtex-4 LX25,empty frame removal,size_reduction,~90,%,abstract only
+Li & Hauck 2001,Virtex,configuration compression,compression_factor,4,x,simulation
+Hauck & Wilson 1999,not stated in abstract,adaptive runlength,compression_factor,3.6,x,
