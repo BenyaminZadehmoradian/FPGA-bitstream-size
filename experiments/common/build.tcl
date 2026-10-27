@@ -119,9 +119,13 @@ set status [catch {
         open_checkpoint routed.dcp
         downgrade_drcs
         dict for {k val} $props {
-            if {[catch {set_property $k $val [current_design]} e]} {
-                set ok 0
-                append err "set_property $k: $e; "
+            # a leading '?' marks an optional property: a failure is logged but
+            # the bitstream is still written
+            set optional [string match {[?]*} $k]
+            set key [string trimleft $k ?]
+            if {[catch {set_property $key $val [current_design]} e]} {
+                if {!$optional} { set ok 0 }
+                append err "set_property $key: $e; "
             }
         }
         if {$ok} {

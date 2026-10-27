@@ -12,26 +12,39 @@ META = {
         "H2: سود زمانی compression از سود اندازه‌ای کمتر است، چون `TPL` ثابت است؛ و هر چه رابط سریع‌تر باشد، این اختلاف بیشتر می‌شود.",
         "H3: `calc_config_time` (اگر در این نسخه‌ی Vivado موجود باشد) با مدل `TPL + bits/(width × f)` سازگار است.",
     ],
-    "independent": "دیوایس × variant (بدون/با compression، SPI x1/x4).",
+    "independent": "دیوایس × حالت کانفیگ (SPIx1، SPIx4، BPI16، SelectMAP32) × compression.",
     "controls": "RTL (۳۰٪ LUT ناهمگن + شمارنده)، Vivado، directiveها.",
-    "measured": "اندازه‌ی بیت‌استریم، خروجی خام `calc_config_time` در vivado.log، زمان مدل‌شده برای رابط‌ها.",
+    "measured": "اندازه‌ی بیت‌استریم، `calc_config_time` (typical/min/max، با clk_freq و POR ramp) برای هر CONFIG_MODE، زمان مدل datasheet.",
 }
 DEVICES = ["xc7a35t", "xc7a100t", "xc7a200t", "xc7z020", "xc7k160t", "xcau25p", "xcku3p", "xczu3eg"]
-VARIANTS = [("u", {"BITSTREAM.GENERAL.COMPRESS": "FALSE"}),
-            ("c", {"BITSTREAM.GENERAL.COMPRESS": "TRUE"}),
-            ("u_spi4", {"BITSTREAM.GENERAL.COMPRESS": "FALSE", "BITSTREAM.CONFIG.SPI_BUSWIDTH": "4"}),
-            ("c_spi4", {"BITSTREAM.GENERAL.COMPRESS": "TRUE", "BITSTREAM.CONFIG.SPI_BUSWIDTH": "4"})]
-CCT_ARGS = [[], ["-verbose"]]
+# calc_config_time (Vivado 2025.2 help, see work/preflight/calc_config_time_help.txt):
+#   calc_config_time [-max|-min|-typical] [-por_ramp ms] [-clk_freq MHz] [-bitstream_size bits]
+#   "The Device Configuration Mode must be defined" -> CONFIG_MODE is set per variant.
+CCT_ARGS = [["-typical"], ["-min"], ["-max"], ["-typical", "-clk_freq", "100"], ["-typical", "-por_ramp", "10"]]
+CCT_NAMES = ["typical", "min", "max", "typ_clk100", "typ_por10"]
 MISSING = []
 
-# interface name, bus width, clock (Hz) - maximum documented clocks (DS181/DS922/UG470/UG570)
-IFACES = {
-    "7": [("JTAG @30MHz", 1, 30e6), ("SPI x1 @66MHz", 1, 66e6), ("SPI x4 @66MHz", 4, 66e6),
-          ("BPI x16 @66MHz", 16, 66e6), ("SelectMAP x32 @100MHz", 32, 100e6)],
-    "Z7": [("JTAG @30MHz", 1, 30e6), ("PCAP @128MB/s (ZyCAP)", 8, 128e6), ("PCAP x32 @100MHz", 32, 100e6)],
-    "US+": [("JTAG @30MHz", 1, 30e6), ("SPI x4 @125MHz", 4, 125e6), ("SPI x8 @125MHz", 8, 125e6),
-            ("SelectMAP x32 @125MHz", 32, 125e6)],
-}
+# variant -> (props, bus width, clock MHz used by the model, master clock?)
+def variants_for(f):
+    rate = "66" if f in ("7", "Z7") else "63.8"
+    off = {"BITSTREAM.GENERAL.COMPRESS": "FALSE"}
+    on = {"BITSTREAM.GENERAL.COMPRESS": "TRUE"}
+    modes = [
+        ("spi1", {"?CONFIG_MODE": "SPIx1", "?BITSTREAM.CONFIG.CONFIGRATE": rate}, 1, float(rate)),
+        ("spi4", {"?CONFIG_MODE": "SPIx4", "?BITSTREAM.CONFIG.SPI_BUSWIDTH": "4",
+                  "?BITSTREAM.CONFIG.CONFIGRATE": rate}, 4, float(rate)),
+        ("bpi16", {"?CONFIG_MODE": "BPI16", "?BITSTREAM.CONFIG.CONFIGRATE": rate}, 16, float(rate)),
+        ("smap32", {"?CONFIG_MODE": "S_SELECTMAP32"}, 32, 100.0),
+    ]
+    out, model = [], {}
+    for name, props, w, mhz in modes:
+        for tag, c in (("u", off), ("c", on)):
+            v = "%s_%s" % (tag, name)
+            out.append((v, dict(c, **props)))
+            model[v] = (w, mhz)
+    return out, model
+
+
 TPL_MS = {"7": 5.0, "Z7": 5.0, "US+": 7.5}   # DS181-183, DS922/923/925
 
 
@@ -53,8 +66,10 @@ def points(ctx):
             MISSING.append(dev)
             continue
         luts, _, _ = resources(ctx, part)
+        f = fam(part)
+        variants, _ = variants_for(f)
         gen = {"LANES": min(lanes_for(0.3, luts), 400), "HETERO": 1, "COUNTER": 1}
-        pts.append(build_point(dev, part, gen, labels={"family": fam(part)}, variants=VARIANTS,
+        pts.append(build_point(dev, part, gen, labels={"family": f}, variants=variants,
                                cct=True, cct_args=CCT_ARGS, device=dev))
     return pts
 
@@ -65,47 +80,57 @@ def report(rows, env):
     byp = {}
     for r in ok:
         byp.setdefault(r["point"], {})[r["variant"]] = r
-    L += ["## ۳. اندازه‌ها و خروجی `calc_config_time`", ""]
-    tab = []
+    L += ["## ۳. اندازه‌ها، `calc_config_time` و مدل", "",
+          "مدل: `T = TPL + bits / (width × f)`؛ `f` برای حالت‌های master همان CONFIGRATE و برای SelectMAP slave ۱۰۰ MHz است. "
+          "`calc_config_time` شامل زمان init دستگاه هم هست؛ ستون «POR ramp ۱۰ ms» اثر تغذیه را نشان می‌دهد.", ""]
+    tab, pairs = [], []
     for p, vs in byp.items():
-        for v in ("u", "c", "u_spi4", "c_spi4"):
-            r = vs.get(v)
-            if not r:
+        f = next(iter(vs.values())).get("family") or fam(next(iter(vs.values()))["part"])
+        _, model = variants_for(f)
+        for v in sorted(vs, key=lambda x: (x[2:], x[0])):
+            r = vs[v]
+            bits = lib.to_int(r["bin_bytes"]) * 8
+            w, mhz = model.get(v, (None, None))
+            tm = TPL_MS.get(f, 5.0) + bits / (w * mhz * 1e6) * 1e3 if w else None
+            cc = [lib.to_float(r.get("cct%d_ms" % i)) for i in range(len(CCT_NAMES))]
+            typ = cc[3] if v.endswith("smap32") and cc[3] else cc[0]
+            tab.append([p, v, lib.fnum(r["bin_bytes"]), lib.fnum(tm, 1), lib.fnum(typ, 1), lib.fnum(cc[1], 1),
+                        lib.fnum(cc[2], 1), lib.fnum(cc[4], 1),
+                        ("%.2f" % (typ / tm)) if typ and tm else "—"])
+            if typ and tm:
+                pairs.append((tm, typ))
+    L += [lib.md_table(["دیوایس", "variant", "اندازه (B)", "مدل (ms)", "cct typical (ms)", "cct min", "cct max",
+                        "cct POR ramp 10ms", "cct ÷ مدل"], tab), ""]
+    L += ["## ۴. سود compression در زمان (از `calc_config_time`)", ""]
+    gt, gains = [], []
+    for p, vs in byp.items():
+        for m in ("spi1", "spi4", "bpi16", "smap32"):
+            u, c = vs.get("u_" + m), vs.get("c_" + m)
+            if not (u and c):
                 continue
-            raw = r.get("cct0_raw") or r.get("cct1_raw") or ""
-            tab.append([p, v, lib.fnum(r["bin_bytes"]), lib.fnum(r.get("cct0_ms") or r.get("cct1_ms"), 1),
-                        raw[:120].replace("|", "/")])
-    L += [lib.md_table(["دیوایس", "variant", "اندازه (B)", "calc_config_time (ms)", "خروجی خام (کوتاه‌شده)"], tab), "",
-          "> اگر ستون `calc_config_time` خالی است، در vivado.log بخش `@@CCT_HELP` راهنمای دستور در این نسخه را دارد؛ آن را بفرستید تا آرگومان‌ها تنظیم شوند.", ""]
-
-    L += ["## ۴. مدل زمان: `T = TPL + bits / (width × f)`", "",
-          "`TPOR` (تا ۵۰ ms در 7-series و ۶۵ ms در UltraScale+، با ramp تغذیه) جدا است و به آن اضافه می‌شود؛ مستقل از طراحی است.", ""]
-    mt = []
-    gains = []
-    for p, vs in byp.items():
-        if "u" not in vs or "c" not in vs:
-            continue
-        f = vs["u"].get("family") or fam(vs["u"]["part"])
-        ub, cb = lib.to_int(vs["u"]["bin_bytes"]) * 8, lib.to_int(vs["c"]["bin_bytes"]) * 8
-        tpl = TPL_MS.get(f, 5.0)
-        for name, w, hz in IFACES.get(f, IFACES["7"]):
-            tu = tpl + ub / (w * hz) * 1e3
-            tc = tpl + cb / (w * hz) * 1e3
-            mt.append([p, name, lib.fnum(tu, 1), lib.fnum(tc, 1), lib.pct(1 - cb / ub), lib.pct(1 - tc / tu)])
-            gains.append((w * hz, 1 - cb / ub, 1 - tc / tu))
-    L += [lib.md_table(["دیوایس", "رابط", "بدون comp. (ms)", "با comp. (ms)", "کاهش اندازه", "کاهش زمان"], mt), ""]
+            i = 3 if m == "smap32" else 0
+            tu, tc = lib.to_float(u.get("cct%d_ms" % i)), lib.to_float(c.get("cct%d_ms" % i))
+            su, sc = lib.to_int(u["bin_bytes"]), lib.to_int(c["bin_bytes"])
+            if tu and tc:
+                gt.append([p, m, lib.pct(1 - sc / su), lib.pct(1 - tc / tu), lib.fnum(tu, 1), lib.fnum(tc, 1)])
+                gains.append((1 - sc / su, 1 - tc / tu, m))
+    L += [lib.md_table(["دیوایس", "حالت", "کاهش اندازه", "کاهش زمان", "زمان بدون comp. (ms)", "زمان با comp. (ms)"], gt)
+          if gt else "داده‌ای از `calc_config_time` به دست نیامد؛ پیوست خطاها و `work/S08/*/vivado.log` را ببینید.", ""]
     L += ["## ۵. بررسی فرضیه‌ها", ""]
     if gains:
-        h2 = all(g[2] <= g[1] + 1e-9 for g in gains)
-        fast = [g for g in gains if g[0] >= 1e9]; slow = [g for g in gains if g[0] < 1e8]
+        h2 = all(g[1] <= g[0] + 1e-6 for g in gains)
         L.append("- **H2** (سود زمانی ≤ سود اندازه): %s" % verdict(h2))
-        if fast and slow:
-            L.append("  - میانگین «کاهش زمان ÷ کاهش اندازه» در رابط‌های کند: %s، در رابط‌های سریع: %s" % (
-                lib.pct(lib.mean([g[2] / g[1] for g in slow if g[1]])), lib.pct(lib.mean([g[2] / g[1] for g in fast if g[1]]))))
-    cct = [(lib.to_float(vs[v].get("cct0_ms") or vs[v].get("cct1_ms")), vs[v]) for vs in byp.values() for v in vs
-           if (vs[v].get("cct0_ms") or vs[v].get("cct1_ms"))]
-    L.append("- **H3** (`calc_config_time` موجود و سازگار): %s" % (
-        verdict(None) + " — خروجی قابل‌خواندن به دست نیامد" if not cct else "%d مقدار خوانده شد؛ با جدول ۴ مقایسه کنید." % len(cct)))
+        for m in ("spi1", "spi4", "bpi16", "smap32"):
+            gm = [g for g in gains if g[2] == m and g[0]]
+            if gm:
+                L.append("  - %s: میانگین «کاهش زمان ÷ کاهش اندازه» = %s" % (m, lib.pct(lib.mean([g[1] / g[0] for g in gm]))))
+    if pairs:
+        fit = lib.linfit([p[0] for p in pairs], [p[1] for p in pairs])
+        r = lib.pearson([p[0] for p in pairs], [p[1] for p in pairs])
+        L.append("- **H3** (calc_config_time سازگار با مدل): r = %s، برازش cct = %.1f + %.3f × مدل (R² = %.3f)" % (
+            ("%.3f" % r) if r is not None else "—", fit[0], fit[1], fit[2]) if fit else "- **H3**: —")
+    else:
+        L.append("- **H3**: " + verdict(None))
     L += ["", "## ۶. جمع‌بندی", "",
-          "- این مطالعه زمان را **مدل** می‌کند؛ اندازه‌گیری واقعی روی برد در S09 (اختیاری) انجام می‌شود.", ""]
+          "- این مطالعه زمان را از روی اندازه‌ی واقعی بیت‌استریم **تخمین** می‌زند (مدل datasheet و ابزار رسمی AMD)؛ اندازه‌گیری روی برد در S09 است.", ""]
     return "\n".join(L + failures(rows))

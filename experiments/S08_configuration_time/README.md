@@ -16,9 +16,9 @@
 
 | مورد | مقدار |
 |---|---|
-| متغیر مستقل | دیوایس × variant (بدون/با compression، SPI x1/x4). |
+| متغیر مستقل | دیوایس × حالت کانفیگ (SPIx1، SPIx4، BPI16، SelectMAP32) × compression. |
 | متغیرهای کنترل | RTL (۳۰٪ LUT ناهمگن + شمارنده)، Vivado، directiveها. |
-| خروجی‌ها | اندازه‌ی بیت‌استریم، خروجی خام `calc_config_time` در vivado.log، زمان مدل‌شده برای رابط‌ها. |
+| خروجی‌ها | اندازه‌ی بیت‌استریم، `calc_config_time` (typical/min/max، با clk_freq و POR ramp) برای هر CONFIG_MODE، زمان مدل datasheet. |
 | flow | `build` (`experiments/common/build.tcl`) |
 | دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a100t`, `xc7a200t`, `xc7z020`, `xc7k160t`, `xcau25p`, `xcku3p`, `xczu3eg` |
 
