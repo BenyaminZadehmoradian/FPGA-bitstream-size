@@ -114,10 +114,11 @@ def part_info(part, parts):
 
 def frame_words(part):
     """Words per configuration frame for the architecture of `part`."""
-    p = part.lower()
+    # xc = commercial, xa = automotive, xq = defence-grade: same dies
+    p = re.sub(r"^x[acq]", "xc", part.lower())
     if p.startswith("xc7"):
         return 101
-    if p.startswith("xczu") or p.startswith("xcau") or re.match(r"xc(ku|vu)\d+p", p):
+    if p.startswith(("xczu", "xcau", "xcsu", "xck2", "xcu2", "xcu3")) or re.match(r"xc(ku|vu)\d+p", p):
         return 93
     if re.match(r"xc(ku|vu)\d+", p):
         return 123

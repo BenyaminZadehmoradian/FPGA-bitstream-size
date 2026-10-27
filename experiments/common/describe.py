@@ -11,6 +11,18 @@ EXPECT = {
     "S07": "UG909؛ VERSATILE 2025 (۵ RM، همه ۱,۲۳۸,۳۰۸ B)؛ Duhem 2012 (AES enc/dec/blackbox هم‌اندازه).",
     "S08": "UG470/UG570 (calc_config_time)؛ DS181–183، DS922/923/925 (TPL/TPOR)؛ Meyer 2011.",
     "S09": "Meyer 2011 (Spartan-6، زمان ثابت ۲۰ تا ۳۰ ms)؛ PG213 (زمان = bits/BW بدون TPOR).",
+    "S10": "«A New Placement Approach to Minimizing FPGA Reconfiguration Data» (IEEE 4595554) ایده‌ی جایابی برای کم کردن داده‌ی بازپیکربندی را برای partial مطرح کرده است؛ Fritzsch 2022 فشرده‌سازی در سطح بیت‌استریم (iCE40، تا ۷۹٪). اندازه‌گیری کنترل‌شده روی compression خود Xilinx (MFW) با pblock هم‌تراز با ردیف frame پیدا نشد.",
+    "S11": "UG901 (گزینه‌های synth_design)؛ اثر روی اندازه‌ی بیت‌استریم در ادبیات اندازه‌گیری نشده است.",
+    "S12": "UG904 (directiveهای opt/place/phys_opt/route و Auto_n مبتنی بر ML)؛ S06: تا +۱۶٪ با AltSpreadLogic_high.",
+    "S13": "UG903/UG906؛ فرض: فشار timing منطق را تکثیر و پخش می‌کند.",
+    "S14": "Iša 2017 (FIR تکراری بسیار فشرده‌پذیر)؛ VERSATILE 2025؛ Koch (IP واقعی).",
+    "S15": "UG901 (ram_style، use_dsp، srl_style)؛ UG473/UG474 (ساختار frame برای BRAM/CLB).",
+    "S16": "UG470 (UNUSEDPIN، frameهای IOB/clock)؛ UG472 (منابع کلاک).",
+    "S17": "UG470 جدول ۱-۱ (اندازه فقط به دای وابسته است)؛ DS181/DS925 (درجه‌ها).",
+    "S18": "Yan 2017 (r ≈ ۰٫۹۸ بین LUT٪ و gzip روی Zynq partial)؛ این مطالعه همه‌ی عوامل را با هم و با کف نویز می‌سنجد.",
+    "S19": "بهینه‌سازی مبتنی بر مدل جانشین (Bayesian optimisation / SMAC) برای تنظیم ابزار FPGA در ادبیات برای timing/مساحت استفاده شده است؛ برای اندازه‌ی بیت‌استریم/زمان کانفیگ نمونه‌ای پیدا نشد.",
+    "S20": "UG909 (frame کل ارتفاع clock region؛ RESET_AFTER_RECONFIG؛ SNAPPING_MODE)؛ S07.",
+    "S21": "UG908 پیوست C (فهرست خواص bitstream)؛ S05 (زیرمجموعه‌ی دستی).",
 }
 
 
@@ -39,6 +51,8 @@ def main(studies):
               "## اجرا", "", "```bash"]
         if m.get("manual"):
             L.append("python3 experiments/run.py hw --part <part-of-your-board>   # e.g. xc7a35tcpg236-1")
+        elif m.get("adaptive"):
+            L.append("python3 experiments/run.py run %s -j 8     # %d rounds; each round is proposed from the previous results" % (m["id"], m["adaptive"]["rounds"]))
         else:
             L.append("python3 experiments/run.py run %s -j 2" % m["id"])
         L += ["```", "", "## خروجی", "",

@@ -1,6 +1,10 @@
 # آزمایش‌های Vivado: اندازه‌ی بیت‌استریم و زمان کانفیگ
 
-این پوشه ۹ مطالعه‌ی **مستقل** دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند.
+این پوشه ۲۱ مطالعه‌ی **مستقل** دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند.
+
+- S01 تا S09: پرسش‌های اصلی.
+- S10 تا S21: همه‌ی عوامل پیاده‌سازی، به‌علاوه‌ی دو مطالعه‌ی هوش مصنوعی.
+- نقشه‌ی کامل عوامل و نقش AI: [`docs/factors_and_ai.md`](../docs/factors_and_ai.md).
 
 ## اصول طراحی آزمایش
 
@@ -34,7 +38,13 @@ python3 experiments/run.py summary                       # experiments/SUMMARY.m
 python3 experiments/run.py hw --part xc7a35tcpg236-1 --repeats 5
 ```
 
-گزینه‌ها: `-j N` تعداد Vivado موازی، `--force` اجرای دوباره، `--keep-dcp` نگه داشتن checkpointها، `--timeout` (ثانیه، پیش‌فرض ۴ ساعت برای هر نقطه).
+گزینه‌ها:
+
+- `-j N`: تعداد Vivado موازی.
+- `--force`: اجرای دوباره.
+- `--keep-dcp`: نگه داشتن checkpointها.
+- `--timeout`: ثانیه، پیش‌فرض ۴ ساعت برای هر نقطه؛ S21 خودش حداقل ۱۶ ساعت می‌گیرد.
+- `--only`: فقط نقاط انتخاب‌شده.
 
 ## مطالعه‌ها
 
@@ -49,6 +59,40 @@ python3 experiments/run.py hw --part xc7a35tcpg236-1 --repeats 5
 | [S07](S07_partial_reconfiguration/README.md) | DFX / partial | ۳ | ۳۰ تا ۶۰ دقیقه |
 | [S08](S08_configuration_time/README.md) | زمان کانفیگ | تا ۸ | ۱ تا ۲ ساعت |
 | [S09](S09_hardware_programming_time/README.md) | زمان واقعی روی برد (اختیاری) | ۲ build + برنامه‌ریزی | ۱۵ دقیقه |
+| [S10](S10_floorplan_compaction/README.md) | floorplan: مساحت، شکل، هم‌ترازی با ردیف frame، محل pblock | ۳۷ | ۴ ساعت |
+| [S11](S11_synthesis_options/README.md) | همه‌ی گزینه‌های `synth_design` (۲ طراحی) | ۷۶ | ۹ ساعت |
+| [S12](S12_implementation_options/README.md) | همه‌ی گزینه‌های opt/power_opt/place/phys_opt/route و `Auto_n` | ۵۶ | ۷ ساعت |
+| [S13](S13_timing_constraint/README.md) | جاروب قید کلاک | ۱۸ | ۲ ساعت |
+| [S14](S14_real_designs/README.md) | PicoRV32، SHA-256، AES: پیکربندی، تکثیر و ترکیب | ۲۶ | ۵ ساعت |
+| [S15](S15_implementation_style/README.md) | BRAM/LUTRAM/FF، DSP/LUT، SRL/FF (فاکتوریل) | ۱۲ | ۱٫۵ ساعت |
+| [S16](S16_io_clocking/README.md) | تعداد و استاندارد I/O، کلاک و MMCM، UNUSEDPIN | ۲۲ | ۲٫۵ ساعت |
+| [S17](S17_speed_temperature_grade/README.md) | درجه‌ی سرعت/دما/ولتاژ، xa/xq روی یک دای | ۵۴ | ۴ ساعت |
+| [S18](S18_random_doe/README.md) | ۱۶۰ نقطه‌ی تصادفی روی همه‌ی عوامل + ۱۲ تکرار نویز (داده‌ی ML) | ۱۷۲ | ۹ ساعت |
+| [S19](S19_ai_guided_optimization/README.md) | **AI**: مدل جانشین در برابر جست‌وجوی تصادفی (تطبیقی، ۸ دور) | ۶۴ | ۴ ساعت |
+| [S20](S20_dfx_alignment/README.md) | partial: ارتفاع و هم‌ترازی pblock، compression، reset | ۱۱ | ۲ ساعت |
+| [S21](S21_all_bitstream_properties/README.md) | همه‌ی خواص bitstream و همه‌ی مقادیر مجاز (از خود Vivado) | ۲ (چند صد variant) | ۳ تا ۸ ساعت |
+
+زمان‌های S10 تا S21 تخمینی و برای `-j 1` روی یک دسکتاپ هستند (هر نقطه روی xc7a100t حدود ۴ تا ۸ دقیقه). با `-j 6` تقریباً بر ۵ تقسیم می‌شوند.
+
+### ابزارهای جدید (S10 به بعد)
+
+- **`rtl/top2.v`:** نسخه‌ی گسترش‌یافته‌ی `top.v` با:
+  - سبک حافظه، ضرب و شیفت؛
+  - تعداد I/O، تعداد کلاک و MMCM؛
+  - `SEED` (برای تکرار نویز).
+- **`rtl/real_top.v`:** هسته‌های واقعی (`rtl/third_party`) پشت سه پایه.
+- **`common/build.tcl`** knobهای تازه دارد (همه اختیاری؛ پیش‌فرض‌ها همان رفتار S01 تا S08 را می‌دهند):
+  - قید کلاک و XDC؛
+  - directive برای opt، power_opt، phys_opt و phys_opt بعد از route؛
+  - **pblock خودکار** با پارامترهای fill، ارتفاع بر حسب clock region، جابه‌جایی و محل؛
+  - **معیارهای جای‌پا**: ستون × clock region که جایابی و مسیریابی لمس می‌کنند؛
+  - WNS، TNS، توان، تعداد control set و ترکیب سلول‌ها؛
+  - **فهرست خودکار همه‌ی خواص bitstream**.
+- **`run.py run SNN --only a,b*`:** فقط چند نقطه را اجرا می‌کند (برای آزمون سریع).
+- **`run.py ml`:** تحلیل یادگیری ماشین روی نتایج همه‌ی مطالعه‌ها. خروجی در `ml/results/report.md` نوشته می‌شود. با scikit-learn از random forest و gradient boosting استفاده می‌کند؛ بدون آن، ridge خالص پایتون.
+- **مطالعه‌ی تطبیقی (S19):**
+  - runner آن را دور به دور اجرا می‌کند و نتایج هر دور به `propose()` دور بعد داده می‌شود.
+  - اگر اجرا قطع شود، دورهای انجام‌شده دوباره استفاده می‌شوند.
 
 ## خروجی هر مطالعه
 

@@ -11,10 +11,11 @@ Commands
   python3 experiments/run.py preflight            # Vivado version + installed parts
   python3 experiments/run.py list                 # show studies and their points
   python3 experiments/run.py run S01 [S02 ...]    # run studies (or: run all)
-        [-j N] [--force] [--dry-run] [--keep-dcp] [--timeout SEC]
+        [-j N] [--force] [--dry-run] [--keep-dcp] [--timeout SEC] [--only ID,PATTERN]
   python3 experiments/run.py report S01|all       # rebuild results.csv + report.md
   python3 experiments/run.py summary              # cross-study SUMMARY.md
   python3 experiments/run.py describe             # regenerate study README.md files
+  python3 experiments/run.py ml                   # ML analysis of all results (experiments/ml)
   python3 experiments/run.py hw --part xc7a35tcpg236-1 [--repeats 5]   # optional S09
 """
 import argparse, concurrent.futures as cf, glob, importlib.util, json, os, random, shutil, sys, time
@@ -135,10 +136,19 @@ def collect(study, pt, rundir):
         for s in ("_used", "_avail", "_pct"):
             base[k + s] = util.get(k + s, "")
     for k in ("lut_cells", "ff_cells", "bram_cells", "dsp_cells", "part_LUT_ELEMENTS",
-              "part_FLIPFLOPS", "part_BLOCK_RAMS", "part_DSP", "part_SLICES", "pblock_range",
-              "clock_region"):
+              "part_FLIPFLOPS", "part_BLOCK_RAMS", "part_DSP", "part_SLICES", "part_SPEED",
+              "part_TEMPERATURE_GRADE_LETTER", "pblock_range", "clock_region"):
         if k in facts:
             base[k] = facts[k]
+    for k, v in facts.items():          # metrics (m_*), pblock (pb_*), post-synthesis (s_*)
+        if k.startswith(("m_", "pb_", "s_")):
+            base[k] = v
+    auto = {}
+    ap = os.path.join(rundir, "auto_variants.csv")
+    if os.path.isfile(ap):
+        for r in lib.read_csv(ap):
+            if r.get("variant", "-") != "-":
+                auto[r["variant"]] = r
     expected, src = lib.doc_bits(base["device"] or pt.get("device", ""))
     if os.path.isfile(os.path.join(rundir, "FAILED")):
         msg = open(os.path.join(rundir, "FAILED"), errors="replace").readline().strip()
@@ -158,6 +168,14 @@ def collect(study, pt, rundir):
             row = dict(base, variant=v, kind=kind, status="OK" if o["ok"] == "1" else "ERROR",
                        error=o.get("error", "")[:300])
             row["variant_props"] = json.dumps(dict(pt.get("variant_props", {}).get(v, {})))
+            a = auto.get(v) or (auto.get(v[:-1]) if v.endswith("c") else None)
+            if a:
+                comp = v not in auto
+                props = {a["property"]: a["value"]}
+                if comp:
+                    props["BITSTREAM.GENERAL.COMPRESS"] = "TRUE"
+                row.update(auto_property=a["property"], auto_value=a["value"], auto_default=a["default"],
+                           auto_compressed=int(comp), variant_props=json.dumps(props))
             if kind == "full":
                 row["doc_bits"] = expected or ""
                 row["doc_source"] = src
@@ -215,10 +233,11 @@ def run_point(study, pt, args, vivado):
         tcl = os.path.join(COMMON, study.META.get("tcl", "build.tcl"))
         t0 = time.time()
         print("[run ] %s" % tag, flush=True)
-        rc = lib.run_vivado(vivado, tcl, "point.tcl", rundir, args.timeout)
+        tmo = max(args.timeout, study.META.get("min_timeout", 0))
+        rc = lib.run_vivado(vivado, tcl, "point.tcl", rundir, tmo)
         if rc == "timeout":
             with open(os.path.join(rundir, "FAILED"), "w") as f:
-                f.write("timeout after %d s\n" % args.timeout)
+                f.write("timeout after %d s\n" % tmo)
         elif rc != 0 and not os.path.isfile(os.path.join(rundir, "FAILED")):
             with open(os.path.join(rundir, "FAILED"), "w") as f:
                 f.write("vivado exit code %s (see vivado.log)\n" % rc)
@@ -253,6 +272,60 @@ def write_report(study, rows=None):
     print("[report] %s" % os.path.relpath(os.path.join(rd, "report.md"), lib.ROOT))
 
 
+def select(pts, only):
+    """--only a,b,c (point ids or fnmatch patterns)."""
+    if not only:
+        return pts
+    import fnmatch
+    pats = [p.strip() for p in only.split(",") if p.strip()]
+    return [p for p in pts if any(fnmatch.fnmatch(p["id"], q) for q in pats)]
+
+
+def run_batch(study, todo, args, vivado, rows_by_point, rd, order):
+    with cf.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as ex:
+        futs = {ex.submit(run_point, study, pt, args, vivado): pt for pt in todo}
+        for fut in cf.as_completed(futs):
+            pt = futs[fut]
+            try:
+                rows_by_point[pt["id"]] = fut.result()
+            except Exception as e:  # keep going with the other points
+                rows_by_point[pt["id"]] = [{"study": study.META["id"], "point": pt["id"],
+                                            "status": "RUNNER_ERROR", "error": str(e)[:300]}]
+            ordered = [r for p in order for r in rows_by_point.get(p["id"], [])]
+            lib.write_csv(os.path.join(rd, "results.csv"), ordered)   # after every point
+
+
+def saved_points(study):
+    """Points of an adaptive study = the point.json files already in work/<study>/."""
+    sdir = os.path.join(lib.WORK, study.META["id"])
+    pts = []
+    for p in sorted(glob.glob(os.path.join(sdir, "*", "point.json"))):
+        try:
+            pts.append(json.load(open(p)))
+        except (OSError, ValueError):
+            pass
+    return pts
+
+
+def run_adaptive(study, ctx, args, vivado, rows_by_point, rd):
+    """Rounds of propose -> run -> learn. A round that already has run
+    directories is reused, so the study can be resumed like any other."""
+    rounds = study.META["adaptive"]["rounds"]
+    all_pts = []
+    for k in range(rounds):
+        tag = "r%02d_" % k
+        done = [p for p in saved_points(study) if p["id"].startswith(tag)]
+        hist = [r for p in all_pts for r in rows_by_point.get(p["id"], [])]
+        pts = done or study.propose(ctx, hist, k)
+        if not pts:
+            break
+        print("=== %s round %d/%d (%d points%s)" % (study.META["id"], k + 1, rounds, len(pts),
+                                                    ", resumed" if done else ""), flush=True)
+        all_pts += pts
+        run_batch(study, pts, args, vivado, rows_by_point, rd, all_pts)
+    return all_pts
+
+
 def cmd_run(args):
     vivado = lib.find_vivado()
     if not vivado and not args.dry_run:
@@ -267,25 +340,23 @@ def cmd_run(args):
             if args.studies == ["all"]:
                 print("[skip] %s is manual (%s)" % (sid, study.META.get("manual")))
                 continue
-        pts = study.points(ctx)
-        print("=== %s  %s  (%d points)" % (study.META["id"], study.META["title"], len(pts)), flush=True)
         rd = results_dir(study)
         os.makedirs(rd, exist_ok=True)
         env = lib.environment()
         env["vivado"] = vivado or ""
         env["started"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         rows_by_point = {}
-        with cf.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as ex:
-            futs = {ex.submit(run_point, study, pt, args, vivado): pt for pt in pts}
-            for fut in cf.as_completed(futs):
-                pt = futs[fut]
-                try:
-                    rows_by_point[pt["id"]] = fut.result()
-                except Exception as e:  # keep going with the other points
-                    rows_by_point[pt["id"]] = [{"study": study.META["id"], "point": pt["id"],
-                                                "status": "RUNNER_ERROR", "error": str(e)[:300]}]
-                ordered = [r for p in pts for r in rows_by_point.get(p["id"], [])]
-                lib.write_csv(os.path.join(rd, "results.csv"), ordered)   # after every point
+        if study.META.get("adaptive"):
+            pts = run_adaptive(study, ctx, args, vivado, rows_by_point, rd)
+        else:
+            pts = select(study.points(ctx), args.only)
+            print("=== %s  %s  (%d points)" % (study.META["id"], study.META["title"], len(pts)), flush=True)
+            run_batch(study, pts, args, vivado, rows_by_point, rd, pts)
+            if args.only:   # keep the rows of the points that were not selected
+                pts = study.points(ctx)
+                for pt in pts:
+                    if pt["id"] not in rows_by_point:
+                        rows_by_point[pt["id"]] = collect(study, pt, os.path.join(lib.WORK, study.META["id"], pt["id"]))
         env["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
         with open(os.path.join(rd, "environment.json"), "w") as f:
             json.dump(env, f, indent=1)
@@ -309,7 +380,7 @@ def cmd_preflight(args):
     for d in study_dirs():
         s = load_study(os.path.basename(d).split("_")[0])
         try:
-            pts = s.points(ctx)
+            pts = s.points(ctx) if not s.META.get("adaptive") else s.propose(ctx, [], 0)
         except Exception as e:
             pts = []
             print("  %s: cannot build points: %s" % (s.META["id"], e))
@@ -324,8 +395,9 @@ def cmd_list(args):
     ctx = Ctx()
     for d in study_dirs():
         s = load_study(os.path.basename(d).split("_")[0])
-        pts = s.points(ctx) if ctx.parts else []
-        print("%s  %s%s" % (s.META["id"], s.META["title"], "  [manual]" if s.META.get("manual") else ""))
+        pts = (saved_points(s) if s.META.get("adaptive") else s.points(ctx)) if ctx.parts else []
+        print("%s  %s%s" % (s.META["id"], s.META["title"], "  [manual]" if s.META.get("manual") else
+                            "  [adaptive: %d rounds]" % s.META["adaptive"]["rounds"] if s.META.get("adaptive") else ""))
         for p in pts:
             print("     %-28s %s" % (p["id"], p["cfg"].get("part", "")))
 
@@ -339,7 +411,7 @@ def cmd_report(args):
         rd = results_dir(s)
         sdir = os.path.join(lib.WORK, s.META["id"])
         if ctx.parts and os.path.isdir(sdir) and not s.META.get("manual"):
-            pts = s.points(ctx)
+            pts = saved_points(s) if s.META.get("adaptive") else s.points(ctx)
             rows = [r for pt in pts for r in collect(s, pt, os.path.join(sdir, pt["id"]))]
             os.makedirs(rd, exist_ok=True)
             lib.write_csv(os.path.join(rd, "results.csv"), rows)
@@ -359,6 +431,12 @@ def cmd_describe(args):
     describe.main([load_study(os.path.basename(d).split("_")[0]) for d in study_dirs()])
 
 
+def cmd_ml(args):
+    sys.path.insert(0, os.path.join(HERE, "ml"))
+    import analyze
+    analyze.main([load_study(os.path.basename(d).split("_")[0]) for d in study_dirs()], args)
+
+
 def cmd_hw(args):
     s = load_study("S09")
     s.run_hw(args, Ctx(), lib.find_vivado(), sys.modules[__name__], s)
@@ -376,10 +454,14 @@ def main():
     r.add_argument("--dry-run", action="store_true")
     r.add_argument("--keep-dcp", action="store_true")
     r.add_argument("--timeout", type=int, default=4 * 3600)
+    r.add_argument("--only", default="", help="comma-separated point ids / patterns, e.g. 'free_*,pb_rows1'")
     rp = sub.add_parser("report")
     rp.add_argument("studies", nargs="+")
     sub.add_parser("summary")
     sub.add_parser("describe")
+    m = sub.add_parser("ml", help="machine-learning analysis over all results (experiments/ml)")
+    m.add_argument("--target", default="c_ratio", help="c_ratio | nonzero_frac | c_bytes")
+    m.add_argument("--folds", type=int, default=5)
     h = sub.add_parser("hw")
     h.add_argument("--part", required=True, help="part on your board, e.g. xc7a35tcpg236-1")
     h.add_argument("--repeats", type=int, default=5)
@@ -392,7 +474,7 @@ def main():
     h.add_argument("-j", "--jobs", type=int, default=1)
     args = ap.parse_args()
     {"preflight": cmd_preflight, "list": cmd_list, "run": cmd_run, "report": cmd_report,
-     "summary": cmd_summary, "hw": cmd_hw, "describe": cmd_describe}[args.cmd](args)
+     "summary": cmd_summary, "hw": cmd_hw, "describe": cmd_describe, "ml": cmd_ml}[args.cmd](args)
 
 
 if __name__ == "__main__":

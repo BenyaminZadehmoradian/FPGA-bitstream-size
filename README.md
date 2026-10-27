@@ -220,7 +220,7 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 
 ## ۵. آزمایش‌های Vivado (مطالعه‌های مستقل S01 تا S09)
 
-برای آزمودن همه‌ی ادعاهای بالا روی Vivado خودتان، ۹ مطالعه‌ی **مستقل** در [`experiments/`](experiments/README.md) تعریف شده است. هر مطالعه سؤال، فرضیه، متغیر مستقل و کنترل مشخص دارد؛ هر نقطه در یک فرایند Vivado جدا اجرا می‌شود؛ و بعد از اجرا `results.csv` و یک گزارش کامل `report.md` همان مطالعه ساخته می‌شود.
+برای آزمودن همه‌ی ادعاهای بالا روی Vivado خودتان، ۲۱ مطالعه‌ی **مستقل** در [`experiments/`](experiments/README.md) تعریف شده است. هر مطالعه سؤال، فرضیه، متغیر مستقل و کنترل مشخص دارد؛ هر نقطه در یک فرایند Vivado جدا اجرا می‌شود؛ و بعد از اجرا `results.csv` و یک گزارش کامل `report.md` همان مطالعه ساخته می‌شود.
 
 | مطالعه | سؤال |
 |---|---|
@@ -233,6 +233,20 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 | [S07](experiments/S07_partial_reconfiguration/README.md) | DFX: اندازه‌ی partial در برابر RM و اندازه‌ی pblock |
 | [S08](experiments/S08_configuration_time/README.md) | زمان کانفیگ: مدل datasheet + `calc_config_time` |
 | [S09](experiments/S09_hardware_programming_time/README.md) | (اختیاری، با برد) زمان واقعی برنامه‌ریزی JTAG |
+| [S10](experiments/S10_floorplan_compaction/README.md) | floorplan آگاه از پیکربندی: مساحت، شکل، هم‌ترازی و محل pblock |
+| [S11](experiments/S11_synthesis_options/README.md) | همه‌ی گزینه‌های سنتز |
+| [S12](experiments/S12_implementation_options/README.md) | همه‌ی گزینه‌های opt/power_opt/place/phys_opt/route (+ `Auto_n` مبتنی بر ML) |
+| [S13](experiments/S13_timing_constraint/README.md) | جاروب قید کلاک |
+| [S14](experiments/S14_real_designs/README.md) | IP واقعی (PicoRV32، SHA-256، AES): پیکربندی، تکثیر و ترکیب |
+| [S15](experiments/S15_implementation_style/README.md) | سبک پیاده‌سازی: BRAM/LUTRAM/FF، DSP/LUT، SRL/FF |
+| [S16](experiments/S16_io_clocking/README.md) | I/O، استاندارد I/O، کلاک و MMCM، UNUSEDPIN |
+| [S17](experiments/S17_speed_temperature_grade/README.md) | درجه‌ی سرعت، دما و ولتاژ؛ xa/xq روی یک دای |
+| [S18](experiments/S18_random_doe/README.md) | DoE تصادفی روی همه‌ی عوامل + کف نویز (داده‌ی ML) |
+| [S19](experiments/S19_ai_guided_optimization/README.md) | **هوش مصنوعی**: مدل جانشین در برابر جست‌وجوی تصادفی |
+| [S20](experiments/S20_dfx_alignment/README.md) | partial: ارتفاع و هم‌ترازی pblock، compression، reset |
+| [S21](experiments/S21_all_bitstream_properties/README.md) | همه‌ی خواص bitstream با همه‌ی مقادیر مجاز |
+
+نقشه‌ی همه‌ی عوامل و این‌که هوش مصنوعی کجا کمک می‌کند: [`docs/factors_and_ai.md`](docs/factors_and_ai.md). تحلیل ML روی همه‌ی نتایج: `python3 experiments/run.py ml`.
 
 ```bash
 source /tools/Xilinx/Vivado/<version>/settings64.sh
@@ -248,6 +262,7 @@ README.md                       این فایل (خلاصه‌ی نتایج)
 docs/
   analysis.md                   تحلیل عمیق ادبیات، مدل اندازه و زمان، ناسازگاری‌ها، خلأها
   references.md                 فهرست کامل منابع، نام فایل محلی، وضعیت دسترسی، مخزن‌های کد
+  factors_and_ai.md             نقشه‌ی همه‌ی عوامل مؤثر -> مطالعه، و نقش هوش مصنوعی
 data/                           داده‌ی استخراج‌شده از مستندات و مقالات (CSV، هر سطر با منبع)
 literature_analysis/            تحلیل داده‌ی ادبیات
   analyze.py                    تحلیل جدول‌های vendor -> results/analysis.txt
@@ -258,11 +273,12 @@ tools/
   bitstream_frames.py           parser فقط‌خواندنی بیت‌استریم Xilinx (FDRI، frame صفر/یکتا، gzip/xz)
 experiments/                    آزمایش‌های Vivado
   README.md                     راهنمای اجرا
-  run.py                        اجراکننده (preflight / run / report / summary / hw)
+  run.py                        اجراکننده (preflight / run / report / summary / ml / hw)
   summary.py                    جمع‌بندی بین‌مطالعه‌ای -> SUMMARY.md
   common/                       build.tcl، dfx.tcl، preflight.tcl، hw_program.tcl، lib.py، studylib.py
-  rtl/                          top.v، lane.v، dfx_static.v، dfx_rm.v، hw_top.v
-  S01_…/ … S09_…/               هر مطالعه: README.md (تعریف)، study.py، results/ (CSV + گزارش)
+  rtl/                          top.v، top2.v، lane.v، real_top.v، dfx_*.v، hw_top.v، third_party/ (PicoRV32، SHA-256، AES)
+  ml/analyze.py                 تحلیل یادگیری ماشین روی همه‌ی نتایج -> ml/results/
+  S01_…/ … S21_…/               هر مطالعه: README.md (تعریف)، study.py، results/ (CSV + گزارش)
 work/                           (git نمی‌شود) خروجی خام Vivado هر نقطه
 ```
 

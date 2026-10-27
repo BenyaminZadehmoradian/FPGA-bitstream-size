@@ -9,7 +9,11 @@
 # CFG keys: part, static_rtl, rm_rtl, rms {{name generics} ...},
 #           clock_regions (candidates, first existing one is used),
 #           col_fraction (0..1 share of the SLICE columns of that clock region),
-#           drc_downgrade
+#           row_fraction (0..1 share of the clock-region height, default 1),
+#           row_offset (pblock bottom, in clock-region heights; 0.5 = misaligned),
+#           bit_props (dict of bitstream properties for every write_bitstream),
+#           reset_after_reconfig (1 = RESET_AFTER_RECONFIG on the pblock),
+#           snapping (ON/OFF, default ON), drc_downgrade
 # Outputs: facts.txt, stages.csv, outputs.csv (variant,ok,error,binfile)
 #          cfg_<rm>.bin (full) and cfg_<rm>_*partial.bin (partial)
 # -----------------------------------------------------------------------------
@@ -44,7 +48,7 @@ proc downgrade_drcs {} {
 }
 
 # Pick the SLICE columns of one clock region and return a pblock range string.
-proc slice_range {crname frac} {
+proc slice_range {crname frac {rfrac 1.0} {roff 0.0}} {
     set cr [get_clock_regions -quiet $crname]
     if {$cr eq ""} { return "" }
     set xs {}
@@ -68,7 +72,18 @@ proc slice_range {crname frac} {
     set start [expr {([llength $xs] - $n) / 2}]
     set x0 [lindex $xs $start]
     set x1 [lindex $xs [expr {$start + $n - 1}]]
-    return "SLICE_X${x0}Y[lindex $ys 0]:SLICE_X${x1}Y[lindex $ys end]"
+    # rows: a share of the clock-region height, optionally shifted (may cross
+    # into the clock region above = not aligned to configuration-frame rows)
+    set h  [llength $ys]
+    set y0 [expr {[lindex $ys 0] + int(round($h * $roff))}]
+    set y1 [expr {$y0 + max(1, int(round($h * $rfrac))) - 1}]
+    return "SLICE_X${x0}Y${y0}:SLICE_X${x1}Y${y1}"
+}
+
+proc apply_bit_props {} {
+    dict for {k v} [cfg bit_props {}] {
+        if {[catch {set_property $k $v [current_design]} e]} { puts "WARNING: $k: $e" }
+    }
 }
 
 set facts [open facts.txt w]
@@ -108,13 +123,14 @@ set status [catch {
     add_cells_to_pblock [get_pblocks pb_rp] [get_cells u_rp]
     set range ""
     foreach crn [cfg clock_regions {X1Y1 X0Y1 X1Y0 X0Y0}] {
-        set range [slice_range $crn [cfg col_fraction 0.5]]
+        set range [slice_range $crn [cfg col_fraction 0.5] [cfg row_fraction 1.0] [cfg row_offset 0.0]]
         if {$range ne ""} { fact $facts clock_region $crn; break }
     }
     if {$range eq ""} { error "no usable clock region for the pblock" }
     fact $facts pblock_range $range
     resize_pblock [get_pblocks pb_rp] -add $range
-    catch {set_property SNAPPING_MODE ON [get_pblocks pb_rp]}
+    catch {set_property SNAPPING_MODE [cfg snapping ON] [get_pblocks pb_rp]}
+    if {[cfg reset_after_reconfig 0]} { set_property RESET_AFTER_RECONFIG true [get_pblocks pb_rp] }
     downgrade_drcs
     opt_design
     place_design
@@ -122,6 +138,7 @@ set status [catch {
     catch {report_utilization -pblocks [get_pblocks pb_rp] -file util_pblock.rpt}
     catch {fact $facts pblock_grid_ranges [get_property GRID_RANGES [get_pblocks pb_rp]]}
     write_checkpoint -force cfg_${first}_routed.dcp
+    apply_bit_props
     if {[catch {write_bitstream -force -bin_file cfg_$first.bit} e]} {
         regsub -all {[,\r\n]+} $e { } e
         puts $outs "$first,0,$e,cfg_$first.bin"
@@ -145,7 +162,8 @@ set status [catch {
         opt_design
         place_design
         route_design
-        if {[catch {write_bitstream -force -bin_file cfg_$name.bit} e]} {
+        apply_bit_props
+    if {[catch {write_bitstream -force -bin_file cfg_$name.bit} e]} {
             regsub -all {[,\r\n]+} $e { } e
             puts $outs "$name,0,$e,cfg_$name.bin"
         } else {
@@ -162,6 +180,7 @@ set status [catch {
     downgrade_drcs
     place_design
     route_design
+    apply_bit_props
     if {[catch {write_bitstream -force -bin_file cfg_blank.bit} e]} {
         regsub -all {[,\r\n]+} $e { } e
         puts $outs "blank,0,$e,cfg_blank.bin"
