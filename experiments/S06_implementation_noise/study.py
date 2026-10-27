@@ -58,6 +58,18 @@ def report(rows, env):
             lib.fnum(min(cs)), lib.fnum(max(cs)), lib.pct((max(cs) - min(cs)) / min(cs), 2)))
         gz = [lib.to_float(a.get("gzip")) for a in u.values()]
         L.append("- نویز gzip: CV = %s" % lib.pct(lib.stdev(gz) / lib.mean(gz), 2))
+    groups = {}
+    for a in u.values():
+        groups.setdefault(a["bin_md5"], []).append(a.get("place_directive"))
+    if groups:
+        L += ["", "**گروه‌های بیت‌استریم یکسان (md5):**", ""]
+        for m, ds in groups.items():
+            cb = next((lib.to_int(c[p]["bin_bytes"]) for p, a in u.items() if a["bin_md5"] == m and p in c), None)
+            L.append("- `%s`: %s → فشرده %s B" % (m[:8], "، ".join(ds), lib.fnum(cb)))
+        if len(groups) < len(u):
+            L.append("")
+            L.append("> Vivado **قطعی (deterministic)** است: directiveهایی که روی این طراحیِ بدون قید زمانی تصمیم متفاوتی نگرفتند، بیت‌استریم بایت‌به‌بایت یکسان تولید کردند. "
+                     "پس «نویز تصادفی» صفر است و هر تغییری از یک **تصمیم چیدمان** (مثل پخش کردن منطق) می‌آید.")
     L += ["", "## ۵. جمع‌بندی", "",
           "- عدد CV این مطالعه «کف نویز» است: هر اختلاف اندازه‌ی فشرده در S01/S03 که خیلی بزرگ‌تر از این باشد، به RTL نسبت داده می‌شود.", ""]
     return "\n".join(L + failures(rows))

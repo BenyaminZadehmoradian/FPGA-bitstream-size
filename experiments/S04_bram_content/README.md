@@ -16,7 +16,7 @@
 
 | مورد | مقدار |
 |---|---|
-| متغیر مستقل | حالت محتوای BRAM (zero / const / counter / sparse / random) و تعداد BRAM (۰، ۶۴٪، ۹۶٪). |
+| متغیر مستقل | حالت محتوای BRAM (zero / const / counter / sparse / random) و تعداد BRAM (۰، ۳۲٪، ۶۴٪). |
 | متغیرهای کنترل | دیوایس (xc7a35t یا جایگزین)، منطق ثابت (۱۰ lane)، Vivado، گزینه‌ها. |
 | خروجی‌ها | اندازه‌ی بدون/با compression، frame غیرصفر، gzip، تعداد BRAM استفاده‌شده. |
 | flow | `build` (`experiments/common/build.tcl`) |

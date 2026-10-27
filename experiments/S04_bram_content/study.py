@@ -12,7 +12,7 @@ META = {
         "H2: با compression، BRAM با محتوای صفر تقریباً هیچ هزینه‌ای ندارد و BRAM تصادفی بیشترین هزینه را دارد (Duhem 2012؛ Koch 2007).",
         "H3: هزینه‌ی هر BRAM36 تصادفی در بیت‌استریم فشرده تقریباً برابر داده‌ای است که در آن نوشته‌ایم (۱۰۲۴ × ۳۲ بیت = ۴,۰۹۶ بایت؛ بیت‌های parity صفر می‌مانند).",
     ],
-    "independent": "حالت محتوای BRAM (zero / const / counter / sparse / random) و تعداد BRAM (۰، ۶۴٪، ۹۶٪).",
+    "independent": "حالت محتوای BRAM (zero / const / counter / sparse / random) و تعداد BRAM (۰، ۳۲٪، ۶۴٪).",
     "controls": "دیوایس (xc7a35t یا جایگزین)، منطق ثابت (۱۰ lane)، Vivado، گزینه‌ها.",
     "measured": "اندازه‌ی بدون/با compression، frame غیرصفر، gzip، تعداد BRAM استفاده‌شده.",
 }
@@ -25,16 +25,21 @@ def points(ctx):
     if not part:
         return []
     luts, brams, _ = resources(ctx, part)
-    nb = max(1, int(brams * 0.64)); nb_hi = max(1, int(brams * 0.96))
+    nb = max(1, int(brams * 0.64))
+    # Note: a 0.96*BRAM point (48 banks on xc7a35t) does not fit: Vivado maps a
+    # non-power-of-two depth (48K x 32) onto 64 RAMB36. A half-size point is used
+    # instead to check whether the content cost scales with the number of BRAMs.
+    nb_lo = max(1, nb // 2)
     base = {"LANES": 10, "HETERO": 1, "COUNTER": 1}
     pts = [build_point("nobram", part, dict(base, NBRAM=0), labels={"mode": "none", "nbram": 0}, device=dev)]
     for m in MODES:
         pts.append(build_point("b%d_%s" % (nb, m), part, dict(base, NBRAM=nb),
                                labels={"mode": m, "nbram": nb},
                                mem={"mode": m, "words": nb * 1024, "seed": 40}, device=dev))
-    pts.append(build_point("b%d_random" % nb_hi, part, dict(base, NBRAM=nb_hi),
-                           labels={"mode": "random", "nbram": nb_hi},
-                           mem={"mode": "random", "words": nb_hi * 1024, "seed": 41}, device=dev))
+    for m in ("zero", "random"):
+        pts.append(build_point("b%d_%s" % (nb_lo, m), part, dict(base, NBRAM=nb_lo),
+                               labels={"mode": m, "nbram": nb_lo},
+                               mem={"mode": m, "words": nb_lo * 1024, "seed": 41}, device=dev))
     return pts
 
 
@@ -76,6 +81,24 @@ def report(rows, env):
             L.append("- سهم محتوای BRAM تصادفی از کل بیت‌استریم غیرفشرده: %s از %s B = %s (مقایسه: Spartan-6 UG380 ۱۶ تا ۲۲٪، Koch ۱۴٪)." % (
                 lib.fnum(r0["cb"] - base["cb"]), lib.fnum(r0["ub"]), lib.pct((r0["cb"] - base["cb"]) / r0["ub"])))
             L.append("")
-    L += ["## ۵. جمع‌بندی", "",
+    # ---- usage cost vs content cost
+    L += ["## ۵. تحلیل: هزینه‌ی «استفاده» در برابر هزینه‌ی «محتوا»", "",
+          "اختلاف اندازه‌ی فشرده دو بخش دارد: (۱) **استفاده** از BRAM (frameهای interconnect ستون BRAM و routing تا آن‌ها) = BRAM صفر − بدون BRAM؛ "
+          "(۲) **محتوا** = BRAM تصادفی − BRAM صفر با همان تعداد.", ""]
+    ut = []
+    for nbv in sorted({x["nb"] for x in recs if x["nb"]}):
+        zz = next((x for x in recs if x["nb"] == nbv and x["mode"] == "zero"), None)
+        rr = next((x for x in recs if x["nb"] == nbv and x["mode"] == "random"), None)
+        if zz and rr and base and zz["cb"] and rr["cb"]:
+            use = zz["cb"] - base["cb"]; cont = rr["cb"] - zz["cb"]
+            ut.append([nbv, lib.fnum(use), lib.fnum(use / nbv), lib.fnum(cont), lib.fnum(cont / nbv),
+                       lib.fnum(cont / 404, 0)])
+    if ut:
+        L += [lib.md_table(["BRAM", "هزینه‌ی استفاده (B)", "به‌ازای هر BRAM", "هزینه‌ی محتوا (B)", "به‌ازای هر BRAM",
+                            "معادل frame (۴۰۴ B)"], ut), "",
+              "- اگر هزینه‌ی محتوا به‌ازای هر BRAM با دو برابر شدن تعداد BRAM **کم شود**، یعنی هزینه به **frameهای ستون BRAM** بسته است، نه به خود BRAM: "
+              "هر frame محتوای BRAM بین چند بلوک مشترک است و با اولین بیت غیرصفر کل frame (۴۰۴ بایت) باید نوشته شود.",
+              "- حالت‌های `sparse` و `random` اگر اندازه‌ی فشرده‌ی یکسان دارند، یعنی MFW فقط «صفر یا تکراری بودن کل frame» را می‌بیند و آنتروپی داخل frame برایش مهم نیست (gzip تفاوت را نشان می‌دهد).", ""]
+    L += ["## ۶. جمع‌بندی", "",
           "- این مطالعه جدا می‌کند که چه مقدار از تغییر اندازه‌ی فشرده فقط از **داده‌ی** حافظه می‌آید، نه از منطق.", ""]
     return "\n".join(L + failures(rows))
