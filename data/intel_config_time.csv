@@ -1,0 +1,57 @@
+family,device,rbf_size,rbf_unit,mode,width_bits,clock_MHz,config_time_ms,kind,source
+Cyclone V E,A2,21061280,bits,AS,4,100,53,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A2,21061280,bits,FPP,16,125,11,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A5,33958560,bits,AS,4,100,85,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A5,33958560,bits,FPP,16,125,17,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A7,56167552,bits,AS,4,100,140,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A7,56167552,bits,FPP,16,125,28,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A9,102871776,bits,AS,4,100,257,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V E,A9,102871776,bits,FPP,16,125,51,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V GX,C3,14510912,bits,AS,4,100,36,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Cyclone V GX,C3,14510912,bits,FPP,16,125,7,minimum (vendor estimate from uncompressed .rbf),Cyclone V Device Datasheet 683801 v2023.05.23 Table 66
+Agilex 7,AGF006,2.6,MB,AS x4,4,166,180,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF006,2.6,MB,AVST x32,32,125,170,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,10.7,MB,AS x4,4,166,300,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,10.7,MB,AVST x8,8,125,250,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,10.7,MB,AVST x16,16,125,200,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,10.7,MB,AVST x32,32,125,180,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,19.5,MB,AS x4,4,166,430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,19.5,MB,AVST x8,8,125,330,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,19.5,MB,AVST x16,16,125,250,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF008,19.5,MB,AVST x32,32,125,200,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF012/014,2.5,MB,AS x4,4,166,250,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF012/014,2.5,MB,AVST x32,32,125,150,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF012/014,26,MB,AS x4,4,166,540,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF012/014,26,MB,AVST x32,32,125,190,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF012/014,33,MB,AS x4,4,166,620,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF012/014,33,MB,AVST x32,32,125,210,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF022/027 AGI022/027,3.6,MB,AS x4,4,166,430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF022/027 AGI022/027,3.6,MB,AVST x32,32,125,370,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF022/027 AGI022/027,28,MB,AS x4,4,166,720,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF022/027 AGI022/027,28,MB,AVST x32,32,125,410,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF022/027 AGI022/027,61,MB,AS x4,4,166,1110,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF022/027 AGI022/027,61,MB,AVST x32,32,125,460,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF019/023 AGI019/023,5.7,MB,AS x4,4,166,440,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF019/023 AGI019/023,5.7,MB,AVST x32,32,125,360,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF019/023 AGI019/023,27,MB,AS x4,4,166,700,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF019/023 AGI019/023,27,MB,AVST x32,32,125,410,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF019/023 AGI019/023,50,MB,AS x4,4,166,990,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGF019/023 AGI019/023,50,MB,AVST x32,32,125,460,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGM032/039,3.3,MB,AS x4,4,166,460,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGM032/039,3.3,MB,AVST x32,32,125,400,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGM032/039,42,MB,AS x4,4,166,950,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGM032/039,42,MB,AVST x32,32,125,480,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGM032/039,81,MB,AS x4,4,166,1440,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGM032/039,81,MB,AVST x32,32,125,560,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI035/040,5.3,MB,AS x4,4,166,570,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI035/040,5.3,MB,AVST x32,32,125,560,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI035/040,41.9,MB,AS x4,4,166,1100,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI035/040,41.9,MB,AVST x32,32,125,600,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI035/040,91.4,MB,AS x4,4,166,1840,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI035/040,91.4,MB,AVST x32,32,125,730,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI041,4.2,MB,AS x4,4,166,400,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI041,4.2,MB,AVST x32,32,125,400,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI041,34.1,MB,AS x4,4,166,830,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI041,34.1,MB,AVST x32,32,125,430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI041,74.5,MB,AS x4,4,166,1430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 7,AGI041,74.5,MB,AVST x32,32,125,530,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15

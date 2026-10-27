@@ -2,7 +2,9 @@
 
 **FPGA bitstream size: does it depend on the RTL design or on the device?**
 
-این مخزن نتیجه‌ی یک مطالعه‌ی مستند است: مرور مستندات رسمی AMD/Xilinx، Intel و Lattice و مقالات علمی، به‌اضافه‌ی داده‌ها، اسکریپت تحلیل و یک flow برای Vivado تا نتایج را روی سخت‌افزار و ابزار خودتان تکرار کنید.
+این مخزن نتیجه‌ی یک مطالعه‌ی مستند است: مرور مستندات رسمی AMD/Xilinx، Intel و Lattice و ۱۸ مقاله‌ی علمی، به‌اضافه‌ی داده‌ها، اسکریپت تحلیل و یک flow برای Vivado تا نتایج را روی سخت‌افزار و ابزار خودتان تکرار کنید.
+
+همه‌ی اعداد مستندات رسمی با نسخه‌ی PDF محلی تطبیق داده شده‌اند: UG470 v1.17، UG570 v1.20.1، Cyclone V Datasheet 2023.05.23، Agilex 7 Datasheet 2023.04.19 و Agilex 7 Configuration UG 2025.12.23. هیچ اختلافی پیدا نشد.
 
 ## سؤال‌ها
 
@@ -13,17 +15,22 @@
 
 | موضوع | نتیجه | پایه |
 |---|---|---|
-| FPGA ثابت، RTL متفاوت، **بدون compression** (AMD 7-series و UltraScale، Intel Cyclone V) | اندازه و زمان کانفیگ **دقیقاً یکسان** است | UG470، UG570، Cyclone V Datasheet |
-| FPGA ثابت، RTL متفاوت، **با compression** | اندازه و زمان **به طراحی بستگی دارد** | XAPP586، PG213، Meyer 2011 |
-| Intel **Agilex 7 و Stratix 10** | compression همیشه فعال است، پس اندازه و زمان **همیشه** به طراحی بستگی دارد | AN 886، 683738، 683673 |
+| FPGA ثابت، RTL متفاوت، **بدون compression**: AMD 7-series، UltraScale/US+ و Intel Cyclone V | اندازه و زمان کانفیگ **یکسان** است | UG470، UG570، Cyclone V Datasheet؛ تأیید تجربی در Martina 2006، Dandalis 2001 و Liu 2009 |
+| همان سؤال برای **Lattice ECP5** | **استثنا:** حتی بدون compression، اندازه با تعداد EBRهای مقداردهی‌اولیه‌شده تا حدود **۲۲–۲۵٪** تغییر می‌کند | Lattice TN-02039 جدول ۴.۱ |
+| FPGA ثابت، RTL متفاوت، **با compression** | اندازه و زمان **به طراحی بستگی دارد**؛ روی یک دیوایس از ۵۸٪ تا ۱۰۰٪ اندازه‌ی کامل (ابزار Xilinx) | Martina 2006، Liu 2009، Stefan 2008، Cyclone V Handbook |
+| Intel **Agilex 7 و Stratix 10**، AMD **Versal** | compression پیش‌فرض است (در Agilex و Stratix 10 قابل خاموش کردن نیست)، پس اندازه و زمان **همیشه** به طراحی بستگی دارد | Agilex 7 Config UG، AN 886، UG909 |
 | تغییر FPGA: آیا اندازه با منابع متناسب است؟ | **نه**. اندازه با تعداد frameهای **دای فیزیکی** تعیین می‌شود. پارت‌هایی با دای مشترک بیت‌استریم یکسان دارند. | تحلیل جدول‌های vendor در این مخزن |
-| زمان کانفیگ واقعی | فرمول `bits / (CCLK × width)` فقط **کران پایین** است. در سیستم واقعی ممکن است تا دو مرتبه‌ی بزرگی کندتر باشد. | Papadimitriou 2011، Olivito، Vipin 2018 |
+| زمان کانفیگ واقعی | فرمول `bits / (CCLK × width)` همان چیزی است که vendor به‌عنوان «حداقل» گزارش می‌کند، و فقط **کران پایین** است. در سیستم واقعی ممکن است تا دو مرتبه‌ی بزرگی کندتر باشد. | Cyclone V جدول ۶۶، Papadimitriou 2011، Olivito، Claus 2008 |
 
 ---
 
 ## ۱. چرا اندازه‌ی بیت‌استریم کامل ثابت است؟
 
-در FPGAهای SRAM، بیت‌استریم کامل **همه‌ی** frameهای configuration memory را می‌نویسد، حتی بخش‌هایی که طراحی از آن‌ها استفاده نمی‌کند. AMD در UG570 صریحاً می‌گوید طول بیت‌استریم کامل برای هر دیوایس، مستقل از منطق استفاده‌شده، ثابت است و فقط گزینه‌هایی مثل compression آن را تغییر می‌دهند. Intel هم برای Cyclone V می‌گوید هر طراحی روی یک دیوایس اندازه‌ی فایل غیرفشرده‌ی یکسانی دارد.
+در FPGAهای SRAM، بیت‌استریم کامل **همه‌ی** frameهای configuration memory را می‌نویسد، حتی بخش‌هایی که طراحی از آن‌ها استفاده نمی‌کند.
+
+- **AMD UG470 v1.17:** «A complete bitstream for each FPGA part type has a fixed length.»
+- **AMD UG570 v1.20.1:** طول بیت‌استریم کامل مستقل از منطق استفاده‌شده است و فقط گزینه‌هایی مثل compression آن را تغییر می‌دهند. چون اندازه‌ی فشرده بین iterationهای طراحی عوض می‌شود، باید برای نسخه‌ی کامل غیرفشرده جا رزرو کرد.
+- **Intel Cyclone V Datasheet:** «for a specific version of the Intel Quartus Prime software, any design targeted for the same device has the same uncompressed configuration file size.»
 
 ### بررسی ریاضی (UltraScale/UltraScale+)
 
@@ -33,24 +40,48 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 
 - frame در UltraScale برابر ۱۲۳ کلمه‌ی ۳۲ بیتی است و در UltraScale+ برابر ۹۳ کلمه.
 - این فرمول برای **هر ۴۳ دیوایس** جدول UG570 بیت‌به‌بیت درست است.
-- سهم overhead (هدر، sync، دستورها، CRC) بین **۰.۰۰۳٪ تا ۰.۰۷٪** است. یعنی بیت‌استریم عملاً همان کل configuration memory است.
+- سهم overhead (هدر، sync، دستورها، CRC) بین **۰.۰۰۳٪ تا ۰.۰۷٪** است.
 
-جزئیات کامل: [`results/analysis.txt`](results/analysis.txt)، بخش ۱.
+### تأیید تجربی: طراحی‌های مختلف روی یک دیوایس
+
+| مطالعه | دیوایس | طراحی‌ها | اندازه‌ی غیرفشرده |
+|---|---|---|---|
+| Martina et al., DATE 2006 | XCV300 | Cordic، DCT، DivI، Mac1، Mac3، 8051 (منطق از ۳٪ تا ۸۲٪) | **۲۱۹,۰۵۲ بایت برای هر شش طراحی** |
+| Liu et al., MSR-TR-2009-150 | Virtex-4 | `debug_full` و `static_full` | ۲۴۴,۳۹۶ و ۲۴۴,۳۹۱ کلمه (۵ کلمه اختلاف) |
+| Dandalis & Prasanna, FPGA 2001 | Virtex | MARS و Rijndael | هر دو ۳,۶۰۸,۰۰۰ بیت |
+| Dandalis & Prasanna, FPGA 2001 | Virtex | RC6 و Serpent | هر دو ۲,۵۴۶,۰۸۰ بیت |
+| Dandalis & Prasanna, FPGA 2001 | Virtex | FFT-1024، 4×FIR-256، FIR-1024 | هر سه ۱,۷۵۱,۸۴۰ بیت |
+
+در جدول Dandalis، FFT-256 با ۱,۷۵۱,۸۱۰ بیت آمده است (۳۰ بیت کمتر از بقیه روی همان دیوایس)، که احتمالاً اشتباه تایپی در مقاله است.
+
+### استثنا: Lattice ECP5
+
+طبق TN-02039 (بخش ۴.۱)، اندازه‌ی داده‌ی کانفیگ ECP5 «variable» است و به منطق دیوایس و **تعداد EBRهای مقداردهی‌اولیه‌شده** بستگی دارد:
+
+| دیوایس | LUT | بدون EBR | با حداکثر EBR |
+|---|---|---|---|
+| LFE5-12 | 12K | 4.45 Mb | 5.42 Mb |
+| LFE5-25 | 24K | 4.45 Mb | 5.42 Mb |
+| LFE5-45 | 44K | 7.86 Mb | 9.74 Mb |
+| LFE5-85 | 84K | 14.71 Mb | 18.35 Mb |
+
+پس روی ECP5 حتی بدون compression، طراحی‌ای که BRAMها را با داده پر کند تا حدود ۲۲–۲۵٪ بیت‌استریم بزرگ‌تری دارد. compression در ECP5 به‌طور پیش‌فرض روشن است (`COMPRESS_CONFIG = ON`) و داده‌ی EBR فشرده نمی‌شود.
 
 ## ۲. آیا اندازه با منابع متناسب است؟ نه
 
 ### پارت‌های مختلف با بیت‌استریم دقیقاً یکسان
 
-| طول (بیت) | پارت‌ها |
+| طول | پارت‌ها |
 |---|---|
-| 9,934,432 | 7S25، 7A12T، 7A25T |
-| 17,536,096 | 7S50، 7A15T، 7A35T، 7A50T |
-| 30,606,304 | 7A75T، 7A100T |
-| 128,055,264 | KU025، KU035، KU040 |
-| 123,449,056 | AU20P، AU25P، KU3P، KU5P |
-| 679,913,248 | VU11P، VU37P، VU47P، VU57P |
-| 21,061,280 | Cyclone V E A2، A4 |
-| 293 Mbit (فشرده) | Agilex 7 AGF006، AGF008 |
+| 9,934,432 بیت | 7S25، 7A12T، 7A25T |
+| 17,536,096 بیت | 7S50، 7A15T، 7A35T، 7A50T |
+| 30,606,304 بیت | 7A75T، 7A100T |
+| 128,055,264 بیت | KU025، KU035، KU040 |
+| 123,449,056 بیت | AU20P، AU25P، KU3P، KU5P |
+| 679,913,248 بیت | VU11P، VU37P، VU47P، VU57P |
+| 21,061,280 بیت | Cyclone V E A2، A4 |
+| 4.45 / 5.42 Mb | ECP5-12، ECP5-25 (نصف LUT، همان اندازه) |
+| 293 Mbit (فشرده، بدترین حالت) | Agilex 7 AGF006، AGF008 |
 
 دلیل: این پارت‌ها **دای فیزیکی مشترک** دارند و محدودیت منابع پارت کوچک‌تر توسط ابزار اعمال می‌شود. بیت‌استریم همیشه کل دای را کانفیگ می‌کند. فهرست کامل: [`results/analysis.txt`](results/analysis.txt)، بخش ۲.
 
@@ -71,26 +102,72 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 
 جمع‌بندی:
 - بیت به‌ازای هر Logic Cell عدد ثابتی نیست؛ بین حدود **۲۸۰ تا ۱۰۵۰** تغییر می‌کند.
-- وقتی BRAM بیشتر از منطق رشد می‌کند (مثل 100T به 200T)، بیت‌استریم سریع‌تر از Logic Cell رشد می‌کند، چون محتوای BRAM هم در بیت‌استریم کامل نوشته می‌شود.
-- Lattice ECP5، که هر پارت دای خودش را دارد، تقریباً خطی است: payload به نسبت ۱ : ۱.۷۹ : ۳.۳۷ و LUT به نسبت ۱ : ۱.۸۳ : ۳.۵۰ (بخش ۴ گزارش).
+- وقتی BRAM بیشتر از منطق رشد می‌کند (مثل 100T به 200T)، بیت‌استریم سریع‌تر از Logic Cell رشد می‌کند، چون محتوای BRAM هم در بیت‌استریم کامل نوشته می‌شود. Koch و همکاران (ICFPT 2007) سهم داده‌ی preload RAM را به‌طور متوسط حدود ۱۴٪ بیت‌استریم گزارش کرده‌اند.
+- در Lattice ECP5، جایی که پارت‌ها دای مستقل دارند (25، 45، 85)، رابطه تقریباً خطی است: payload به نسبت ۱ : ۱.۷۹ : ۳.۳۷ و LUT به نسبت ۱ : ۱.۸۳ : ۳.۵۰.
 
 ## ۳. Compression: جایی که RTL مهم می‌شود
 
-- **AMD:** گزینه‌ی `BITSTREAM.GENERAL.COMPRESS` از *multiple frame write* استفاده می‌کند؛ frameهای یکسان، مثلاً خالی، یک بار نوشته می‌شوند. AMD تضمین نمی‌کند اندازه کم شود و توصیه می‌کند برای نسخه‌ی کامل غیرفشرده جا رزرو شود. در Versal این گزینه پیش‌فرض فعال است (RLE).
-- **Intel Agilex 7 و Stratix 10:** compression همیشه روشن است. طبق راهنمای Agilex، اندازه‌ی RBF با utilization بیشتر و الگوی منطقی تصادفی‌تر بزرگ می‌شود.
-- **Lattice ECP5:** compression اختیاری است و داده‌ی EBR فشرده نمی‌شود.
+### رفتار vendorها
 
-### اندازه‌گیری‌های منتشرشده
+- **AMD 7-series و UltraScale:** گزینه‌ی `BITSTREAM.GENERAL.COMPRESS` به‌طور پیش‌فرض خاموش است و از *multiple frame write* استفاده می‌کند؛ frameهای **کاملاً یکسان** (معمولاً خالی) یک بار نوشته می‌شوند. UG908 می‌گوید فعال کردنش تضمین نمی‌کند اندازه کم شود. compression و CRC به‌ازای هر frame را نمی‌شود هم‌زمان برای یک بیت‌استریم partial فعال کرد (UG909).
+- **AMD Versal:** compression به‌طور پیش‌فرض روشن است. UG909 می‌گوید decompression پهنای باند را به **2.56 GB/s** (کندترین speed grade) یا **3.2 GB/s** محدود می‌کند. پس روی رابط‌های سریع (DDR یا PCIe)، image **غیرفشرده سریع‌تر** کانفیگ می‌شود.
+- **Intel Cyclone V:** compression اختیاری است. Handbook می‌گوید داده‌های اولیه کاهش **۳۰ تا ۵۵٪**، بسته به طراحی، نشان می‌دهند.
+- **Intel Agilex 7 و Stratix 10:** compression همیشه روشن است. جدول اندازه در datasheet Agilex «بدترین حالت» است و خود Intel می‌نویسد اندازه‌ی واقعی معمولاً به‌مراتب کوچک‌تر است و به پیچیدگی طراحی بستگی دارد.
+- **Lattice ECP5:** به‌طور پیش‌فرض روشن است، ولی EBR فشرده نمی‌شود.
+
+### یک دیوایس، طراحی‌های مختلف (Martina et al., DATE 2006, XCV300)
+
+| طراحی | منطق | حافظه | ابزار Xilinx | ZIP |
+|---|---|---|---|---|
+| Mac1 | 3% | 0% | **57.9%** | 6.1% |
+| Mac3 | 19% | 0% | 77.4% | 17.6% |
+| Cordic | 24% | 0% | 95.5% | 27.3% |
+| DCT | 51% | 12% | 96.0% | 42.3% |
+| DivI | 82% | 0% | 95.6% | 39.3% |
+| 8051 | 45% | 37% | **99.97%** | 44.3% |
+
+(اندازه‌ی فشرده به‌صورت درصدی از ۲۱۹,۰۵۲ بایت)
+
+نکته: ابزار Xilinx روی Cordic، با فقط ۲۴٪ منطق، تقریباً هیچ کاهشی نمی‌دهد. multiple frame write فقط frameهای **کاملاً یکسان** را حذف می‌کند، پس طراحی‌ای که در ستون‌های زیادی پخش شده سود کمی می‌برد. یک الگوریتم عمومی مثل ZIP همان بیت‌استریم را به ۲۷٪ می‌رساند.
+
+نمونه‌های دیگر از یک دیوایس:
+- **Liu et al. (Virtex-4):** دو طراحی کامل با اندازه‌ی تقریباً برابر، یکی ۱.۶۸× و دیگری ۳.۹۳× فشرده شد.
+- **Stefan & Cotofana (XC4VLX25):** حتی بعد از حذف frameهای خالی، بهترین روش طراحی‌ها را از **۱۲.۱٪** (dataflow) تا **۵۰.۵٪** (OpenRISC) فشرده کرد. یعنی محتوای طراحی هم مهم است، نه فقط utilization.
+- **Koch et al. (TRETS 2009):** روی بیت‌استریم‌های متراکم (≥۹۰٪ LUT)، gzip حدود ۳۰ تا ۴۵٪ و دستگاه‌های کانفیگ vendor (EPC16، XCF16P) حدود ۴۵ تا ۶۰٪ اندازه‌ی اصلی می‌رسند. این اعداد از نمودار Fig. 10 خوانده شده و تقریبی‌اند.
+
+### یک طراحی، دیوایس‌های مختلف (Sellers et al., FPL 2009, Virtex-4)
+
+یک طراحی کوچک ثابت (۲.۴٪ slice روی LX25) روی ۷ دیوایس:
+
+| دیوایس | `-g compress` | حذف frameهای خالی |
+|---|---|---|
+| XC4VFX12 | 32.9% | 23.9% |
+| XC4VLX25 | 21.5% | 10.3% |
+| XC4VSX35 | 17.7% | 6.27% |
+| XC4VLX60 | 17.5% | 5.94% |
+| XC4VSX55 | 15.8% | 4.06% |
+| XC4VLX200 | 14.2% | 2.37% |
+| XC4VFX140 | 14.2% | 2.32% |
+
+(درصد از بیت‌استریم کامل غیرفشرده‌ی همان دیوایس؛ ستون‌های «constrained base»)
+
+نتیجه‌ها:
+- اندازه‌ی **مطلق** فشرده تقریباً ثابت می‌ماند، پس هر چه دیوایس بزرگ‌تر باشد، **درصد** فشرده‌سازی بهتر است.
+- طراحی‌ای که فقط ۲.۴٪ slice را استفاده می‌کند هنوز حدود ۱۰ تا ۲۱٪ بیت‌استریم را لازم دارد، چون هر frame چند slice را پوشش می‌دهد و routing از frameهای بیشتری عبور می‌کند.
+- مقاله صریحاً می‌گوید وقتی منابع FPGA کاملاً استفاده شده‌اند، frameهای مشابه زیادی وجود ندارد و سود compression حداقل است.
+
+### اندازه‌گیری‌های دیگر
 
 | مطالعه | دیوایس | نتیجه |
 |---|---|---|
 | Meyer et al., DATE 2011 | Spartan-6 LX45T | ۱۴۵۰ KB → ۹۲۰ KB (۳۶.۶٪ کوچک‌تر). زمان کانفیگ ۲۵ تا ۳۶٪ کمتر شد. |
 | Yan et al., TVLSI 2017 | Xilinx و Altera، ۲۸ بیت‌استریم کامل | ۲۳.۸ تا ۵۸.۷٪ صرفه‌جویی، بسته به الگوریتم |
 | Yan et al., TVLSI 2017 | Zynq، ۱۱ بیت‌استریم partial | compression خود Xilinx: ۳۰.۲٪ اندازه‌ی اصلی |
-| Sellers et al., FPL 2009 | Virtex-4 LX25 | حذف frameهای خالی: حدود ۹۰٪ کاهش (از چکیده) |
+| Hübner et al., IPDPS 2004 | XCV2000E، ۸ بیت‌استریم partial | LZSS به‌طور متوسط ۲۵.۵٪ (۸.۹ تا ۸۱.۴٪)؛ زیر ۱۰٪ برای ماژول‌های کم‌مصرف |
+| Gao et al., ASICON 2015 | Virtex-4 | LZ77+BMC: ۲۸.۳٪، LZSS: ۳۷.۶٪، fdic: ۴۱.۲٪ (میانگین) |
 | Li & Hauck 2001 | Virtex | ضریب حدود ۴ (شبیه‌سازی) |
 
-کاهش زمان کانفیگ همیشه کمتر از کاهش اندازه است. Meyer و همکاران این را به زمان ثابت *house-cleaning* نسبت می‌دهند که با بالا بردن کلاک کوتاه نمی‌شود.
+کاهش زمان کانفیگ همیشه کمتر از کاهش اندازه است. Meyer و همکاران این را به زمان ثابت *house-cleaning* نسبت می‌دهند که با بالا بردن کلاک کوتاه نمی‌شود. Koch و همکاران هم نشان دادند وقتی حافظه با سرعت کامل داده بدهد، compression هیچ سودی در زمان ندارد.
 
 ## ۴. زمان کانفیگ
 
@@ -104,11 +181,27 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | 7A200T | 1556.9 ms | 389.2 ms | 194.6 ms | 24.3 ms |
 | 7K325T | 1831.0 ms | 457.7 ms | 228.9 ms | 28.6 ms |
 
+جدول ۶۶ دیتاشیت Cyclone V («Minimum Configuration Time Estimation») دقیقاً همین فرمول است: مثلاً A9 در AS x4 @100MHz، جدول ۲۵۷ ms و فرمول ۲۵۷.۲ ms (بخش ۹ گزارش).
+
+### Agilex 7: یک دیوایس، دو فایل با اندازه‌ی متفاوت
+
+جدول ۱۵ راهنمای کانفیگ Agilex 7 (داده‌ی preliminary):
+
+| AGF008 | AS x4 | AVST x8 | AVST x16 | AVST x32 |
+|---|---|---|---|---|
+| RBF 10.7 MB | 300 ms | 250 ms | 200 ms | 180 ms |
+| RBF 19.5 MB | 430 ms | 330 ms | 250 ms | 200 ms |
+
+Intel توضیح می‌دهد: «Regardless of the configuration file size, the decompression block must decompress the bitstream and configure the same number of CRAM bits.» برای فایل‌های کوچک گلوگاه decompression است، پس رابط سریع‌تر سود کمی دارد. مثلاً AGF006 با RBF 2.6 MB در AS x4 ۱۸۰ ms و در AVST x32 ۱۷۰ ms طول می‌کشد. جدول کامل: [`data/intel_config_time.csv`](data/intel_config_time.csv) (ستون‌های AS x4 و AVST x32؛ برای AGF008 هر چهار ستون).
+
 ### در عمل
 
 - **Papadimitriou et al., TRETS 2011:** throughput واقعی هر مرحله خیلی کمتر از مقدار تئوری است؛ مثلاً CF به PPC برابر ۰.۳۳ MB/s در برابر ۶۴ MB/s. نتیجه‌ی مقاله: throughput را نمی‌شود فقط از پهنای باند پورت کانفیگ حساب کرد.
+- **Claus et al., FPL 2008:** کنترلر OPB HWICAP خود Xilinx فقط ۴.۸ تا ۵.۱ MB/s؛ کنترلر PLB ICAP آن‌ها ۸۹.۹ MB/s (Virtex-II Pro) و ۲۹۵.۴ MB/s (Virtex-4، در برابر ۴۰۰ MB/s تئوری).
 - **Olivito et al., IET CDT (Virtex-5):** از ۲.۵ ms/MB (ICAP با حافظه‌ی on-chip) تا ۲۹۰۰ ms/MB (XPS_HWICAP از Flash).
+- **Liu et al., MSR-TR-2009-150:** DMA کاملاً streaming به حدود ۳۹۹ MB/s روی ICAP رسید. با compression، throughput مؤثر انتقال تا ۱۲۰۳ MB/s رسید، یعنی بیش از سقف ۴۰۰ MB/s خود پورت.
 - **Vipin & Fahmy, CSUR 2018:** throughput کنترلرهای ICAP از ۸.۴۸ MB/s (کنترلر PLB خود Xilinx) تا حدود ۴۰۰ MB/s (DyRACT). PCAP در Zynq برابر ۱۲۸ MB/s.
+- **UG909 (پهنای باند حداکثر پورت):** 7-series: ICAP و SelectMAP ۳.۲ Gb/s، JTAG ۶۶ Mb/s. UltraScale+: ICAP ۶.۴ Gb/s، QSPI ۵۰۰ Mb/s.
 
 ## ۵. تکرار آزمایش با Vivado
 
@@ -118,10 +211,10 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 vivado -mode batch -source vivado/run_bitstream_size.tcl
 ```
 
-نتیجه‌ی مورد انتظار طبق مستندات:
+نتیجه‌ی مورد انتظار طبق مستندات و مقالات:
 - با `COMPRESS=FALSE`: اندازه‌ی `.bin` برای `top_small` و `top_large` روی یک پارت **یکسان** است و برابر عدد UG470 (به بایت).
 - با `COMPRESS=FALSE`: 7A35T و 7A50T اندازه‌ی **یکسان** دارند.
-- با `COMPRESS=TRUE`: `top_small` به‌مراتب کوچک‌تر از `top_large` است.
+- با `COMPRESS=TRUE`: `top_small` به‌مراتب کوچک‌تر از `top_large` است، و درصد فشرده‌سازی `top_small` روی 7A200T بهتر از 7A35T است (مطابق Sellers 2009).
 
 > این اسکریپت در محیط این مطالعه اجرا نشد، چون Vivado در دسترس نبود. هر دو فایل Verilog با Yosys سنتز و بررسی شدند. لطفاً خروجی `vivado_sizes.csv` را به مخزن اضافه کنید تا نتایج تجربی کنار نتایج مستند قرار بگیرد.
 
@@ -129,11 +222,15 @@ vivado -mode batch -source vivado/run_bitstream_size.tcl
 
 ```
 data/
-  amd_7series_bitstream.csv     UG470 + DS180 (Spartan/Artix/Kintex/Virtex-7, Zynq PL)
-  amd_ultrascale_bitstream.csv  UG570، ۴۳ دیوایس با frame و overhead
+  amd_7series_bitstream.csv     UG470 v1.17 Table 1-1 + DS180 (Spartan/Artix/Kintex/Virtex-7, Zynq PL)
+  amd_ultrascale_bitstream.csv  UG570 v1.20.1، ۴۳ دیوایس با frame و overhead
   intel_bitstream.csv           Cyclone V، Cyclone 10 GX، Agilex 7
-  lattice_ecp5_frames.csv       ECP5 frame geometry
-  measurements.csv              اعداد اندازه‌گیری‌شده از مقالات
+  intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵
+  lattice_ecp5_frames.csv       ECP5 frame geometry (Project Trellis)
+  lattice_ecp5_config_bits.csv  ECP5 TN-02039 جدول ۴.۱ (بدون EBR و با حداکثر EBR)
+  same_device_designs.csv       طراحی‌های مختلف روی یک دیوایس (Martina، Liu، Dandalis، Stefan)
+  same_design_devices.csv       یک طراحی روی دیوایس‌های مختلف (Sellers)
+  measurements.csv              سایر اعداد اندازه‌گیری‌شده از مقالات
 scripts/
   analyze.py                    تحلیل (فقط کتابخانه‌ی استاندارد پایتون)
 results/
@@ -143,7 +240,7 @@ vivado/
   top_small.v, top_large.v      دو طراحی آزمایشی
   run_bitstream_size.tcl        flow آزمایش اندازه
 docs/
-  references.md                 فهرست کامل منابع، وضعیت دسترسی، و منابعی که در دسترس نبود
+  references.md                 فهرست کامل منابع، نام فایل محلی، وضعیت دسترسی
 ```
 
 اجرای تحلیل:
@@ -154,12 +251,15 @@ python3 scripts/analyze.py
 
 ## محدودیت‌ها
 
-- اعداد Spartan-7 و 7A12T/7A25T از UG470 v1.11 (از طریق کد LiteX) گرفته شده‌اند، نه از PDF رسمی آخرین نسخه (v1.17). تعداد Logic Cell در 7S75، 7S100، 7K420T و 7K480T دوباره از DS180 واکشی نشد.
-- تعداد LUT در ECP5 (24K/44K/84K) از نام‌گذاری خانواده است و datasheet آن مستقیم بررسی نشد.
+- تعداد Logic Cell و BRAM در جدول 7-series از DS180 است که فقط آنلاین دیده شد، نه از PDF محلی. اعداد 7S75، 7S100، 7K420T و 7K480T دوباره بررسی نشدند.
+- تعداد LUT پارت ECP5-85 از نام پارت است؛ datasheet تجاری ECP5 بررسی نشد (فقط نسخه‌ی Automotive که 85F را ندارد).
 - اندازه‌های Zynq-7000 از هدر u-boot است، نه از UG585.
-- چند مقاله‌ی مهم در دسترس نبود. فهرست کامل در [`docs/references.md`](docs/references.md) (بخش ۵) آمده است.
-- مقاله‌ای پیدا نشد که مستقیماً رابطه‌ی «منابع ↔ اندازه‌ی بیت‌استریم کامل» را مدل کرده باشد. مرجع قطعی جدول‌های vendor و ساختار frame است.
+- مقاله‌ی Duhem و همکاران (IET CDT 2012) در دسترس نبود.
+- اعداد Koch و همکاران (gzip و دستگاه‌های vendor) از روی نمودار خوانده شده‌اند و تقریبی‌اند.
+- مقاله‌ای پیدا نشد که رابطه‌ی «منابع ↔ اندازه‌ی بیت‌استریم کامل» را مستقیماً مدل کرده باشد. مرجع قطعی جدول‌های vendor و ساختار frame است.
 
 ## منابع
 
-فهرست کامل، با DOI، لینک و وضعیت دسترسی: [`docs/references.md`](docs/references.md)
+فهرست کامل، با DOI، نام فایل محلی و وضعیت دسترسی: [`docs/references.md`](docs/references.md)
+
+فایل‌های PDF در این مخزن قرار داده **نشده‌اند**. مستندات vendor و مقالات IEEE و ACM حق نشر دارند (چند نسخه‌ی IEEE هم با لایسنس دانشگاهی دانلود شده‌اند). نسخه‌ی محلی در پوشه‌ی `~/FPGA_Bitstream_Size` نگه‌داری می‌شود.

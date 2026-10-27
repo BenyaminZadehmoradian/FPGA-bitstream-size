@@ -109,6 +109,12 @@ for r in ecp:
     p(f"  {r['device']:9} {payload:12,} bits  payload ratio {payload/base[0]:.2f}  LUT ratio {int(r['luts_k'])/base[1]:.2f}")
 p("  (payload only: commands, headers and per-frame CRC are not included)")
 
+p("\nECP5 official maximum configuration bits (TN-02039 Table 4.1, uncompressed):")
+p("  NOTE: on ECP5 the uncompressed size depends on the design (pre-initialised EBR).")
+for r in read("lattice_ecp5_config_bits.csv"):
+    lo, hi = float(r["uncompressed_no_ebr_Mb"]), float(r["uncompressed_max_ebr_Mb"])
+    p(f"  {r['device']:8} {r['luts_k']:>3}K LUT   no EBR {lo:6.2f} Mb   max EBR {hi:6.2f} Mb   (+{100*(hi/lo-1):.0f}%)")
+
 # ---------------------------------------------------------------- 5. config time
 p("\n" + "=" * 72)
 p("5. Ideal configuration time = bits / (CCLK * bus width)  [lower bound]")
@@ -131,6 +137,62 @@ p(f"  size: 1450 KB -> 920 KB compressed ({100*(1-920/1450):.1f}% smaller)")
 for mode in ["SPI x1 CR2", "SPI x1 CR40", "SPI x2 CR2", "SPI x2 CR40", "SPI x4 CR2", "SPI x4 CR40"]:
     full, comp = mt[f"{mode} full"], mt[f"{mode} compressed"]
     p(f"  {mode:12} {full:6.0f} ms -> {comp:6.0f} ms  ({100*(1-comp/full):4.1f}% faster)")
+
+# ---------------------------------------------------------------- 7. same device
+p("\n" + "=" * 72)
+p("7. SAME device, DIFFERENT designs (published data)")
+p("=" * 72)
+sd = read("same_device_designs.csv")
+p("Martina et al. DATE 2006, XCV300 - uncompressed vs Xilinx tool vs ZIP (bytes):")
+mar = [r for r in sd if r["study"].startswith("Martina")]
+zipb = {r["design"]: int(r["compressed_size_or_ratio"]) for r in mar if r["method"].startswith("ZIP")}
+for r in mar:
+    if not r["method"].startswith("Xilinx"):
+        continue
+    u, x = int(r["uncompressed_size"]), int(r["compressed_size_or_ratio"])
+    z = zipb[r["design"]]
+    p(f"  {r['design']:7} logic {r['logic_util_pct']:>2}% mem {r['mem_util_pct']:>2}%  "
+      f"uncompressed {u:,}  Xilinx {x:,} ({100*x/u:5.1f}%)  ZIP {z:,} ({100*z/u:4.1f}%)")
+p("\nLiu et al. MSR-TR-2009-150, Virtex-4 - two FULL designs:")
+for r in sd:
+    if r["study"].startswith("Liu") and r["design"].endswith("_full"):
+        p(f"  {r['design']:12} {int(r['uncompressed_size']):,} words  compression {r['compressed_size_or_ratio']}x")
+p("\nDandalis & Prasanna FPGA 2001 - bitstream size per design (bits):")
+for r in sd:
+    if r["study"].startswith("Dandalis"):
+        p(f"  {r['design']:12} {int(r['uncompressed_size']):>10,}  compressed to {float(r['compressed_size_or_ratio'])*100:.0f}%")
+p("\nStefan & Cotofana FPL 2008, XC4VLX25 - best method (apc6x3), zero frames excluded:")
+st = [r for r in sd if r["study"].startswith("Stefan") and "apc6x3" in r["method"]]
+vals = [float(r["compressed_size_or_ratio"]) for r in st]
+for r in st:
+    p(f"  {r['design']:8} {100*float(r['compressed_size_or_ratio']):5.1f}%")
+p(f"  range {100*min(vals):.1f}% .. {100*max(vals):.1f}%")
+
+# ---------------------------------------------------------------- 8. same design
+p("\n" + "=" * 72)
+p("8. SAME design, DIFFERENT devices (Sellers et al. FPL 2009, Virtex-4)")
+p("=" * 72)
+p("   compressed size as % of that device's full uncompressed bitstream")
+p(f"  {'device':10} {'-g compress':>12} {'frame removal':>14}   (constrained base)")
+for r in read("same_design_devices.csv"):
+    p(f"  {r['device']:10} {float(r['gcompress_constrained_pct']):11.1f}% {float(r['bcupr_constrained_pct']):13.2f}%")
+
+# ---------------------------------------------------------------- 9. Intel times
+p("\n" + "=" * 72)
+p("9. Intel configuration time vs file size")
+p("=" * 72)
+it = read("intel_config_time.csv")
+p("Cyclone V (Table 66): vendor minimum = bits / (width * clock)?")
+for r in it:
+    if r["family"] != "Cyclone V E" and r["family"] != "Cyclone V GX":
+        continue
+    calc = int(r["rbf_size"]) / (int(r["width_bits"]) * float(r["clock_MHz"]) * 1e6) * 1e3
+    p(f"  {r['device']:3} {r['mode']:4} table {r['config_time_ms']:>4} ms   formula {calc:6.1f} ms")
+p("\nAgilex 7 AGF008 (Table 15): SAME device, two .rbf files of different size")
+p("  (Intel: file size depends on design complexity; compression cannot be disabled):")
+for r in it:
+    if r["device"] == "AGF008":
+        p(f"  RBF {r['rbf_size']:>5} MB  {r['mode']:9} {r['config_time_ms']:>5} ms")
 
 report = "\n".join(lines) + "\n"
 with open(os.path.join(OUT, "analysis.txt"), "w") as f:

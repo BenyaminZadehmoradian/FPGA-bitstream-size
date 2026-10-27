@@ -1,85 +1,91 @@
 # منابع (References)
 
-همه‌ی منابعی که در این مطالعه بررسی شد، با لینک، وضعیت دسترسی و داده‌ای که از هر کدام استخراج شد.
+همه‌ی منابعی که در این مطالعه بررسی شد، با لینک، نام فایل محلی، وضعیت دسترسی و داده‌ای که از هر کدام استخراج شد.
 
-فایل PDF هیچ‌کدام از این منابع در مخزن قرار داده نشده است. مستندات AMD و Intel و مقالات IEEE/ACM حق نشر دارند و انتشار مجددشان در یک مخزن عمومی مجاز نیست. به‌جای آن لینک رسمی، DOI و داده‌ی استخراج‌شده آمده است.
+**فایل‌های PDF در مخزن نیستند.** مستندات AMD، Intel و Lattice و مقالات IEEE و ACM حق نشر دارند. چند نسخه‌ی IEEE هم با لایسنس دانشگاهی (University of Gent) از IEEE Xplore دانلود شده‌اند و انتشار مجددشان مجاز نیست. نسخه‌ی محلی در پوشه‌ی `~/FPGA_Bitstream_Size` نگه‌داری می‌شود. ستون «فایل محلی» نام فایل در آن پوشه است.
 
 راهنمای وضعیت:
-- ✅ متن کامل خوانده شد
-- 🟡 فقط چکیده، metadata یا بخشی از متن
+- ✅ متن کامل خوانده شد و داده با PDF تطبیق داده شد
+- 🟡 فقط آنلاین، چکیده یا بخشی از متن
 - ❌ دسترسی ممکن نشد
 
 ---
 
 ## ۱. مستندات رسمی AMD/Xilinx
 
-| # | سند | وضعیت | چه چیزی استخراج شد | لینک |
+| # | سند | فایل محلی | وضعیت | چه چیزی استخراج شد |
 |---|---|---|---|---|
-| A1 | **UG570** – UltraScale Architecture Configuration User Guide, v1.20.1 (2025-03-04), بخش *Device Resources and Configuration Bitstream Lengths* | ✅ | جدول کامل طول بیت‌استریم، تعداد frame، کلمه در هر frame و overhead برای ۴۳ دیوایس UltraScale/UltraScale+. جمله‌ی رسمی: طول بیت‌استریم کامل مستقل از منطق استفاده‌شده است، مگر با گزینه‌هایی مثل compression؛ و باید برای نسخه‌ی کامل غیرفشرده جا رزرو کرد. | [docs.amd.com](https://docs.amd.com/r/en-US/ug570-ultrascale-configuration/Device-Resources-and-Configuration-Bitstream-Lengths) |
-| A2 | **UG570 v1.9.1** (2018) | 🟡 | معادله‌ی زمان کانفیگ: BitstreamSize / (ConfigurationRate × DatabusWidth) | [0x04.net mirror](https://0x04.net/~mwk/xidocs/ug/ug570-ultrascale-configuration.pdf) |
-| A3 | **UG470** – 7 Series FPGAs Configuration User Guide, **v1.10** (2015-06-24) | ✅ | جدول ۱-۱ برای Artix-7، Kintex-7 و Virtex-7. جمله‌ی رسمی: طول بیت‌استریم کامل هر پارت ثابت است. ابزار `calc_config_time` در Vivado. | [auburn.edu mirror](https://www.eng.auburn.edu/~nelsovp/courses/elec4200/FPGA/ug470_7Series_Config.pdf) |
-| A4 | **UG470 v1.11** (2016) – داده‌ی جدول ۱-۱ از طریق کد LiteX/HDMI2USB | 🟡 | اعداد Spartan-7 و 7A12T/7A25T (نسخه‌ی v1.10 این پارت‌ها را نداشت) | [GitHub xilinx.py](https://github.com/mithro/HDMI2USB-litex-firmware/blob/cfdaa0de9610b0903f5d8f750bf979de33a4ec6d/platforms/xilinx.py) |
-| A5 | **UG470 v1.17** (2023-12-05) – آخرین نسخه | ❌ | خود PDF رسمی باز نشد. برای تأیید اعداد Spartan-7 لازم است. | [docs.amd.com](https://docs.amd.com/v/u/en-US/ug470_7Series_Config) |
-| A6 | **DS180** – 7 Series FPGAs Data Sheet: Overview (v2.6.1) | 🟡 | تعداد Logic Cell و BRAM برای Spartan-7، Artix-7 و Kintex-7 | [physics.umd.edu mirror](https://www.physics.umd.edu/hep/drew/495/7%20Series%20FPGA%20Overview.pdf) |
-| A7 | **XAPP586** – Using SPI Flash with 7 Series FPGAs | ✅ (بخش مربوط) | تعریف `BITSTREAM.GENERAL.COMPRESS`: از multiple frame write استفاده می‌کند و تضمینی برای کوچک‌شدن نمی‌دهد | [docs.amd.com](https://docs.amd.com/r/en-US/xapp586-spi-flash/SPI-Flash-configuration-Options?contentId=~hqPc_Gs7ZaZbtyDnPbn4g) |
-| A8 | **UG908** – Vivado Programming and Debugging, *Versal PDI Settings* | ✅ (بخش مربوط) | در Versal، `COMPRESS` به‌طور پیش‌فرض True است و از run-length encoding استفاده می‌کند | [docs.amd.com](https://docs.amd.com/r/2023.2-English/ug908-vivado-programming-debugging/Versal-Adaptive-SoC-Programmable-Device-Image-PDI-Settings) |
-| A9 | **UG908** – *Changing the Bitstream File Format Settings* | ✅ | گزینه‌های `-bin_file` و `-raw_bitfile` در `write_bitstream` | [docs.amd.com](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/Changing-the-Bitstream-File-Format-Settings) |
-| A10 | **PG213** – UltraScale+ PCIe, *Using Bitstream Compression* | ✅ | میزان فشرده‌سازی از طراحی به طراحی فرق می‌کند (Tandem Configuration) | [docs.amd.com](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Using-Bitstream-Compression) |
-| A11 | **WP152** – Xilinx FPGA Configuration Data Compression and Decompression (2001) | ✅ | هیچ عدد نسبت فشرده‌سازی ندارد؛ فقط توضیح کلی LZ77 | [docs.amd.com](https://docs.amd.com/v/u/en-US/wp152) |
-| A12 | **UG585** – Zynq-7000 TRM: اندازه‌ی بیت‌استریم PL | 🟡 | اندازه‌ها از هدر u-boot (`zynqpl.h`) گرفته شد، نه مستقیم از UG585 | [u-boot zynqpl.h](https://nv-tegra.nvidia.com/r/plugins/gitiles/3rdparty/u-boot/+/bd8f138f5a1ed9bcd1339b0fb1daa2d024b472d1/include/zynqpl.h) |
-| A13 | AMD Adaptive Support – *Bitstream Length Query* | 🟡 | فقط snippet جست‌وجو (صفحه رندر نشد): 7A15T/35T/50T یک دای مشترک دارند | [adaptivesupport.amd.com](https://adaptivesupport.amd.com/s/question/0D52E00006hpbGVSAY/bitstream-length-query?language=en_US) |
+| A1 | **UG570** – UltraScale Architecture Configuration User Guide, v1.20.1 (2025-03-04) | `ug570-ultrascale-configuration.pdf` | ✅ | جدول ۱: ۴۳ دیوایس، همه‌ی ۶ ستون با داده‌ی مخزن مطابق. «A complete bitstream for each device has a fixed length… independent of the logic used.» دستور `calc_config_time`. |
+| A3 | **UG470** – 7 Series FPGAs Configuration User Guide, **v1.17** (2023-12-05) | `ug470_7Series_Config.pdf` | ✅ | جدول ۱-۱: ۳۲ دیوایس، همه با داده‌ی مخزن مطابق. «A complete bitstream for each FPGA part type has a fixed length.» |
+| A6 | **DS180** – 7 Series FPGAs Data Sheet: Overview (v2.6.1) | — | 🟡 | تعداد Logic Cell و BRAM (فقط آنلاین) |
+| A7 | **XAPP586** – Using SPI Flash with 7 Series FPGAs | `xapp586-spi-flash.pdf` | ✅ | تعریف `BITSTREAM.GENERAL.COMPRESS` (multiple frame write) |
+| A8 | **UG908** – Vivado Programming and Debugging, v2026.1 | `ug908-vivado-programming-debugging-en-us-2026.1.pdf` | ✅ | `COMPRESS`: پیش‌فرض False برای 7-series و UltraScale؛ «Using Compress does not guarantee that the size of the bitstream shrinks.» گزینه‌های `-bin_file` و `-raw_bitfile`. |
+| A9 | **UG909** – Dynamic Function eXchange, v2026.1 (2026-07-01) | `ug909-vivado-partial-reconfiguration-en-us-2026.1.pdf` | ✅ | جدول‌های ۲۵ تا ۲۷ (پهنای باند حداکثر پورت‌ها)؛ compression در Versal پیش‌فرض است و پهنای باند را به 2.56 یا 3.2 GB/s محدود می‌کند؛ compression و per-frame CRC برای partial هم‌زمان ممکن نیست |
+| A10 | **PG213** – UltraScale+ PCIe, *Using Bitstream Compression* | — | 🟡 | میزان فشرده‌سازی از طراحی به طراحی فرق می‌کند (Tandem) |
+| A11 | **WP152** – Xilinx FPGA Configuration Data Compression and Decompression (2001) | — | 🟡 | هیچ عدد نسبت فشرده‌سازی ندارد |
+| A12 | **UG585** – Zynq-7000 TRM | — | 🟡 | اندازه‌ها از هدر u-boot (`zynqpl.h`)، نه از UG585 |
+| A13 | AMD Adaptive Support – *Bitstream Length Query* | — | 🟡 | snippet جست‌وجو: 7A15T/35T/50T دای مشترک دارند |
+
+لینک‌ها: [UG570](https://docs.amd.com/r/en-US/ug570-ultrascale-configuration/Device-Resources-and-Configuration-Bitstream-Lengths) · [UG470](https://docs.amd.com/v/u/en-US/ug470_7Series_Config) · [DS180](https://www.physics.umd.edu/hep/drew/495/7%20Series%20FPGA%20Overview.pdf) · [XAPP586](https://docs.amd.com/r/en-US/xapp586-spi-flash/SPI-Flash-configuration-Options?contentId=~hqPc_Gs7ZaZbtyDnPbn4g) · [UG908](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/Changing-the-Bitstream-File-Format-Settings) · [PG213](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Using-Bitstream-Compression) · [WP152](https://docs.amd.com/v/u/en-US/wp152) · [u-boot zynqpl.h](https://nv-tegra.nvidia.com/r/plugins/gitiles/3rdparty/u-boot/+/bd8f138f5a1ed9bcd1339b0fb1daa2d024b472d1/include/zynqpl.h) · [AMD forum](https://adaptivesupport.amd.com/s/question/0D52E00006hpbGVSAY/bitstream-length-query?language=en_US)
 
 ## ۲. مستندات رسمی Intel/Altera
 
-| # | سند | وضعیت | چه چیزی استخراج شد | لینک |
+| # | سند | فایل محلی | وضعیت | چه چیزی استخراج شد |
 |---|---|---|---|---|
-| I1 | **Cyclone V Device Datasheet** (683801)، جدول ۶۵: Uncompressed .rbf Sizes | ✅ | اندازه برای همه‌ی واریانت‌ها. جمله‌ی رسمی: برای یک نسخه‌ی مشخص Quartus، هر طراحی روی یک دیوایس اندازه‌ی فایل غیرفشرده‌ی یکسانی دارد. | [intel.com](https://intel.com/content/www/us/en/docs/programmable/683801/current/configuration-files.html) |
-| I2 | **Cyclone V Handbook**، *Estimating the AS Configuration Time* | ✅ | فرمول زمان در AS x1/x4. میزان کاهش زمان با compression به طراحی بستگی دارد. | [intel.com](https://intel.com/content/www/us/en/docs/programmable/683375/current/estimating-the-active-serial-configuration.html) |
-| I3 | **Cyclone 10 GX Datasheet** (683828) | 🟡 | GX085: ۹۱,۷۲۹,۶۳۲ بیت. اندازه‌ها «تخمینی» و قابل تغییر بین نسخه‌های Quartus اعلام شده‌اند. | [intel.com](https://intel.com/content/www/us/en/docs/programmable/683828/current/configuration-files.html) |
-| I4 | **Agilex 7 F/I Device Data Sheet** (683301)، *Configuration Bit Stream Sizes* | ✅ | جدول اندازه‌ها، که همه «فشرده» گزارش شده‌اند | [intel.com](https://www.intel.com/content/www/us/en/docs/programmable/683301/current/configuration-bit-stream-sizes.html) |
-| I5 | **Agilex 7 Configuration User Guide** (683673)، *Configuration Time Estimation* | ✅ | اندازه‌ی RBF به پیچیدگی طراحی بستگی دارد: utilization بالاتر و الگوی تصادفی‌تر یعنی فایل بزرگ‌تر. در فایل‌های کوچک، decompression گلوگاه است. | [intel.com](https://intel.com/content/www/us/en/docs/programmable/683673/24-3/configuration-time-estimation-fm.html) |
-| I6 | **AN 886** – Agilex 7 Device Design Guidelines | ✅ | compression در Agilex 7 همیشه فعال است | [intel.com](https://www.intel.com/content/www/us/en/docs/programmable/683634/current/configuration-features.html) |
-| I7 | **Stratix 10 Device Design Guidelines** (683738) | ✅ | compression در Stratix 10 همیشه فعال است | [intel.com](https://www.intel.com/content/www/us/en/docs/programmable/683738/current/configuration-features.html) |
-| I8 | Intel Community – *EPCS Memory size calculation* | 🟡 (انجمن، غیررسمی) | گزارش یک کاربر: حدود ۹.۵ مگابیت غیرفشرده در برابر ۳.۵ مگابیت فشرده | [community.intel.com](https://community.intel.com/t5/Programmable-Devices/EPCS-Memory-size-calculation/m-p/216977) |
+| I1 | **Cyclone V Device Datasheet** 683801 (CV-51002), 2023.05.23 | `cv_51002-1299765.pdf` | ✅ | جدول ۶۵: ۲۳ ردیف، همه مطابق؛ جدول ۶۶: حداقل زمان کانفیگ (= bits ÷ width × clock) |
+| I2 | **Cyclone V Device Handbook Vol. 1** 683375 | `683375_666995.pdf` | ✅ | compression اندازه را ۳۰ تا ۵۵٪ کاهش می‌دهد (داده‌ی اولیه، بسته به طراحی)؛ فرمول زمان AS |
+| I3 | **Cyclone 10 GX Datasheet** 683828 | — | 🟡 | GX085: ۹۱,۷۲۹,۶۳۲ بیت (تخمینی) |
+| I4 | **Agilex 7 F/I-Series Device Data Sheet** 683301, 2023.04.19 | `agfa027r24c2e3v.pdf` (متن تصویری؛ با OCR خوانده شد) | ✅ | جدول ۱۰۱: ۱۵ دیوایس، همه مطابق. اندازه‌ها «worst-case» هستند و اندازه‌ی واقعی معمولاً به‌مراتب کوچک‌تر است. |
+| I5 | **Agilex 7 Configuration User Guide** 683673, 2025.12.23 (Quartus 25.1) | `683673_849880.pdf` | ✅ | جدول ۱۵: زمان کانفیگ برای چند اندازه‌ی RBF روی هر دیوایس. compression همیشه فعال است و خاموش نمی‌شود. گلوگاه decompression. |
+| I6 | **AN 886** – Agilex 7 Device Design Guidelines | — | 🟡 | compression همیشه فعال است |
+| I7 | **Stratix 10 Device Design Guidelines** 683738 | — | 🟡 | compression همیشه فعال است |
+| I8 | Intel Community – *EPCS Memory size calculation* | — | 🟡 (غیررسمی) | حدود ۹.۵ مگابیت غیرفشرده در برابر ۳.۵ مگابیت فشرده |
+
+لینک‌ها: [683801](https://intel.com/content/www/us/en/docs/programmable/683801/current/configuration-files.html) · [683375](https://intel.com/content/www/us/en/docs/programmable/683375/current/estimating-the-active-serial-configuration.html) · [683828](https://intel.com/content/www/us/en/docs/programmable/683828/current/configuration-files.html) · [683301](https://www.intel.com/content/www/us/en/docs/programmable/683301/current/configuration-bit-stream-sizes.html) · [683673](https://intel.com/content/www/us/en/docs/programmable/683673/24-3/configuration-time-estimation-fm.html) · [AN 886](https://www.intel.com/content/www/us/en/docs/programmable/683634/current/configuration-features.html) · [683738](https://www.intel.com/content/www/us/en/docs/programmable/683738/current/configuration-features.html) · [community](https://community.intel.com/t5/Programmable-Devices/EPCS-Memory-size-calculation/m-p/216977)
 
 ## ۳. Lattice
 
-| # | سند | وضعیت | چه چیزی استخراج شد | لینک |
+| # | سند | فایل محلی | وضعیت | چه چیزی استخراج شد |
 |---|---|---|---|---|
-| L1 | **Project Trellis** – ECP5 Bitstream Format (مستندات متن‌باز، مهندسی معکوس) | ✅ | تعداد frame و بیت در هر frame برای 25/45/85. compression اختیاری است و داده‌ی EBR فشرده نمی‌شود. | [prjtrellis.readthedocs.io](https://prjtrellis.readthedocs.io/en/latest/architecture/bitstream_format.html) |
-| L2 | **ECP5 sysCONFIG Usage Guide** (FPGA-TN-02039) – سند رسمی Lattice | ❌ | باز نشد؛ صفحه‌ی FAQ Macnica هم خالی برگشت | [macnica FAQ](https://www.macnica.co.jp/en/business/semiconductor/support/faqs/lattice/135386/) |
+| L1 | **Project Trellis** – ECP5 Bitstream Format (متن‌باز) | — | 🟡 (آنلاین) | تعداد frame و بیت در هر frame |
+| L2 | **ECP5 and ECP5-5G sysCONFIG User Guide** FPGA-TN-02039-2.3 | `FPGA-TN-02039-2-3-ECP5-and-ECP5-5G-sysCONFIG.pdf` | ✅ | جدول ۴.۱: اندازه‌ی بدون EBR و با حداکثر EBR. اندازه «variable» است. `COMPRESS_CONFIG` پیش‌فرض ON. داده‌ی EBR فشرده نمی‌شود. |
+| L3 | **ECP5 Automotive Family Data Sheet** FPGA-DS-02014-1.7 (Dec 2022) | `FPGA-DS-02014-1-7-ECP5-Automotive-Family.pdf` | ✅ | جدول ۱.۱: LUT برای 12/25/45 (85F در این نسخه نیست) |
+
+لینک: [Project Trellis](https://prjtrellis.readthedocs.io/en/latest/architecture/bitstream_format.html)
 
 ## ۴. مقالات علمی
 
-| # | مقاله | وضعیت | چه چیزی استخراج شد | لینک |
+| # | مقاله | فایل محلی | وضعیت | چه چیزی استخراج شد |
 |---|---|---|---|---|
-| P1 | K. Papadimitriou, A. Dollas, S. Hauck, *Performance of Partial Reconfiguration in FPGA Systems: A Survey and a Cost Model*, ACM TRETS 4(4), 2011. DOI: 10.1145/2068716.2068722 | ✅ | مدل هزینه‌ی زمان reconfiguration؛ throughput هر مرحله در برابر مقدار تئوری؛ خطای مدل ۲۵ تا ۶۳٪ | [tuc.gr PDF](https://users.isc.tuc.gr/~kpapadimitriou/publications/2009trets-SurveyModelPR.pdf) |
-| P2 | J. Yan, J. Yuan, P. Leong, W. Luk, L. Wang, *Lossless Compression Decoders for Bitstreams and Software Binaries Based on HLS*, IEEE TVLSI 25(10), 2017. DOI: 10.1109/TVLSI.2017.2713527 | ✅ | روی ۲۸ بیت‌استریم کامل: ۲۳.۸ تا ۵۸.۷٪ صرفه‌جویی. partialها: compression خود Xilinx به ۳۰.۱۷٪ اندازه‌ی اصلی می‌رسد. | [ic.ac.uk PDF](https://www.doc.ic.ac.uk/~wl/papers/17/tvlsi17jy.pdf) |
-| P3 | J. Meyer, J. Noguera, M. Hübner و همکاران, *Fast Start-up for Spartan-6 FPGAs using Dynamic Partial Reconfiguration*, DATE 2011 | ✅ | اندازه‌گیری واقعی: ۱۴۵۰ KB → ۹۲۰ KB با compression؛ جدول کامل زمان کانفیگ | [date-conference.com PDF](https://past.date-conference.com/proceedings-archive/2011/DATE11/PDFFILES/12.2_1.PDF) |
-| P4 | K. Vipin, S. A. Fahmy, *FPGA Dynamic and Partial Reconfiguration: A Survey of Architectures, Methods, and Applications*, ACM CSUR 51(4), 2018. DOI: 10.1145/3193827 | ✅ (نسخه‌ی accepted) | ساختار frame در نسل‌های مختلف؛ جدول throughput کنترلرها (۸.۴۸ تا حدود ۴۰۰ MB/s) | [warwick.ac.uk PDF](https://wrap.warwick.ac.uk/id/eprint/100301/7/WRAP-FPGA-dynamic-partial-reconfiguration-methods-Fahmy-2018.pdf) |
-| P5 | J. Olivito, F. Serrano, J. A. Clemente, H. Mecha, J. Resano, *Analysis of the reconfiguration latency and energy overheads for a Xilinx Virtex-5 FPGA*, IET Computers & Digital Techniques | ✅ (۹۳٪ متن؛ ۷۰۰۰ کاراکتر آخر خوانده نشد) | تأخیر به‌ازای هر مگابایت از ۲.۵ تا ۲۹۰۰ ms، بسته به معماری | [unizar.es PDF](https://zaguan.unizar.es/record/69465/files/texto_completo.pdf) |
-| P6 | X. Qin, C. Murthy, P. Mishra, *Decoding-Aware Compression of FPGA Bitstreams*, IEEE TVLSI 19(3), 2011 | ✅ | مقایسه‌ی نسبی روش‌ها (BMC، LZSS، DV)؛ وابستگی به utilization بررسی نشده | [ufl.edu PDF](https://www.cise.ufl.edu/research/cad/Publications/tvlsi09fpga.pdf) |
-| P7 | J. H. Pan, T. Mitra, W.-F. Wong, *Configuration Bitstream Compression for Dynamically Reconfigurable FPGAs*, ICCAD 2004 | 🟡 | متن باز شد، ولی نسبت‌ها فقط در نمودار بودند. utilization بنچمارک‌ها ۵۶ تا ۹۶٪. | [nus.edu.sg PDF](https://www.comp.nus.edu.sg/~tulika/iccad04.pdf) |
-| P8 | Z. Li, S. Hauck, *Configuration Compression for Virtex FPGAs*, FCCM 2001 | 🟡 | فقط چکیده و بخش اول: ضریب فشرده‌سازی حدود ۴ (شبیه‌سازی) | [uw.edu PDF](https://people.ece.uw.edu/hauck/publications/VirtexCompressJ.pdf) |
-| P9 | S. Hauck, W. D. Wilson, *Runlength Compression Techniques for FPGA Configurations*, FCCM 1999 | 🟡 | چکیده: ضریب ۳.۶ | [uw.edu PDF](https://people.ece.uw.edu/hauck/publications/runlength.PDF) |
-| P10 | Z. Li, S. Hauck, *Don't Care Discovery for FPGA Configuration Compression*, FPGA 1999 | 🟡 | چکیده: ضریب ۷ (XC6200) | [uw.edu PDF](https://people.ece.uw.edu/hauck/publications/dontcareJ.pdf) |
-| P11 | **B. Sellers, J. Heiner, M. Wirthlin, J. Kalb**, *Bitstream Compression through Frame Removal and Partial Reconfiguration*, FPL 2009, pp. 476–480. DOI: 10.1109/FPL.2009.5272502 | ❌ (فقط چکیده) | حدود ۹۰٪ کاهش برای V4 LX25؛ سود با بزرگ‌تر شدن دیوایس بیشتر می‌شود. OSTI با robots مسدود بود و DOI در allowlist نبود. | [Sandia record](https://sandia.gov/research/publications/details/bitstream-compression-through-frame-removal-and-partial-reconfiguration-2009-11-25) · [OSTI](https://www.osti.gov/servlets/purl/1141665) |
-| P12 | **D. Koch, C. Beckhoff, J. Teich**, *Hardware Decompression Techniques for FPGA-based Embedded Systems*, ACM TRETS 2(2), 2009. DOI: 10.1145/1534916.1534919 | ❌ | پشت paywall | [uio.no record](https://mn.uio.no/ifi/english/research/projects/cosrecos/publications/paper/trets09koch.html) |
-| P13 | **D. Koch, C. Beckhoff, J. Teich**, *Bitstream Decompression for High Speed FPGA Configuration from Slow Memories*, ICFPT 2007, pp. 161–168. DOI: 10.1109/FPT.2007.4439245 | ❌ | پشت paywall؛ بنچمارک اصلی compression در همین مقاله است | [FAU record](https://cris.fau.de/publications/117899584/) |
-| P14 | **R. Stefan, S. D. Cotofana**, *Bitstream Compression Techniques for Virtex 4 FPGAs*, FPL 2008, pp. 323–328 | ❌ | TU Delft فقط metadata داشت؛ ResearchGate خطا داد | [TU Delft record](https://pure.tudelft.nl/portal/en/publications/bitstream-compression-techniques-for-virtex-4-fpgas(b3aba131-eef7-4ffb-8aaf-4449cac294e7).html) |
-| P15 | **F. Duhem, F. Müller, P. Lorenzini**, *Reconfiguration Time Overhead on FPGAs: Reduction and Cost Model*, IET CDT 6(2), 2012, pp. 105–113 | ❌ | HAL با bot-protection مسدود کرد | [HAL](https://hal.archives-ouvertes.fr/hal-00662158) |
-| P16 | **C. Claus و همکاران**, *A Multi-Platform Controller Allowing for Maximum Dynamic Partial Reconfiguration Throughput*, FPL 2008 | ❌ | فقط صفحه‌ی پورتال TUM | [TUM portal](https://portal.fis.tum.de/en/publications/a-multi-platform-controller-allowing-for-maximum-dynamic-partial-/) |
-| P17 | **S. Liu, R. N. Pittman, A. Forin**, *Minimizing Partial Reconfiguration Overhead with Fully Streaming DMA Engines and Intelligent ICAP Controller*, FPGA 2010 | 🟡 | فقط چکیده: بیش از ۱۰۰۰ برابر کاهش زمان | [wisc.edu](https://kmorrow.ece.wisc.edu/isfpga/32.html) |
+| P1 | K. Papadimitriou, A. Dollas, S. Hauck, *Performance of Partial Reconfiguration in FPGA Systems: A Survey and a Cost Model*, ACM TRETS 4(4), 2011. DOI: 10.1145/2068716.2068722 | `2009trets-SurveyModelPR.pdf` | ✅ | مدل هزینه‌ی زمان reconfiguration؛ throughput واقعی در برابر تئوری؛ خطای مدل ۲۵ تا ۶۳٪ |
+| P2 | J. Yan, J. Yuan, P. Leong, W. Luk, L. Wang, *Lossless Compression Decoders for Bitstreams and Software Binaries Based on HLS*, IEEE TVLSI 25(10), 2017. DOI: 10.1109/TVLSI.2017.2713527 | `tvlsi17jy.pdf` | ✅ | ۲۸ بیت‌استریم کامل: ۲۳.۸ تا ۵۸.۷٪ صرفه‌جویی؛ partial: compression خود Xilinx ۳۰.۱۷٪ |
+| P3 | J. Meyer, J. Noguera, M. Hübner و همکاران, *Fast Start-up for Spartan-6 FPGAs using Dynamic Partial Reconfiguration*, DATE 2011 | `12.2_1.pdf` | ✅ | ۱۴۵۰ → ۹۲۰ KB؛ جدول کامل زمان کانفیگ (SPI x1/x2/x4) |
+| P4 | K. Vipin, S. A. Fahmy, *FPGA Dynamic and Partial Reconfiguration: A Survey…*, ACM CSUR 51(4), 2018. DOI: 10.1145/3193827 | `WRAP-FPGA-dynamic-partial-reconfiguration-methods-Fahmy-2018.pdf` | ✅ | ساختار frame نسل‌ها؛ جدول throughput کنترلرها |
+| P5 | J. Olivito, F. Serrano, J. A. Clemente, H. Mecha, J. Resano, *Analysis of the reconfiguration latency and energy overheads for a Xilinx Virtex-5 FPGA*, IET CDT | `texto_completo.pdf` | ✅ | ۲.۵ تا ۲۹۰۰ ms/MB بسته به معماری |
+| P6 | X. Qin, C. Murthy, P. Mishra, *Decoding-Aware Compression of FPGA Bitstreams*, IEEE TVLSI 19(3), 2011 | `tvlsi09fpga.pdf` | ✅ | مقایسه‌ی نسبی روش‌ها؛ وابستگی به utilization بررسی نشده |
+| P7 | J. H. Pan, T. Mitra, W.-F. Wong, *Configuration Bitstream Compression for Dynamically Reconfigurable FPGAs*, ICCAD 2004 | `iccad04.pdf` | 🟡 | نسبت‌ها فقط در نمودار؛ utilization بنچمارک‌ها ۵۶ تا ۹۶٪ |
+| P8 | Z. Li, S. Hauck, *Configuration Compression for Virtex FPGAs*, FCCM 2001 | `VirtexCompressJ.pdf` | ✅ | ضریب حدود ۴ (شبیه‌سازی) |
+| P9 | S. Hauck, W. D. Wilson, *Runlength Compression Techniques for FPGA Configurations*, FCCM 1999 | — | 🟡 | چکیده: ضریب ۳.۶ |
+| P10 | Z. Li, S. Hauck, *Don't Care Discovery for FPGA Configuration Compression*, FPGA 1999 | — | 🟡 | چکیده: ضریب ۷ (XC6200) |
+| P11 | **B. Sellers, J. Heiner, M. Wirthlin, J. Kalb**, *Bitstream Compression through Frame Removal and Partial Reconfiguration*, FPL 2009, pp. 476–480. DOI: 10.1109/FPL.2009.5272502 | `Bitstream_compression_through_frame_removal_and_partial_reconfiguration.pdf` | ✅ | **جدول ۱: یک طراحی روی ۷ دیوایس Virtex-4.** طراحی با ۲.۴٪ slice هنوز ۱۰ تا ۲۱٪ بیت‌استریم را لازم دارد. |
+| P12 | **D. Koch, C. Beckhoff, J. Teich**, *Hardware Decompression Techniques for FPGA-based Embedded Systems*, ACM TRETS 2(2), 2009. DOI: 10.1145/1534916.1534919 | `1534916.1534919.pdf` | ✅ | Fig. 10: روی بیت‌استریم‌های ≥۹۰٪ LUT، gzip حدود ۳۰–۴۵٪ (تقریبی، از نمودار) |
+| P13 | **D. Koch, C. Beckhoff, J. Teich**, *Bitstream Decompression for High Speed FPGA Configuration from Slow Memories*, ICFPT 2007. DOI: 10.1109/FPT.2007.4439245 | `Bitstream_Decompression_for_High_Speed_FPGA_Configuration_from_Slow_Memories.pdf` | ✅ | جدول I (بنچمارک و utilization)؛ preload RAM حدود ۱۴٪؛ با حافظه‌ی سریع، compression سودی در زمان ندارد |
+| P14 | **R. Stefan, S. D. Cotofana**, *Bitstream Compression Techniques for Virtex 4 FPGAs*, FPL 2008, pp. 323–328 | `Bitstream_compression_techniques_for_Virtex_4_FPGAs.pdf` | ✅ | جدول ۲: ۸ طراحی روی XC4VLX25، از ۱۲.۱ تا ۵۰.۵٪ (frameهای خالی حذف‌شده) |
+| P15 | **F. Duhem, F. Müller, P. Lorenzini**, *Reconfiguration Time Overhead on FPGAs: Reduction and Cost Model*, IET CDT 6(2), 2012 | — | ❌ | دانلود نشد |
+| P16 | **C. Claus, B. Zhang, W. Stechele, L. Braun, M. Hübner, J. Becker**, *A Multi-Platform Controller Allowing for Maximum Dynamic Partial Reconfiguration Throughput*, FPL 2008 | `A_multi-platform_controller_allowing_for_maximum_Dynamic_Partial_Reconfiguration_throughput.pdf` | ✅ | PLB ICAP: ۸۹.۹ و ۲۹۵.۴ MB/s؛ OPB HWICAP: ۴.۸ تا ۵.۱ MB/s |
+| P17 | **S. Liu, R. N. Pittman, A. Forin**, *Minimizing Partial Reconfiguration Overhead with Fully Streaming DMA Engines and Intelligent ICAP Controller*, Microsoft Research **MSR-TR-2009-150** (Sept. 2009) | `Minimizing20Partial20…ICAP20Controller.pdf` (عنوان metadata فایل اشتباه است، ولی محتوا درست است) | ✅ | جدول ۱: دو طراحی کامل هم‌اندازه با ضریب ۱.۶۸ و ۳.۹۳؛ throughput حدود ۳۹۹ MB/s |
+| P18 | **M. Martina, G. Masera, A. Molino, F. Vacca, L. Sterpone, M. Violante**, *A New Approach to Compress the Configuration Information of Programmable Devices*, DATE 2006 (Designers' Forum) | `A_new_approach_to_compress_the_configuration_information_of_programmable_devices.pdf` | ✅ | **جدول‌های ۱ و ۲: شش طراحی روی XCV300، همه ۲۱۹,۰۵۲ بایت؛ ابزار Xilinx ۵۷.۹ تا ۹۹.۹۷٪** |
+| P19 | **Y. Gao, H. Ye, J. Wang, J. Lai**, *FPGA Bitstream Compression and Decompression Based on LZ77 Algorithm and BMC Technique*, ASICON 2015 | `FPGA_bitstream_compression_and_decompression_based_on_LZ77_algorithm_and_BMC_technique.pdf` | ✅ | میانگین LZ77+BMC ۲۸.۳٪، LZSS ۳۷.۶٪، fdic ۴۱.۲٪ |
+| P20 | **A. Dandalis, V. K. Prasanna**, *Configuration Compression for FPGA-based Embedded Systems*, FPGA 2001, pp. 173–182 | `p173_dandalis.pdf` | ✅ | جدول ۱: اندازه‌ی یکسان برای طراحی‌های مختلف روی یک دیوایس؛ صرفه‌جویی ۱۱ تا ۴۱٪ |
+| P21 | **M. Hübner, M. Ullmann, F. Weissel, J. Becker**, *Real-time Configuration Code Decompression for Dynamic FPGA Self-Reconfiguration*, IPDPS 2004 | `Real-time_configuration_code_decompression_for_dynamic_FPGA_self-reconfiguration.pdf` | ✅ | XCV2000E: LZSS به‌طور متوسط ۲۵.۵٪ (۸.۹ تا ۸۱.۴٪) |
+| P22 | **C. Beckhoff, D. Koch, J. Torresen**, *Portable Module Relocation and Bitstream Compression for Xilinx FPGAs*, FPL 2014 | `Portable_module_relocation_and_bitstream_compression_for_Xilinx_FPGAs.pdf` | ✅ | ۷۳ تا ۹۷ MB/s؛ نسبت فشرده‌سازی با utilization منطق و routing همبستگی دارد |
 
-## ۵. فایل‌هایی که برای تکمیل مطالعه لازم است
+لینک‌های آزاد: [P1](https://users.isc.tuc.gr/~kpapadimitriou/publications/2009trets-SurveyModelPR.pdf) · [P2](https://www.doc.ic.ac.uk/~wl/papers/17/tvlsi17jy.pdf) · [P3](https://past.date-conference.com/proceedings-archive/2011/DATE11/PDFFILES/12.2_1.PDF) · [P4](https://wrap.warwick.ac.uk/id/eprint/100301/7/WRAP-FPGA-dynamic-partial-reconfiguration-methods-Fahmy-2018.pdf) · [P5](https://zaguan.unizar.es/record/69465/files/texto_completo.pdf) · [P6](https://www.cise.ufl.edu/research/cad/Publications/tvlsi09fpga.pdf) · [P7](https://www.comp.nus.edu.sg/~tulika/iccad04.pdf) · [P8](https://people.ece.uw.edu/hauck/publications/VirtexCompressJ.pdf) · [P9](https://people.ece.uw.edu/hauck/publications/runlength.PDF) · [P10](https://people.ece.uw.edu/hauck/publications/dontcareJ.pdf) · [P11 record](https://sandia.gov/research/publications/details/bitstream-compression-through-frame-removal-and-partial-reconfiguration-2009-11-25) · [P12 record](https://mn.uio.no/ifi/english/research/projects/cosrecos/publications/paper/trets09koch.html) · [P13 record](https://cris.fau.de/publications/117899584/) · [P14 record](https://pure.tudelft.nl/portal/en/publications/bitstream-compression-techniques-for-virtex-4-fpgas(b3aba131-eef7-4ffb-8aaf-4449cac294e7).html) · [P15 HAL](https://hal.archives-ouvertes.fr/hal-00662158) · [P16 record](https://portal.fis.tum.de/en/publications/a-multi-platform-controller-allowing-for-maximum-dynamic-partial-/)
 
-اگر این فایل‌ها را دانلود کنید (مثلاً از طریق دسترسی دانشگاهی)، داده‌شان به `data/` و گزارش اضافه می‌شود. به ترتیب اهمیت:
+## ۵. هنوز در دسترس نیست
 
-1. P11 – Sellers et al., FPL 2009 (مستقیم‌ترین ارتباط با سؤال: نسبت frameهای خالی به utilization)
-2. P12 – Koch et al., TRETS 2009
-3. P13 – Koch et al., ICFPT 2007
-4. P14 – Stefan & Cotofana, FPL 2008
-5. P15 – Duhem et al., IET CDT 2012
-6. P16 – Claus et al., FPL 2008
-7. A5 – UG470 v1.17 (PDF رسمی)
-8. L2 – Lattice FPGA-TN-02039
+1. **P15** – Duhem, Müller, Lorenzini, IET CDT 2012 (مدل هزینه‌ی زمان reconfiguration)
+2. **A6** – DS180 (برای تأیید تعداد Logic Cell و BRAM در PDF محلی)
+3. **A12** – UG585 (برای جایگزینی اندازه‌های Zynq که از u-boot آمده‌اند)
+4. **I3** – Cyclone 10 GX Device Datasheet 683828
+5. **ECP5 / ECP5-5G Family Data Sheet** (نسخه‌ی تجاری، برای LUT پارت 85F)

@@ -1,0 +1,5 @@
+device,luts_k,ebr_blocks_18kb,uncompressed_no_ebr_Mb,uncompressed_max_ebr_Mb,source_bits,source_luts
+LFE5-12,12,32,4.45,5.42,FPGA-TN-02039-2.3 Table 4.1,FPGA-DS-02014-1.7 Table 1.1
+LFE5-25,24,56,4.45,5.42,FPGA-TN-02039-2.3 Table 4.1,FPGA-DS-02014-1.7 Table 1.1
+LFE5-45,44,108,7.86,9.74,FPGA-TN-02039-2.3 Table 4.1,FPGA-DS-02014-1.7 Table 1.1
+LFE5-85,84,,14.71,18.35,FPGA-TN-02039-2.3 Table 4.1,part name only (not in Automotive datasheet)

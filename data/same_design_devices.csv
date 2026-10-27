@@ -1,0 +1,8 @@
+study,design,device,gcompress_unconstrained_pct,bcupr_unconstrained_pct,gcompress_constrained_pct,bcupr_constrained_pct,note
+Sellers et al. FPL 2009,small static base (2.4% of LX25 slices),XC4VLX25,27.7,37.2,21.5,10.3,Table 1; % of full uncompressed bitstream
+Sellers et al. FPL 2009,small static base,XC4VLX60,19.5,8.3,17.5,5.94,
+Sellers et al. FPL 2009,small static base,XC4VLX200,15.5,3.71,14.2,2.37,
+Sellers et al. FPL 2009,small static base,XC4VSX35,21.5,10.5,17.7,6.27,
+Sellers et al. FPL 2009,small static base,XC4VSX55,19.9,8.71,15.8,4.06,
+Sellers et al. FPL 2009,small static base,XC4VFX12,32.9,44.2,32.9,23.9,
+Sellers et al. FPL 2009,small static base,XC4VFX140,15.4,3.72,14.2,2.32,

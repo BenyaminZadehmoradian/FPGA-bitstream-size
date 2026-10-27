@@ -1,40 +1,40 @@
 family,device,size_value,size_unit,compressed,note,source
-Cyclone V E,A2,21061280,bits,no,uncompressed .rbf; same as A4,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V E,A4,21061280,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V E,A5,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V E,A7,56167552,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V E,A9,102871776,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GX,C3,14510912,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GX,C4,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GX,C5,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GX,C7,56167552,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GX,C9,102871776,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GT,D5,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GT,D7,56167552,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V GT,D9,102871776,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SE,A2,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SE,A4,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SE,A5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SE,A6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SX,C2,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SX,C4,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SX,C5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V SX,C6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V ST,D5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
-Cyclone V ST,D6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet (683801) Table 65
+Cyclone V E,A2,21061280,bits,no,uncompressed .rbf; same as A4,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V E,A4,21061280,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V E,A5,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V E,A7,56167552,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V E,A9,102871776,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GX,C3,14510912,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GX,C4,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GX,C5,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GX,C7,56167552,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GX,C9,102871776,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GT,D5,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GT,D7,56167552,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V GT,D9,102871776,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SE,A2,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SE,A4,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SE,A5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SE,A6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SX,C2,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SX,C4,33958560,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SX,C5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V SX,C6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V ST,D5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
+Cyclone V ST,D6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
 Cyclone 10 GX,GX085,91729632,bits,no,uncompressed (estimate per Intel),Cyclone 10 GX Device Datasheet (683828) Table 54
-Agilex 7,AGF006,293,Mbits,yes,compression always enabled on Agilex 7,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF008,293,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF012,511,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF014,511,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF019,628,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF023,628,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI019,733,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI023,733,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF022,928,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGF027,928,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI022,969,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI027,969,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI035,1436,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI040,1436,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
-Agilex 7,AGI041,1166,Mbits,yes,,Agilex 7 F/I Device Data Sheet (683301)
+Agilex 7,AGF006,293,Mbits,yes,worst-case size; compression always on and design-dependent,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF008,293,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF012,511,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF014,511,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF019,628,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF023,628,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI019,733,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI023,733,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF022,928,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGF027,928,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI022,969,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI027,969,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI035,1436,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI040,1436,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
+Agilex 7,AGI041,1166,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)

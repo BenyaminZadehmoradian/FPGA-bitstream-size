@@ -131,6 +131,13 @@ Bits per logic cell (shows there is no single constant):
   LFE5U-85    15,101,984 bits  payload ratio 3.37  LUT ratio 3.50
   (payload only: commands, headers and per-frame CRC are not included)
 
+ECP5 official maximum configuration bits (TN-02039 Table 4.1, uncompressed):
+  NOTE: on ECP5 the uncompressed size depends on the design (pre-initialised EBR).
+  LFE5-12   12K LUT   no EBR   4.45 Mb   max EBR   5.42 Mb   (+22%)
+  LFE5-25   24K LUT   no EBR   4.45 Mb   max EBR   5.42 Mb   (+22%)
+  LFE5-45   44K LUT   no EBR   7.86 Mb   max EBR   9.74 Mb   (+24%)
+  LFE5-85   84K LUT   no EBR  14.71 Mb   max EBR  18.35 Mb   (+25%)
+
 ========================================================================
 5. Ideal configuration time = bits / (CCLK * bus width)  [lower bound]
 ========================================================================
@@ -151,3 +158,79 @@ device            SPI x1 @50MHz          SPI x4 @50MHz         SPI x4 @100MHz  S
   SPI x2 CR40     161 ms ->    113 ms  (29.8% faster)
   SPI x4 CR2     1348 ms ->    872 ms  (35.3% faster)
   SPI x4 CR40      97 ms ->     73 ms  (24.7% faster)
+
+========================================================================
+7. SAME device, DIFFERENT designs (published data)
+========================================================================
+Martina et al. DATE 2006, XCV300 - uncompressed vs Xilinx tool vs ZIP (bytes):
+  Cordic  logic 24% mem  0%  uncompressed 219,052  Xilinx 209,134 ( 95.5%)  ZIP 59,801 (27.3%)
+  DCT     logic 51% mem 12%  uncompressed 219,052  Xilinx 210,391 ( 96.0%)  ZIP 92,587 (42.3%)
+  DivI    logic 82% mem  0%  uncompressed 219,052  Xilinx 209,368 ( 95.6%)  ZIP 86,143 (39.3%)
+  Mac1    logic  3% mem  0%  uncompressed 219,052  Xilinx 126,884 ( 57.9%)  ZIP 13,415 ( 6.1%)
+  Mac3    logic 19% mem  0%  uncompressed 219,052  Xilinx 169,448 ( 77.4%)  ZIP 38,487 (17.6%)
+  8051    logic 45% mem 37%  uncompressed 219,052  Xilinx 218,986 (100.0%)  ZIP 97,019 (44.3%)
+
+Liu et al. MSR-TR-2009-150, Virtex-4 - two FULL designs:
+  debug_full   244,396 words  compression 1.68x
+  static_full  244,391 words  compression 3.93x
+
+Dandalis & Prasanna FPGA 2001 - bitstream size per design (bits):
+  MARS          3,608,000  compressed to 82%
+  Rijndael      3,608,000  compressed to 89%
+  RC6           2,546,080  compressed to 59%
+  Serpent       2,546,080  compressed to 79%
+  Twofish       6,127,712  compressed to 86%
+  FFT-256       1,751,810  compressed to 68%
+  FFT-1024      1,751,840  compressed to 72%
+  4 x FIR-256   1,751,840  compressed to 80%
+  FIR-1024      1,751,840  compressed to 79%
+
+Stefan & Cotofana FPL 2008, XC4VLX25 - best method (apc6x3), zero frames excluded:
+  aes       35.7%
+  dflow     12.1%
+  ether     35.6%
+  fpu       31.6%
+  opnrisc   50.5%
+  mesh      38.5%
+  randlnk   32.4%
+  randfull  39.7%
+  range 12.1% .. 50.5%
+
+========================================================================
+8. SAME design, DIFFERENT devices (Sellers et al. FPL 2009, Virtex-4)
+========================================================================
+   compressed size as % of that device's full uncompressed bitstream
+  device      -g compress  frame removal   (constrained base)
+  XC4VLX25          21.5%         10.30%
+  XC4VLX60          17.5%          5.94%
+  XC4VLX200         14.2%          2.37%
+  XC4VSX35          17.7%          6.27%
+  XC4VSX55          15.8%          4.06%
+  XC4VFX12          32.9%         23.90%
+  XC4VFX140         14.2%          2.32%
+
+========================================================================
+9. Intel configuration time vs file size
+========================================================================
+Cyclone V (Table 66): vendor minimum = bits / (width * clock)?
+  A2  AS   table   53 ms   formula   52.7 ms
+  A2  FPP  table   11 ms   formula   10.5 ms
+  A5  AS   table   85 ms   formula   84.9 ms
+  A5  FPP  table   17 ms   formula   17.0 ms
+  A7  AS   table  140 ms   formula  140.4 ms
+  A7  FPP  table   28 ms   formula   28.1 ms
+  A9  AS   table  257 ms   formula  257.2 ms
+  A9  FPP  table   51 ms   formula   51.4 ms
+  C3  AS   table   36 ms   formula   36.3 ms
+  C3  FPP  table    7 ms   formula    7.3 ms
+
+Agilex 7 AGF008 (Table 15): SAME device, two .rbf files of different size
+  (Intel: file size depends on design complexity; compression cannot be disabled):
+  RBF  10.7 MB  AS x4       300 ms
+  RBF  10.7 MB  AVST x8     250 ms
+  RBF  10.7 MB  AVST x16    200 ms
+  RBF  10.7 MB  AVST x32    180 ms
+  RBF  19.5 MB  AS x4       430 ms
+  RBF  19.5 MB  AVST x8     330 ms
+  RBF  19.5 MB  AVST x16    250 ms
+  RBF  19.5 MB  AVST x32    200 ms

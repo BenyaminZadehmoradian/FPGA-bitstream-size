@@ -1,0 +1,41 @@
+study,device,design,logic_util_pct,mem_util_pct,uncompressed_size,size_unit,compressed_size_or_ratio,method,note
+Martina et al. DATE 2006,XCV300,Cordic,24,0,219052,bytes,209134,Xilinx compression tool (bytes),Table 1 and Table 2
+Martina et al. DATE 2006,XCV300,DCT,51,12,219052,bytes,210391,Xilinx compression tool (bytes),
+Martina et al. DATE 2006,XCV300,DivI,82,0,219052,bytes,209368,Xilinx compression tool (bytes),
+Martina et al. DATE 2006,XCV300,Mac1,3,0,219052,bytes,126884,Xilinx compression tool (bytes),
+Martina et al. DATE 2006,XCV300,Mac3,19,0,219052,bytes,169448,Xilinx compression tool (bytes),
+Martina et al. DATE 2006,XCV300,8051,45,37,219052,bytes,218986,Xilinx compression tool (bytes),
+Martina et al. DATE 2006,XCV300,Cordic,24,0,219052,bytes,59801,ZIP (bytes),
+Martina et al. DATE 2006,XCV300,DCT,51,12,219052,bytes,92587,ZIP (bytes),
+Martina et al. DATE 2006,XCV300,DivI,82,0,219052,bytes,86143,ZIP (bytes),
+Martina et al. DATE 2006,XCV300,Mac1,3,0,219052,bytes,13415,ZIP (bytes),
+Martina et al. DATE 2006,XCV300,Mac3,19,0,219052,bytes,38487,ZIP (bytes),
+Martina et al. DATE 2006,XCV300,8051,45,37,219052,bytes,97019,ZIP (bytes),
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),debug_full,,,244396,words,1.68,ratio original/new (word-redundancy removal),Table 1; full design
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),static_full,,,244391,words,3.93,ratio original/new (word-redundancy removal),Table 1; full design
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),blank,,,25790,words,1.47,ratio original/new (word-redundancy removal),partial
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),counters,,,19930,words,1.52,ratio original/new (word-redundancy removal),partial
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),debug_partial,,,31214,words,1.40,ratio original/new (word-redundancy removal),partial
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),lr,,,28887,words,1.37,ratio original/new (word-redundancy removal),partial
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),mmldiv64,,,32487,words,1.25,ratio original/new (word-redundancy removal),partial
+Liu et al. MSR-TR-2009-150,Virtex-4 (eMIPS),timer,,,32705,words,1.21,ratio original/new (word-redundancy removal),partial
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),MARS,,,3608000,bits,0.82,compressed/original (heuristic LZW incl. dictionary),Table 1
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),Rijndael,,,3608000,bits,0.89,compressed/original (heuristic LZW incl. dictionary),same size as MARS
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),RC6,,,2546080,bits,0.59,compressed/original (heuristic LZW incl. dictionary),
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),Serpent,,,2546080,bits,0.79,compressed/original (heuristic LZW incl. dictionary),same size as RC6
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),Twofish,,,6127712,bits,0.86,compressed/original (heuristic LZW incl. dictionary),
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),FFT-256,,,1751810,bits,0.68,compressed/original (heuristic LZW incl. dictionary),30 bits less than others on this device: likely a typo in the paper
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),FFT-1024,,,1751840,bits,0.72,compressed/original (heuristic LZW incl. dictionary),
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),4 x FIR-256,,,1751840,bits,0.80,compressed/original (heuristic LZW incl. dictionary),
+Dandalis & Prasanna FPGA 2001,Virtex (smallest fit),FIR-1024,,,1751840,bits,0.79,compressed/original (heuristic LZW incl. dictionary),
+Stefan & Cotofana FPL 2008,XC4VLX25,aes,,,~1MB,bytes,0.3572,compressed/original (apc6x3; zero frames excluded),Table 2
+Stefan & Cotofana FPL 2008,XC4VLX25,dflow,,,~1MB,bytes,0.1207,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,ether,,,~1MB,bytes,0.3556,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,fpu,,,~1MB,bytes,0.3158,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,opnrisc,,,~1MB,bytes,0.5048,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,mesh,,,~1MB,bytes,0.3850,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,randlnk,,,~1MB,bytes,0.3244,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,randfull,,,~1MB,bytes,0.3968,compressed/original (apc6x3; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,aes,,,~1MB,bytes,0.3393,compressed/original (RAR best; zero frames excluded),Table 2
+Stefan & Cotofana FPL 2008,XC4VLX25,dflow,,,~1MB,bytes,0.1128,compressed/original (RAR best; zero frames excluded),
+Stefan & Cotofana FPL 2008,XC4VLX25,opnrisc,,,~1MB,bytes,0.5100,compressed/original (RAR best; zero frames excluded),
