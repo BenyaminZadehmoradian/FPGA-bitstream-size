@@ -5,3 +5,8 @@ work/
 __pycache__/
 *.dcp
 *.pdf
+
+# local run outputs (published snapshots live in results/)
+experiments/S*/results/
+experiments/SUMMARY.md
+experiments/ml/results/
