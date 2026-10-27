@@ -1,5 +1,6 @@
-results/vivado_runs/
+work/
 *.jou
 *.log
 .Xil/
 __pycache__/
+*.dcp

@@ -1,0 +1,50 @@
+"""Write experiments/SNN_*/README.md (study definition) from each study's META."""
+import os
+
+EXPECT = {
+    "S01": "UG470 جدول ۱-۱: xc7a35t = ۱۷,۵۳۶,۰۹۶ بیت برای هر طراحی؛ Martina 2006، Koch، VERSATILE و ZyCAP همین را برای دیوایس‌های دیگر نشان داده‌اند.",
+    "S02": "UG470/UG570/UG1085؛ گروه‌های هم‌دای مستند: 7A15T/35T/50T، 7A75T/100T، 7S6/7S15، 7Z010/7Z007S، KU3P/KU5P.",
+    "S03": "Yan 2017 (Zynq partial): gzip٪ ≈ ۰.۵ + ۰.۲۳ × LUT٪ با r ≈ ۰.۹۸؛ Iša 2017: طراحی تکراری (FIR) تا ۰.۰۳.",
+    "S04": "Koch 2007: preload RAM حدود ۱۴٪ بیت‌استریم؛ UG380 (Spartan-6): BRAM ۱۶ تا ۲۲٪؛ Duhem 2012: BRAM صفر بیشترین فشرده‌سازی.",
+    "S05": "UG908 پیوست C؛ Yan 2017: per-frame CRC +۴.۳٪.",
+    "S06": "منبعی که مستقیم این را اندازه گرفته باشد پیدا نشد؛ این مطالعه کف نویز را برای S01/S03 تعیین می‌کند.",
+    "S07": "UG909؛ VERSATILE 2025 (۵ RM، همه ۱,۲۳۸,۳۰۸ B)؛ Duhem 2012 (AES enc/dec/blackbox هم‌اندازه).",
+    "S08": "UG470/UG570 (calc_config_time)؛ DS181–183، DS922/923/925 (TPL/TPOR)؛ Meyer 2011.",
+    "S09": "Meyer 2011 (Spartan-6، زمان ثابت ۲۰ تا ۳۰ ms)؛ PG213 (زمان = bits/BW بدون TPOR).",
+}
+
+
+def main(studies):
+    for s in studies:
+        m = s.META
+        devs = getattr(s, "DEVICES", None)
+        L = ["# %s — %s" % (m["id"], m["title"]), "",
+             "> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.", "",
+             "## سؤال", "", m["question"], "", "## فرضیه‌ها", ""]
+        L += ["- " + h for h in m["hypotheses"]]
+        L += ["", "## طراحی آزمایش", "",
+              "| مورد | مقدار |", "|---|---|",
+              "| متغیر مستقل | %s |" % m["independent"],
+              "| متغیرهای کنترل | %s |" % m["controls"],
+              "| خروجی‌ها | %s |" % m["measured"],
+              "| flow | `%s` (`experiments/common/%s`) |" % (m.get("flow", "build"), m.get("tcl", "build.tcl")),
+              ]
+        if devs:
+            L.append("| دیوایس‌های کاندید (به ترتیب ترجیح) | %s |" % ", ".join("`%s`" % d for d in devs))
+        L += ["", "## انتظار از ادبیات", "", EXPECT.get(m["id"], "—"), "",
+              "## استقلال", "",
+              "- هر نقطه یک فرایند Vivado جدا در `work/%s/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست." % m["id"],
+              "- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.",
+              "- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.", "",
+              "## اجرا", "", "```bash"]
+        if m.get("manual"):
+            L.append("python3 experiments/run.py hw --part <part-of-your-board>   # e.g. xc7a35tcpg236-1")
+        else:
+            L.append("python3 experiments/run.py run %s -j 2" % m["id"])
+        L += ["```", "", "## خروجی", "",
+              "- `results/results.csv` — یک سطر برای هر (نقطه، variant)",
+              "- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها",
+              "- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit", ""]
+        with open(os.path.join(s.DIR, "README.md"), "w") as f:
+            f.write("\n".join(L))
+        print("[readme]", os.path.join(os.path.basename(s.DIR), "README.md"))

@@ -104,8 +104,7 @@
 
 پیشنهادهای دور قبل همه رسید ✅ (UG1085، Agilex 5 Data Sheet، RV-CAP، ZyCAP، Liu FPL 2009). فقط DS925 هنوز نیامده است.
 
-پیشنهاد اختیاری:
-1. **DS925** – Zynq UltraScale+ MPSoC Data Sheet (TPOR/TPL برای PL در ZU+)
+DS925 هم رسید ✅. فهرست منابع برای این مرحله کامل است.
 
 ### منابع وب جدید
 - Lai et al. 2025, CMC 82(2), DOI [10.32604/cmc.2025.058688](https://doi.org/10.32604/cmc.2025.058688) (دسترسی آزاد)
@@ -135,3 +134,4 @@
 | P28 | N. Charaf, A. Kamaleldin, M. Thümmler, D. Göhringer, *RV-CAP: Enabling Dynamic Partial Reconfiguration for FPGA-Based RISC-V System-on-Chip*, IPDPSW 2021, pp. 172–179 | `RV-CAP_Enabling_…System-on-Chip.pdf` | partial ۶۵۰,۸۹۲ B؛ ۱۵۶.۴۵ ms در برابر ۱.۶۵ ms |
 | A21 | **UG1085** v2.5 (2025-03-21) – Zynq UltraScale+ Device TRM | `ug1085-zynq-ultrascale-trm.pdf` | جدول ۱۱-۱۰: ۲۹ پارت؛ ZU4/ZU5 و ZU1/ZU42/63–67 ناسازگاری داخلی |
 | I10 | **Intel 813918** v2026.10.28 – Agilex 5 FPGAs and SoCs Device Data Sheet | `813918_813919.pdf` | جدول ۱۱۷ (اندازه‌ی فشرده‌ی worst-case)، جدول ۱۱۲ (POR delay) |
+| A22 | **DS925** – Zynq UltraScale+ MPSoC Data Sheet | `ds925-zynq-ultrascale-plus.pdf` | جدول ۳۷: TPL ۷.۵ ms، TPOR ۶۵ ms؛ FPCAPCK حداکثر ۲۰۰ MHz |

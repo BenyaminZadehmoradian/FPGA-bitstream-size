@@ -4,11 +4,11 @@
 Repository: https://gitlab.univ-nantes.fr/ibrahim-m-2/versatile-very-fast-partial-reconfiguration-controller
 Usage:
     unzip Lenet5_dynamic_versatile.xpr.zip '*.bin' -d <root>
-    python3 scripts/versatile_frames.py <root> results/versatile_frames.csv
+    python3 literature_analysis/versatile_frames.py <root> literature_analysis/results/versatile_frames.csv
 Read-only: nothing is written next to the bitstreams.
 """
 import csv, glob, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import bitstream_frames as bf
 
 root, out = sys.argv[1], sys.argv[2]

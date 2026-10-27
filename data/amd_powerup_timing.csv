@@ -13,3 +13,5 @@ Kintex UltraScale+,all,DS922 Table 82,TPOR 40 ms ramp,0,65,ms min/max; with POR_
 Virtex UltraScale+,XCVU19P,DS923 Table 82,TPL,,12,ms max
 Virtex UltraScale+,all other,DS923 Table 82,TPL,,8.5,ms max
 Virtex UltraScale+,all,DS923 Table 82,TPOR 40 ms ramp,0,65,ms min/max; with POR_OVERRIDE 5/15 ms
+Zynq UltraScale+ (PL),all,DS925 Table 37,TPL (PS_PROG_B PL latency),,7.5,ms max
+Zynq UltraScale+ (PL),all,DS925 Table 37,TPOR (PL power-on to PL ready),,65,ms max; FPCAPCK max 200 MHz (150 for -1L)

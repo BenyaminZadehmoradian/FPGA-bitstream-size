@@ -6,12 +6,12 @@ https://github.com/jian1/lossless-compression-decoders (benchmark/ folder,
 unzip Bitstream/bitstream_benchmark.zip and Partial Bitstreams/Bitsreams.zip)
 and pass the extraction root:
 
-    python3 scripts/benchmark_frames.py /path/to/extracted
+    python3 literature_analysis/benchmark_frames.py /path/to/extracted
 
 Writes results/benchmark_full_frames.csv and results/benchmark_partial_frames.csv.
 """
 import csv, glob, os, sys, zlib, lzma
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 from bitstream_frames import analyse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,8 +34,8 @@ YAN = {"loopback": (2.50, 0.16), "blank": (5.13, 2.19), "crc": (6.38, 4.53), "fi
        "cordic": (27.63, 17.81), "addsub": (29.13, 14.50), "div": (34.25, 12.44), "dct": (63.13, 47.31),
        "aes": (66.75, 41.50), "aesi": (98.50, 61.56)}
 
-os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-with open(os.path.join(ROOT, "results", "benchmark_full_frames.csv"), "w", newline="") as f:
+os.makedirs(os.path.join(ROOT, "literature_analysis", "results"), exist_ok=True)
+with open(os.path.join(ROOT, "literature_analysis", "results", "benchmark_full_frames.csv"), "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["family", "design", "device", "lut_pct", "ram_pct", "file_bytes", "fdri_bytes", "frame_words",
                 "frames", "zero_frame_pct", "unique_frame_pct", "zero_word_pct", "gzip_pct", "xz_pct"])
@@ -55,7 +55,7 @@ with open(os.path.join(ROOT, "results", "benchmark_full_frames.csv"), "w", newli
                     round(100 * d["zero_frames"] / d["frames"], 1), round(100 * d["unique_frac"], 1),
                     round(100 * d["zero_word_frac"], 1), round(100 * d["gzip"], 1), round(100 * d["xz"], 1)])
 
-with open(os.path.join(ROOT, "results", "benchmark_partial_frames.csv"), "w", newline="") as f:
+with open(os.path.join(ROOT, "literature_analysis", "results", "benchmark_partial_frames.csv"), "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["module", "slice_distribution_pct", "lut_pct", "default_bytes", "frames", "zero_frames",
                 "unique_frames", "unique_frame_pct", "xilinx_compressed_bytes", "xilinx_pct", "mfwr_commands",
@@ -68,4 +68,4 @@ with open(os.path.join(ROOT, "results", "benchmark_partial_frames.csv"), "w", ne
         w.writerow([m, sd, lut, d["bytes"], d["frames"], d["zero_frames"], d["unique_frames"],
                     round(100 * d["unique_frac"], 1), x["bytes"], round(100 * x["bytes"] / d["bytes"], 1), x["mfwr"], c,
                     round(100 * d["gzip"], 2), round(100 * d["xz"], 2)])
-print("written results/benchmark_full_frames.csv and results/benchmark_partial_frames.csv")
+print("written literature_analysis/results/benchmark_full_frames.csv and results/benchmark_partial_frames.csv")

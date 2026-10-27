@@ -218,63 +218,58 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 - **بخش ثابت رسمی AMD:** `TPL` (پاک کردن حافظه) ۴ تا ۵ ms در Spartan-6 و 7-series، ۷.۵ تا ۱۲ ms در UltraScale+؛ `TPOR` تا ۴۰ تا ۶۵ ms. برازش Meyer (۲۰ تا ۳۱ ms) در این بازه است.
 - **UG909 (پهنای باند حداکثر پورت):** 7-series: ICAP و SelectMAP ۳.۲ Gb/s، JTAG ۶۶ Mb/s. UltraScale+: ICAP ۶.۴ Gb/s، QSPI ۵۰۰ Mb/s.
 
-## ۵. تکرار آزمایش با Vivado
+## ۵. آزمایش‌های Vivado (مطالعه‌های مستقل S01 تا S09)
 
-دو طراحی آماده است: [`vivado/top_small.v`](vivado/top_small.v) (یک LED) و [`vivado/top_large.v`](vivado/top_large.v) (۶۴ lane با LFSR و ضرب، به‌اضافه‌ی ROM روی BRAM). اسکریپت [`vivado/run_bitstream_size.tcl`](vivado/run_bitstream_size.tcl) هر ترکیب پارت × طراحی × compression را build می‌کند و اندازه‌ی `.bin` را در `results/vivado_sizes.csv` می‌نویسد:
+برای آزمودن همه‌ی ادعاهای بالا روی Vivado خودتان، ۹ مطالعه‌ی **مستقل** در [`experiments/`](experiments/README.md) تعریف شده است. هر مطالعه سؤال، فرضیه، متغیر مستقل و کنترل مشخص دارد؛ هر نقطه در یک فرایند Vivado جدا اجرا می‌شود؛ و بعد از اجرا `results.csv` و یک گزارش کامل `report.md` همان مطالعه ساخته می‌شود.
+
+| مطالعه | سؤال |
+|---|---|
+| [S01](experiments/S01_same_device_different_rtl/README.md) | یک FPGA، ۸ RTL متفاوت: اندازه بدون/با compression |
+| [S02](experiments/S02_same_rtl_different_devices/README.md) | یک RTL روی همه‌ی دیوایس‌های نصب‌شده: مقیاس با منابع، دای مشترک، پکیج |
+| [S03](experiments/S03_utilization_sweep/README.md) | جاروب utilization از ۰ تا ۸۰٪، همگن در برابر ناهمگن |
+| [S04](experiments/S04_bram_content/README.md) | اثر محتوای BRAM (صفر/ثابت/شمارنده/پراکنده/تصادفی) |
+| [S05](experiments/S05_bitstream_options/README.md) | گزینه‌های `write_bitstream` روی یک طراحی ثابت |
+| [S06](experiments/S06_implementation_noise/README.md) | نویز پیاده‌سازی (directiveهای placer) |
+| [S07](experiments/S07_partial_reconfiguration/README.md) | DFX: اندازه‌ی partial در برابر RM و اندازه‌ی pblock |
+| [S08](experiments/S08_configuration_time/README.md) | زمان کانفیگ: مدل datasheet + `calc_config_time` |
+| [S09](experiments/S09_hardware_programming_time/README.md) | (اختیاری، با برد) زمان واقعی برنامه‌ریزی JTAG |
 
 ```bash
-vivado -mode batch -source vivado/run_bitstream_size.tcl
+source /tools/Xilinx/Vivado/<version>/settings64.sh
+python3 experiments/run.py preflight
+python3 experiments/run.py run all -j 2
+python3 experiments/run.py summary
 ```
-
-نتیجه‌ی مورد انتظار طبق مستندات و مقالات:
-- با `COMPRESS=FALSE`: اندازه‌ی `.bin` برای `top_small` و `top_large` روی یک پارت **یکسان** است و برابر عدد UG470 (به بایت).
-- با `COMPRESS=FALSE`: 7A35T و 7A50T اندازه‌ی **یکسان** دارند.
-- با `COMPRESS=TRUE`: `top_small` به‌مراتب کوچک‌تر از `top_large` است، و درصد فشرده‌سازی `top_small` روی 7A200T بهتر از 7A35T است (مطابق Sellers 2009).
-
-> این اسکریپت در محیط این مطالعه اجرا نشد، چون Vivado در دسترس نبود. هر دو فایل Verilog با Yosys سنتز و بررسی شدند. لطفاً خروجی `vivado_sizes.csv` را به مخزن اضافه کنید تا نتایج تجربی کنار نتایج مستند قرار بگیرد.
 
 ## ساختار مخزن
 
 ```
-data/
-  amd_7series_bitstream.csv     UG470 v1.17 Table 1-1 + DS180 (Spartan/Artix/Kintex/Virtex-7, Zynq PL)
-  amd_ultrascale_bitstream.csv  UG570 v1.20.1، ۴۳ دیوایس با frame و overhead
-  intel_bitstream.csv           Cyclone V، Cyclone 10 GX، Agilex 7
-  amd_spartan6_bitstream.csv    UG380 v2.11 جدول ۵-۵ و ۵-۲۲ (سهم BRAM)
-  amd_virtex4_bitstream.csv     UG071 v1.12 جدول ۷-۱
-  amd_tandem_pg213.csv          PG213: بیت‌استریم کامل و Tandem Stage 1 در UltraScale+
-  sellers_absolute_sizes.csv    اندازه‌ی مطلق فشرده‌ی Sellers (مشتق از UG071)
-  intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵، Agilex 5 جدول ۱۷
-  amd_powerup_timing.csv        TPL و TPOR از DS162، DS181–183، DS922/923
-  amd_zynq_usplus_bitstream.csv UG1085 v2.5 جدول ۱۱-۱۰ (۲۹ پارت ZU+، با علامت ناسازگاری‌های سند)
-  lattice_ecp5_frames.csv       ECP5 frame geometry (Project Trellis)
-  lattice_ecp5_config_bits.csv  ECP5 TN-02039 جدول ۴.۱ (بدون EBR و با حداکثر EBR)
-  same_device_designs.csv       طراحی‌های مختلف روی یک دیوایس (Martina، Liu، Dandalis، Stefan)
-  same_design_devices.csv       یک طراحی روی دیوایس‌های مختلف (Sellers)
-  measurements.csv              سایر اعداد اندازه‌گیری‌شده از مقالات
-scripts/
-  analyze.py                    تحلیل جدول‌ها (فقط کتابخانه‌ی استاندارد پایتون)
-  bitstream_frames.py           parser فقط‌خواندنی: تقسیم داده‌ی FDRI به frame، شمارش frameهای صفر و تکراری
-  benchmark_frames.py           اجرای تحلیل frame روی بنچمارک مخزن Yan
-  versatile_frames.py           اجرای تحلیل frame روی بیت‌استریم‌های VERSATILE
-results/
-  analysis.txt                  خروجی کامل تحلیل
-  ratios_7series.csv            نسبت‌ها
-  benchmark_full_frames.csv     ۲۸ بیت‌استریم کامل (Koch/ReCoNets)
-  benchmark_partial_frames.csv  ۱۱ ماژول partial (Yan)
-  versatile_frames.csv          ۱۰ بیت‌استریم Vivado از مخزن VERSATILE (XC7Z020)
-vivado/
-  top_small.v, top_large.v      دو طراحی آزمایشی
-  run_bitstream_size.tcl        flow آزمایش اندازه
+README.md                       این فایل (خلاصه‌ی نتایج)
 docs/
-  analysis.md                   تحلیل عمیق، مدل اندازه و زمان، ناسازگاری‌ها، خلأها
+  analysis.md                   تحلیل عمیق ادبیات، مدل اندازه و زمان، ناسازگاری‌ها، خلأها
   references.md                 فهرست کامل منابع، نام فایل محلی، وضعیت دسترسی، مخزن‌های کد
+data/                           داده‌ی استخراج‌شده از مستندات و مقالات (CSV، هر سطر با منبع)
+literature_analysis/            تحلیل داده‌ی ادبیات
+  analyze.py                    تحلیل جدول‌های vendor -> results/analysis.txt
+  benchmark_frames.py           تحلیل frame بنچمارک Yan/Koch
+  versatile_frames.py           تحلیل frame بیت‌استریم‌های VERSATILE
+  results/                      خروجی‌ها
+tools/
+  bitstream_frames.py           parser فقط‌خواندنی بیت‌استریم Xilinx (FDRI، frame صفر/یکتا، gzip/xz)
+experiments/                    آزمایش‌های Vivado
+  README.md                     راهنمای اجرا
+  run.py                        اجراکننده (preflight / run / report / summary / hw)
+  summary.py                    جمع‌بندی بین‌مطالعه‌ای -> SUMMARY.md
+  common/                       build.tcl، dfx.tcl، preflight.tcl، hw_program.tcl، lib.py، studylib.py
+  rtl/                          top.v، lane.v، dfx_static.v، dfx_rm.v، hw_top.v
+  S01_…/ … S09_…/               هر مطالعه: README.md (تعریف)، study.py، results/ (CSV + گزارش)
+work/                           (git نمی‌شود) خروجی خام Vivado هر نقطه
 ```
 
-اجرای تحلیل:
+اجرای تحلیل ادبیات:
 
 ```bash
-python3 scripts/analyze.py
+python3 literature_analysis/analyze.py
 ```
 
 ## محدودیت‌ها

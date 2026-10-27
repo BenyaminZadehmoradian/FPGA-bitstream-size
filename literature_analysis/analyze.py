@@ -2,9 +2,9 @@
 """Analysis of FPGA full-bitstream size vs device resources.
 
 Reads the vendor tables in ../data and writes a plain-text report to
-../results/analysis.txt plus CSV summaries. Standard library only.
+results/analysis.txt (inside literature_analysis/) plus CSV summaries. Standard library only.
 
-Usage:  python3 scripts/analyze.py
+Usage:  python3 literature_analysis/analyze.py
 """
 import csv
 import os
@@ -12,7 +12,7 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
-OUT = os.path.join(ROOT, "results")
+OUT = os.path.join(ROOT, "literature_analysis", "results")
 os.makedirs(OUT, exist_ok=True)
 
 lines = []
