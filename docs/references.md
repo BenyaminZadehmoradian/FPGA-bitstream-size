@@ -102,13 +102,10 @@
 
 همه‌ی موارد دور قبل بسته شد ✅ (Duhem IET CDT 2012، DS162، DS181–183، DS922/923، Intel 813773، VERSATILE، Iša 2017، Wang 2021).
 
-پیشنهادهای جدید (اختیاری؛ برای تحلیل بیشتر):
-1. **RV-CAP** – Charaf, Kamaleldin, Thümmler, Göhringer, IPDPSW 2021 (کنترلر PR برای RISC-V، ۳۹۸ MB/s)
-2. **ZyCAP** – Vipin & Fahmy, IEEE Embedded Systems Letters 6(3) 2014 (PCAP در برابر ICAP روی Zynq)
-3. **Liu, Kuehn, Lu, Jantsch**, *Run-time partial reconfiguration speed investigation and architectural design space exploration*, FPL 2009 (مرجع Duhem)
-4. **UG1085** – Zynq UltraScale+ TRM (جدول اندازه‌ی بیت‌استریم و throughput PCAP در US+)
-5. **DS925** – Zynq UltraScale+ MPSoC Data Sheet (TPOR/TPL برای ZU+)
-6. **Agilex 5 Device Data Sheet** (حداکثر POR delay و اندازه‌ی worst-case بیت‌استریم)
+پیشنهادهای دور قبل همه رسید ✅ (UG1085، Agilex 5 Data Sheet، RV-CAP، ZyCAP، Liu FPL 2009). فقط DS925 هنوز نیامده است.
+
+پیشنهاد اختیاری:
+1. **DS925** – Zynq UltraScale+ MPSoC Data Sheet (TPOR/TPL برای PL در ZU+)
 
 ### منابع وب جدید
 - Lai et al. 2025, CMC 82(2), DOI [10.32604/cmc.2025.058688](https://doi.org/10.32604/cmc.2025.058688) (دسترسی آزاد)
@@ -133,3 +130,8 @@
 | A20 | **UG116** v10.21 – Device Reliability Report | `ug116.pdf` | جدول ۱۹: نرخ خطای نرم CRAM به‌ازای Mb |
 | I9 | **Intel 813773** – Agilex 5 Device Configuration User Guide (2026.01.05) | `813773_866871.pdf` | جدول ۱۷ (نگاشت درست)؛ compression همیشه فعال |
 | D8 | [VERSATILE GitLab](https://gitlab.univ-nantes.fr/ibrahim-m-2/versatile-very-fast-partial-reconfiguration-controller) | — | پروژه‌ی Vivado با ۵ بیت‌استریم کامل و ۵ partial برای XC7Z020؛ تحلیل در `results/versatile_frames.csv` |
+| P26 | K. Vipin, S. A. Fahmy, *ZyCAP: Efficient Partial Reconfiguration Management on the Xilinx Zynq*, IEEE ESL 6(3):41–44, 2014, DOI 10.1109/LES.2014.2314390 | `2014-esl-vipin.pdf` | full XC7Z020 = ۴,۰۴۵,۵۶۴ B؛ PCAP ۱۲۸ و ZyCAP ۳۸۲ MB/s؛ مخزن [archntu/zycap](https://github.com/archntu/zycap) |
+| P27 | M. Liu, W. Kuehn, Z. Lu, A. Jantsch, *Run-time Partial Reconfiguration Speed Investigation and Architectural Design Space Exploration*, FPL 2009 | `FPL-MingLiu.pdf` | جدول ۱: ۵ کنترلر × ۴ اندازه روی Virtex-4 FX20 |
+| P28 | N. Charaf, A. Kamaleldin, M. Thümmler, D. Göhringer, *RV-CAP: Enabling Dynamic Partial Reconfiguration for FPGA-Based RISC-V System-on-Chip*, IPDPSW 2021, pp. 172–179 | `RV-CAP_Enabling_…System-on-Chip.pdf` | partial ۶۵۰,۸۹۲ B؛ ۱۵۶.۴۵ ms در برابر ۱.۶۵ ms |
+| A21 | **UG1085** v2.5 (2025-03-21) – Zynq UltraScale+ Device TRM | `ug1085-zynq-ultrascale-trm.pdf` | جدول ۱۱-۱۰: ۲۹ پارت؛ ZU4/ZU5 و ZU1/ZU42/63–67 ناسازگاری داخلی |
+| I10 | **Intel 813918** v2026.10.28 – Agilex 5 FPGAs and SoCs Device Data Sheet | `813918_813919.pdf` | جدول ۱۱۷ (اندازه‌ی فشرده‌ی worst-case)، جدول ۱۱۲ (POR delay) |

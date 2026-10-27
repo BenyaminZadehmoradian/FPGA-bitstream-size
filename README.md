@@ -57,6 +57,7 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | Wang et al., ISPA 2021 | Alveo U280 | ۸ پارتیشن CNN | هر هشت ۴۴.۳ MB (فشرده: ۱۰.۲۷ تا ۱۱.۱۴ MB) |
 | Duhem et al., IET CDT 2012 | Virtex-5 (partial، ۵۹۰ frame) | AES encoder، AES decoder، ناحیه‌ی خالی | هر سه ۹۷,۶۷۶ بایت (با O-RLE: ۷۵، ۶۷ و **۹** KB) |
 | **[تحلیل] مخزن VERSATILE (Vivado)** | XC7Z020 | ۵ پیکربندی کامل با ماژول‌های متفاوت | هر پنج **۴,۰۴۵,۵۶۴ بایت** (= ۳۲,۳۶۴,۵۱۲ بیت UG585)؛ md5 همه متفاوت |
+| Vipin & Fahmy, ESL 2014 (ZyCAP) | XC7Z020 | طراحی ۲۰۱۴ با PlanAhead 14.6 | همان **۴,۰۴۵,۵۶۴ بایت**؛ یعنی ۱۱ سال و دو ابزار متفاوت، اندازه عوض نشده |
 
 در جدول Dandalis، FFT-256 با ۱,۷۵۱,۸۱۰ بیت آمده است (۳۰ بیت کمتر از بقیه روی همان دیوایس)، که احتمالاً اشتباه تایپی در مقاله است.
 
@@ -212,6 +213,8 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 - **Duhem et al., IET CDT 2012:** یک بیت‌استریم partial ۹۷,۶۷۶ بایتی روی Virtex-5: با xps_hwicap ۷۲.۸ ms، با FaRM ۰.۷۳ ms، با FaRM+O-RLE ۰.۵۴ ms. **همان فایل، ۱۰۰ برابر اختلاف زمان.**
 - **Ibrahim et al., TRETS 2025 (VERSATILE):** روی XC7Z020، زمان در برابر اندازه برای سه ناحیه کاملاً خطی است و عرض از مبدأ تقریباً صفر دارد: PCAP ۱۲۴ MB/s، ICAP+DMA ۴۰۰ MB/s، VERSATILE ۱۳۶۰ MB/s (ICAP در ۳۵۰ MHz).
 - **Agilex 5 (Intel 813773 جدول ۱۷):** روی **یک گروه دای** (A5E043/052/065)، فقط به‌خاطر طراحی، فایل از ۳.۱ تا ۱۵ MB و زمان AS x4 از ۲۲۰ تا ۳۵۰ ms تغییر می‌کند. روی A5E008 با AVST x16، زمان برای فایل ۱، ۲ و ۴ MB **همیشه ۷۰ ms** است.
+- **Liu et al., FPL 2009 و Charaf et al., IPDPSW 2021 (RV-CAP):** همان رابطه‌ی خطی بدون بخش ثابت؛ کنترلر BRAM در Liu دقیقاً ۴۰۰ MB/s شیب دارد (سقف ICAP). در RV-CAP یک فایل ۶۵۰,۸۹۲ بایتی با AXI_HWICAP ۱۵۶ ms و با DMA ۱.۶۵ ms طول می‌کشد.
+- **Agilex 5 Data Sheet:** اندازه‌ی فشرده‌ی worst-case برای A5E043/052/065 برابر ۱۹۳ Mb (۲۴ MB) است؛ فایل‌های واقعی جدول زمان ۳.۱ تا ۱۵ MB‌اند، یعنی ۱۳ تا ۶۲٪، و فقط به طراحی بستگی دارند.
 - **بخش ثابت رسمی AMD:** `TPL` (پاک کردن حافظه) ۴ تا ۵ ms در Spartan-6 و 7-series، ۷.۵ تا ۱۲ ms در UltraScale+؛ `TPOR` تا ۴۰ تا ۶۵ ms. برازش Meyer (۲۰ تا ۳۱ ms) در این بازه است.
 - **UG909 (پهنای باند حداکثر پورت):** 7-series: ICAP و SelectMAP ۳.۲ Gb/s، JTAG ۶۶ Mb/s. UltraScale+: ICAP ۶.۴ Gb/s، QSPI ۵۰۰ Mb/s.
 
@@ -243,6 +246,7 @@ data/
   sellers_absolute_sizes.csv    اندازه‌ی مطلق فشرده‌ی Sellers (مشتق از UG071)
   intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵، Agilex 5 جدول ۱۷
   amd_powerup_timing.csv        TPL و TPOR از DS162، DS181–183، DS922/923
+  amd_zynq_usplus_bitstream.csv UG1085 v2.5 جدول ۱۱-۱۰ (۲۹ پارت ZU+، با علامت ناسازگاری‌های سند)
   lattice_ecp5_frames.csv       ECP5 frame geometry (Project Trellis)
   lattice_ecp5_config_bits.csv  ECP5 TN-02039 جدول ۴.۱ (بدون EBR و با حداکثر EBR)
   same_device_designs.csv       طراحی‌های مختلف روی یک دیوایس (Martina، Liu، Dandalis، Stefan)

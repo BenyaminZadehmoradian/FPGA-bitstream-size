@@ -85,3 +85,19 @@ Iša & Matoušek DDECS 2017,XC7VH580T H100G2 53.6% LUT,LZSS 16-bit,ratio,0.51,fr
 Iša & Matoušek DDECS 2017,XC7VH580T S100G1 34.9% LUT,LZSS 16-bit,ratio,0.39,fraction,
 Iša & Matoušek DDECS 2017,XC7VH580T H10G10 48.4% LUT,LZSS 16-bit,ratio,0.47,fraction,
 Iša & Matoušek DDECS 2017,XC7VX690T S10G8 34.9% LUT,LZSS 16-bit,ratio,0.46,fraction,
+Vipin & Fahmy ESL 2014 (ZyCAP),XC7Z020 full,PlanAhead 14.6,size,4045564,bytes,identical to Vivado 2025 bitstreams in VERSATILE repo
+Vipin & Fahmy ESL 2014 (ZyCAP),XC7Z020 partial (2300 CLB/60 DSP/50 BRAM),,size,1018080,bytes,
+Vipin & Fahmy ESL 2014 (ZyCAP),XC7Z020,AXI_HWICAP,throughput,19,MB/s,
+Vipin & Fahmy ESL 2014 (ZyCAP),XC7Z020,AXI_HWICAP + PS DMA,throughput,67,MB/s,
+Vipin & Fahmy ESL 2014 (ZyCAP),XC7Z020,PCAP,throughput,128,MB/s,
+Vipin & Fahmy ESL 2014 (ZyCAP),XC7Z020,ZyCAP ICAP 100 MHz,throughput,382,MB/s,95.5% of 400 MB/s
+"Liu, Kuehn, Lu, Jantsch FPL 2009",XC4VFX20 partial 7.7-81.9 KB,OPB HWICAP PPC no cache,throughput,0.61,MB/s,avg
+"Liu, Kuehn, Lu, Jantsch FPL 2009",XC4VFX20 partial 7.7-81.9 KB,XPS HWICAP PPC cache,throughput,19.1,MB/s,avg
+"Liu, Kuehn, Lu, Jantsch FPL 2009",XC4VFX20 partial 7.7-81.9 KB,DMA HWICAP,throughput,82.1,MB/s,avg; fit intercept 2 us
+"Liu, Kuehn, Lu, Jantsch FPL 2009",XC4VFX20 partial 7.7-81.9 KB,MST HWICAP,throughput,234.5,MB/s,avg; fit intercept 0.3 us
+"Liu, Kuehn, Lu, Jantsch FPL 2009",XC4VFX20 partial 7.7-45.2 KB,BRAM HWICAP,throughput,371.4,MB/s,"max; fit slope = 400 MB/s, intercept 8.6 us"
+"Liu, Kuehn, Lu, Jantsch FPL 2009",XC4VFX20 same PR region,4 controllers,partial size spread,74.6,KB,"74.6-81.9 KB in same region (ISE 10.1, 'vary a little due to design implementation')"
+Charaf et al. IPDPSW 2021 (RV-CAP),"XC7K325T partial 650,892 B (3200 LUT/20 DSP/30 BRAM)",AXI_HWICAP + Ariane,reconfig time,156.45,ms,4.16 MB/s; 8.23 MB/s with loop unroll
+Charaf et al. IPDPSW 2021 (RV-CAP),"XC7K325T partial 650,892 B",RV-CAP,reconfig time,1.651,ms,398.1 MB/s max; decision time 18 us
+Agilex 5 Data Sheet 813918,all,POR delay AS normal/AVST,time,20.2,ms,min 11.5
+Agilex 5 Data Sheet 813918,all,POR delay AS fast,time,7.6,ms,min 1.5

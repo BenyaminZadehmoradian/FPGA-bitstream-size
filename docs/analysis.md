@@ -365,3 +365,74 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 3. **اندازه‌ی فشرده:** وابسته به طراحی؛ از ۳٪ (طراحی تکراری) تا بیش از ۵۰٪. **utilization به‌تنهایی پیش‌بین قابل اعتمادی نیست**؛ تنوع و تکرار محتوا مهم‌تر است.
 4. **زمان کانفیگ کامل:** `TPOR + TPL + S/BW` (+ firmware و decompression در Intel). بخش ثابت با دای رشد می‌کند. با رابط سریع در Intel، زمان ممکن است کاملاً مستقل از طراحی باشد.
 5. **زمان partial:** تقریباً `S/BW` خالص با عرض از مبدأ صفر؛ BW بسته به کنترلر از ۱.۳ MB/s تا ۱.۴ GB/s (۱۰۰۰ برابر).
+
+---
+
+## ۱۲. دور سوم: ZyCAP، Liu 2009، RV-CAP، UG1085 و datasheet Agilex 5
+
+### ۱۲.۱ UG1085 (Zynq UltraScale+ TRM، v2.5) – جدول ۱۱-۱۰
+
+- [مستند] طول بیت‌استریم PL برای ۲۹ پارت ZU+ ([`data/amd_zynq_usplus_bitstream.csv`](../data/amd_zynq_usplus_bitstream.csv)). frame در US+ ۹۳ کلمه و سربار ۵۱۵ کلمه است.
+- [مستند] جمله‌ی رسمی AMD: «compressed bitstreams can change in size between design iterations, adequate memory should be reserved for the full uncompressed bitstream». یعنی AMD خودش تأیید می‌کند اندازه‌ی فشرده تابع طراحی است و اندازه‌ی غیرفشرده نه.
+- [تحلیل] **دای مشترک بین FPGA و MPSoC:** ZU17/ZU19 و KU15P هر سه ۲۹۰,۷۴۴,۸۹۶ بیت (۹۷,۶۹۱ frame) هستند؛ ZU6 و ZU9 هر دو ۲۱۲,۰۸۶,۲۴۰ بیت. یعنی PL یک MPSoC همان دای FPGA مستقل است.
+- [تحلیل] **تأیید متقابل:** Wang 2021 برای ZCU102 (ZU9EG) ۶,۶۲۷,۱۸۰ کلمه داده‌ی FDRI گزارش کرده؛ UG1085 دقیقاً همین عدد را برای Configuration Array Size می‌دهد.
+- [تحلیل] **ناسازگاری داخلی سند** (مثل UG071): در ZU4/ZU5، `frames × 93` برابر ۱,۹۴۸,۹۰۸ است، نه ۱,۹۴۸,۹۳۹، و هیچ‌کدام با ۶۱,۲۶۹,۸۸۸ بیت جور نیست. در ZU1 و ZU42/63–67، عدد بیت دقیقاً `array × 32` است، یعنی سربار ۵۱۵ کلمه حساب نشده. بقیه‌ی ۲۱ ردیف کاملاً سازگارند. این ستون‌ها در CSV علامت خورده‌اند.
+- [تحلیل] اعداد PG213 (Mb) در واقع **Mibit** هستند: KU15P: ۲۹۰,۷۴۴,۸۹۶ / ۲²⁰ = ۲۷۷.۳ و VU9P: ۶۴۱,۲۷۲,۸۶۴ / ۲²⁰ = ۶۱۱.۶.
+
+### ۱۲.۲ ZyCAP (Vipin & Fahmy, IEEE ESL 2014) + مخزن
+
+- [مستند] «a full Zynq bitstream would be **4,045,564 Bytes**» (XC7Z020، PlanAhead 14.6، سال ۲۰۱۴).
+- [تحلیل] **همان عدد** در ۱۰ بیت‌استریم Vivado ۲۰۲۵ مخزن VERSATILE (بخش ۲.۳) و در UG585. یعنی اندازه‌ی کامل غیرفشرده در ۱۱ سال و دو ابزار متفاوت (ISE/PlanAhead و Vivado) **عوض نشده** است. پس اثر نسخه‌ی ابزار، که در Intel دیده شد، در AMD 7-series دیده نمی‌شود.
+- [مستند] partial برای PRR با ۲۳۰۰ CLB، ۶۰ DSP و ۵۰ BRAM: ۱,۰۱۸,۰۸۰ بایت.
+- [مستند] Throughput روی Zynq: AXI_HWICAP ۱۹ MB/s، AXI_HWICAP+DMA ۶۷، PCAP ۱۲۸، ZyCAP ۳۸۲ MB/s (۹۵.۵٪ سقف ICAP).
+- **مخزن:** [archntu/zycap](https://github.com/archntu/zycap) (مرجع [9] مقاله؛ در دسترس) و [vipinkmenon/zycap](https://github.com/vipinkmenon/zycap).
+
+### ۱۲.۳ Liu, Kuehn, Lu, Jantsch (FPL 2009)
+
+- [مستند] Virtex-4 FX20، ۵ کنترلر، ۴ اندازه‌ی partial (۷.۷ تا ۸۲ KB). Throughput میانگین: OPB HWICAP بدون cache ۰.۶۱، XPS با cache ۱۹.۱، DMA ۸۲.۱، MST ۲۳۴.۵ و BRAM ۳۳۲ تا ۳۷۱ MB/s.
+- [تحلیل] برازش خطی زمان در برابر اندازه:
+
+  | کنترلر | شیب (پهنای باند) | عرض از مبدأ |
+  |---|---|---|
+  | DMA HWICAP | ۸۲.۸ MB/s | ۲ µs |
+  | MST HWICAP | ۲۳۵ MB/s | ۰.۳ µs |
+  | BRAM HWICAP | **۴۰۰ MB/s** (دقیقاً سقف ICAP ۳۲ بیت × ۱۰۰ MHz) | ۸.۶ µs |
+
+  همان نتیجه‌ی VERSATILE: در partial reconfiguration بخش ثابت ناچیز است (میکروثانیه) و زمان `S/BW` است.
+- [مستند] **نکته‌ی مهم در پاورقی ۱:** «we fit the PR region in the same rectangular area… However the sizes of partial bitstreams vary a little due to the difference of design implementation». در ناحیه‌ی یکسان، اندازه از ۷۴.۶ تا ۸۱.۹ KB (حدود ۱۰٪) تغییر کرده است.
+- [تحلیل] این با Vivado مدرن (VERSATILE: پنج ماژول، اندازه‌ی کاملاً یکسان) فرق دارد. توضیح محتمل: در flow قدیمی ISE/EAPR برای Virtex-4، بیت‌استریم partial فقط frameهای **استفاده‌شده** را می‌نوشت؛ در Vivado کل pblock (همه‌ی frameها) نوشته می‌شود. **این تأیید نشده است** و منشأ دقیق تفاوت را مقاله نمی‌گوید.
+
+### ۱۲.۴ RV-CAP (Charaf, Kamaleldin, Thümmler, Göhringer, IPDPSW 2021)
+
+- [مستند] Kintex-7 325T (Genesys2)، Vivado 2019.1، ناحیه‌ی ۳۲۰۰ LUT، ۶۴۰۰ FF، ۲۰ DSP، ۳۰ BRAM: partial **۶۵۰,۸۹۲ بایت**.
+- [مستند] همان فایل: AXI_HWICAP با پردازنده‌ی Ariane ۱۵۶.۴۵ ms (۴.۱۶ MB/s؛ با loop unrolling ۸.۲۳ MB/s) در برابر RV-CAP با DMA ۱.۶۵ ms (۳۹۸ MB/s). **۹۵ برابر اختلاف** برای یک بیت‌استریم.
+- [مستند] زمان تصمیم (decision time) ۱۸ µs؛ در برابر زمان reconfiguration ناچیز است.
+- کد عمومی پیدا نشد.
+
+### ۱۲.۵ Agilex 5 Device Data Sheet (813918، 2026.10.28)
+
+- [مستند] جدول ۱۱۷: اندازه‌ی **فشرده‌ی worst-case**: A5E005/007 ۳۸ Mb، A5E008/013 ۶۲ Mb، A5E028 ۹۸ Mb، A5E043/052/065 ۱۹۳ Mb، A5D051/064 ۲۵۵ Mb، A5D110/130/160 ۵۹۸ Mb.
+- [تحلیل] مقایسه با فایل‌های واقعی جدول ۱۷ (813773):
+
+  | گروه دای | worst-case | فایل‌های جدول زمان | نسبت |
+  |---|---|---|---|
+  | A5E005/007 | ۴.۷۵ MB | ۱ تا ۲.۳ MB | ۲۱ تا ۴۸٪ |
+  | A5E008/013 | ۷.۷۵ MB | ۱ تا ۴ MB | ۱۳ تا ۵۲٪ |
+  | A5E043/052/065 | ۲۴.۱ MB | ۳.۱ تا ۱۵ MB | ۱۳ تا ۶۲٪ |
+
+  یعنی در Agilex 5 که compression همیشه روشن است، **اندازه‌ی فایل روی یک دیوایس تا ۵ برابر به طراحی بستگی دارد**.
+- [مستند] جدول ۱۱۲، POR delay: حالت عادی ۱۱.۵ تا ۲۰.۲ ms؛ AS Fast ۱.۵ تا ۷.۶ ms. [تحلیل] زمان جدول ۱۷ از بالا رفتن nSTATUS (یعنی **بعد از** POR) اندازه‌گیری شده است؛ پس بخش ثابت ۳۶ تا ۱۸۶ msِ برازش‌شده، بارگذاری firmware SDM و مقداردهی CRAM است و POR را هم باید به آن اضافه کرد.
+
+### ۱۲.۶ تصویر نهایی از throughput (همه‌ی مقالات)
+
+| مسیر | throughput | منبع |
+|---|---|---|
+| OPB HWICAP، PowerPC بدون cache | ۰.۶ MB/s | Liu 2009 |
+| xps_hwicap | ۱.۳ MB/s | Duhem 2012 |
+| AXI_HWICAP روی Ariane | ۴ تا ۸ MB/s | RV-CAP 2021 |
+| AXI_HWICAP روی ARM | ۱۹ MB/s | ZyCAP 2014، VERSATILE 2025 |
+| PCAP (Zynq-7000) | ۱۲۴ تا ۱۲۸ MB/s | ZyCAP، VERSATILE |
+| ICAP + DMA در ۱۰۰ MHz | ۳۸۰ تا ۴۰۰ MB/s | ZyCAP، RV-CAP، Liu، VERSATILE |
+| ICAP overclock (۲۰۰ تا ۳۶۲ MHz) | ۸۰۰ تا ۱۴۳۳ MB/s | FaRM، UPaRC، VERSATILE |
+
+[تحلیل] **دامنه‌ی ۲۴۰۰ برابری** در throughput برای یک بیت‌استریم ثابت. پس در partial reconfiguration، کنترلر خیلی بیشتر از RTL روی زمان اثر دارد. RTL فقط از طریق اندازه‌ی ناحیه (و در صورت compression، محتوا) اثر می‌گذارد.
