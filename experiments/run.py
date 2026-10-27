@@ -168,7 +168,24 @@ def cleanup(rundir, keep_dcp, keep_bit):
     shutil.rmtree(os.path.join(rundir, ".Xil"), ignore_errors=True)
 
 
+MIN_FREE_GB = float(os.environ.get("BITSTREAM_MIN_FREE_GB", "5"))
+
+
+def check_disk():
+    """Refuse to start a Vivado run when the work disk or /tmp is almost full."""
+    for path in (lib.WORK, os.environ.get("TMPDIR", "/tmp"), os.path.expanduser("~")):
+        try:
+            free = shutil.disk_usage(path).free / 1e9
+        except OSError:
+            continue
+        if free < MIN_FREE_GB:
+            raise SystemExit("STOP: only %.1f GB free on %s (need %.0f GB). Free disk space and rerun; "
+                             "finished points are kept." % (free, path, MIN_FREE_GB))
+
+
 def run_point(study, pt, args, vivado):
+    if not args.dry_run:
+        check_disk()
     rundir, needed = prepare(study, pt, args.force)
     tag = "%s/%s" % (study.META["id"], pt["id"])
     if needed and not args.dry_run:

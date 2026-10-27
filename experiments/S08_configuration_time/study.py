@@ -20,7 +20,9 @@ DEVICES = ["xc7a35t", "xc7a100t", "xc7a200t", "xc7z020", "xc7k160t", "xcau25p", 
 # calc_config_time (Vivado 2025.2 help, see work/preflight/calc_config_time_help.txt):
 #   calc_config_time [-max|-min|-typical] [-por_ramp ms] [-clk_freq MHz] [-bitstream_size bits]
 #   "The Device Configuration Mode must be defined" -> CONFIG_MODE is set per variant.
-CCT_ARGS = [["-typical"], ["-min"], ["-max"], ["-typical", "-clk_freq", "100"], ["-typical", "-por_ramp", "10"]]
+_B = ["-bitstream_size", "@BITS@"]   # real size of the variant (compressed or not), see build.tcl
+CCT_ARGS = [["-typical"] + _B, ["-min"] + _B, ["-max"] + _B, ["-typical", "-clk_freq", "100"] + _B,
+            ["-typical", "-por_ramp", "10"] + _B]
 CCT_NAMES = ["typical", "min", "max", "typ_clk100", "typ_por10"]
 MISSING = []
 

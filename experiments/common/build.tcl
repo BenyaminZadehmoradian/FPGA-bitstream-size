@@ -142,8 +142,15 @@ set status [catch {
                 puts "@@CCT_HELP_END"
                 set cct_help_done 1
             }
+            # calc_config_time refuses designs with COMPRESS=TRUE (Vivado 12-6896),
+            # so it is run with COMPRESS=FALSE and the real size of this variant's
+            # .bin passed explicitly through the @BITS@ placeholder.
+            catch {set_property BITSTREAM.GENERAL.COMPRESS FALSE [current_design]}
+            set bits 0
+            if {[file exists v_$vname.bin]} { set bits [expr {[file size v_$vname.bin] * 8}] }
             set i 0
             foreach a [cfg cct_args {{}}] {
+                set a [string map [list @BITS@ $bits] $a]
                 puts "@@CCT_BEGIN $vname $i [join $a { }]"
                 if {[catch {set r [calc_config_time {*}$a]} e]} {
                     puts "@@CCT_ERROR $e"
