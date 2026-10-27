@@ -135,3 +135,9 @@ DS925 هم رسید ✅. فهرست منابع برای این مرحله کام
 | A21 | **UG1085** v2.5 (2025-03-21) – Zynq UltraScale+ Device TRM | `ug1085-zynq-ultrascale-trm.pdf` | جدول ۱۱-۱۰: ۲۹ پارت؛ ZU4/ZU5 و ZU1/ZU42/63–67 ناسازگاری داخلی |
 | I10 | **Intel 813918** v2026.10.28 – Agilex 5 FPGAs and SoCs Device Data Sheet | `813918_813919.pdf` | جدول ۱۱۷ (اندازه‌ی فشرده‌ی worst-case)، جدول ۱۱۲ (POR delay) |
 | A22 | **DS925** – Zynq UltraScale+ MPSoC Data Sheet | `ds925-zynq-ultrascale-plus.pdf` | جدول ۳۷: TPL ۷.۵ ms، TPOR ۶۵ ms؛ FPCAPCK حداکثر ۲۰۰ MHz |
+| P29 | C. Qian, C. Cichiwskyj, T. Ling, G. Schiele, *Idle is the New Sleep: Configuration-Aware Alternative to Powering Off FPGA-Based DL Accelerators During Inactivity*, arXiv 2407.12027v2 (2026) | `2407.12027v2.pdf` (در پوشه‌ی مخزن) | XC7S15: Setup ثابت ۲۷ ms با ~۲۸۸ mW؛ کانفیگ ۳۶.۱۵ ms و ۱۱.۸۵ mJ (QSPI 66 MHz + compression) تا ۴۷۵.۶ mJ (SPI x1، ۳ MHz)؛ XC7S25: ۳۸.۱ ms و ۱۳.۷۵ mJ |
+| P30 | S. Liu, R. N. Pittman, A. Forin, J.-L. Gaudiot, *On Energy Efficiency of Reconfigurable Systems with Run-Time Partial Reconfiguration*, IEEE ASAP 2010 | `On_energy_efficiency_of_reconfigurable_systems_with_run-time_partial_reconfiguration.pdf` | توان تراشه در حین PR ≈ توان پایه (۰.۶۰۷ در برابر ۰.۶۰۴ W)؛ ۱۹۰ KB با ۳۱۸ KB/s → ۰.۵ s و ۰.۳۵ J |
+| P31 | R. Bonamy, D. Chillet, S. Bilavarn, O. Sentieys, *Power Consumption Model for Partial and Dynamic Reconfiguration*, ReConFig 2012 | `Power_consumption_model_for_partial_and_dynamic_reconfiguration.pdf` | Virtex-5 LX50T: partial ۲۲۷,۷۰۰ B در ۴۲۲ ms؛ انرژی ۷.۹۷ تا ۱۰.۴۱ mJ بسته به RM قبل/بعد؛ مدل coarse/medium/fine؛ جهش‌های توان روی frameهای BRAM |
+
+پیشنهاد دانلود بعدی: **C. Fritzsch, J. Hoffmann, M. Bogdan, *Reduction of bitstream size for low-cost iCE40 FPGAs*, FPL 2022, pp. 117–122** (مرجع Qian) و **Cichiwskyj, Qian, Schiele, *Time to learn: Temporal accelerators…*, 2020**.
+

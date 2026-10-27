@@ -79,8 +79,26 @@ def write_mem(path, mode, words, seed):
 
 
 # --------------------------------------------------------------------------- one point
+def _running_elsewhere(rundir):
+    """True if another runner process is currently building this point."""
+    lock = os.path.join(rundir, "RUNNING")
+    try:
+        pid = int(open(lock).read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return False
+    if pid == os.getpid():
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
 def prepare(study, pt, force):
     rundir = os.path.join(lib.WORK, study.META["id"], pt["id"])
+    if _running_elsewhere(rundir):
+        return rundir, None          # another runner owns this point right now
     if os.path.isfile(os.path.join(rundir, "DONE")) and not force:
         return rundir, False
     if os.path.isdir(rundir):
@@ -94,6 +112,8 @@ def prepare(study, pt, force):
         write_mem(p, m["mode"], m["words"], m.get("seed", 1))
         mems.append(p)
     cfg["mems"] = mems
+    with open(os.path.join(rundir, "RUNNING"), "w") as f:
+        f.write("%d\n" % os.getpid())
     lib.write_point_tcl(os.path.join(rundir, "point.tcl"), cfg)
     with open(os.path.join(rundir, "point.json"), "w") as f:
         json.dump(pt, f, indent=1)
@@ -188,6 +208,9 @@ def run_point(study, pt, args, vivado):
         check_disk()
     rundir, needed = prepare(study, pt, args.force)
     tag = "%s/%s" % (study.META["id"], pt["id"])
+    if needed is None:
+        print("[busy] %s (being built by another runner process)" % tag, flush=True)
+        return collect(study, pt, rundir)
     if needed and not args.dry_run:
         tcl = os.path.join(COMMON, study.META.get("tcl", "build.tcl"))
         t0 = time.time()
@@ -202,6 +225,10 @@ def run_point(study, pt, args, vivado):
         state = "done" if os.path.isfile(os.path.join(rundir, "DONE")) else "FAILED"
         print("[%s] %s  %.0f s" % (state, tag, time.time() - t0), flush=True)
         cleanup(rundir, args.keep_dcp, study.META.get("keep_bit", False))
+        try:
+            os.remove(os.path.join(rundir, "RUNNING"))
+        except OSError:
+            pass
     elif not needed:
         print("[skip] %s (already done; --force to rerun)" % tag, flush=True)
     else:
