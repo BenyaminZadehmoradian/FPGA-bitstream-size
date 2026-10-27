@@ -1,4 +1,4 @@
 device,frames,config_bits_per_frame,dummy_bits_per_frame,luts_k,source_frames,source_luts
 LFE5U-25,7562,592,0,24,Project Trellis bitstream_format,FPGA-DS-02014-1.7 (ECP5 Automotive) Table 1.1
 LFE5U-45,9470,846,2,44,Project Trellis bitstream_format,FPGA-DS-02014-1.7 (ECP5 Automotive) Table 1.1
-LFE5U-85,13294,1136,0,84,Project Trellis bitstream_format,part name only (85F not in the Automotive datasheet; commercial ECP5 datasheet not reviewed)
+LFE5U-85,13294,1136,0,84,Project Trellis bitstream_format,FPGA-DS-02012-2.4 (ECP5/ECP5-5G) Table 1.1

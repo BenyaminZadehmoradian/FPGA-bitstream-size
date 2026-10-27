@@ -22,7 +22,10 @@ Cyclone V SX,C5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 68
 Cyclone V SX,C6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
 Cyclone V ST,D5,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
 Cyclone V ST,D6,56057632,bits,no,uncompressed .rbf,Cyclone V Device Datasheet 683801 v2023.05.23 Table 65 (local PDF verified)
-Cyclone 10 GX,GX085,91729632,bits,no,uncompressed (estimate per Intel),Cyclone 10 GX Device Datasheet (683828) Table 54
+Cyclone 10 GX,GX085,91729632,bits,no,uncompressed (Intel estimate; may change between Quartus versions),Cyclone 10 GX Device Datasheet 683828 v2022.02.14 Table 54 (local PDF verified)
+Cyclone 10 GX,GX105,91729632,bits,no,uncompressed (Intel estimate; may change between Quartus versions),Cyclone 10 GX Device Datasheet 683828 v2022.02.14 Table 54 (local PDF verified)
+Cyclone 10 GX,GX150,91729632,bits,no,uncompressed (Intel estimate; may change between Quartus versions),Cyclone 10 GX Device Datasheet 683828 v2022.02.14 Table 54 (local PDF verified)
+Cyclone 10 GX,GX220,91729632,bits,no,uncompressed (Intel estimate; may change between Quartus versions),Cyclone 10 GX Device Datasheet 683828 v2022.02.14 Table 54 (local PDF verified)
 Agilex 7,AGF006,293,Mbits,yes,worst-case size; compression always on and design-dependent,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
 Agilex 7,AGF008,293,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)
 Agilex 7,AGF012,511,Mbits,yes,,Agilex 7 F/I Device Data Sheet 683301 v2023.04.19 Table 101 (worst-case; local PDF verified)

@@ -77,6 +77,7 @@ VU57P       679,913,248    679,913,248   True     0.0094%
   Intel               56167552 bits : Cyclone V E A7, Cyclone V GX C7, Cyclone V GT D7
   Intel              102871776 bits : Cyclone V E A9, Cyclone V GX C9, Cyclone V GT D9
   Intel               56057632 bits : Cyclone V SE A5, Cyclone V SE A6, Cyclone V SX C5, Cyclone V SX C6, Cyclone V ST D5, Cyclone V ST D6
+  Intel               91729632 bits : Cyclone 10 GX GX085, Cyclone 10 GX GX105, Cyclone 10 GX GX150, Cyclone 10 GX GX220
   Intel                    293 Mbits: Agilex 7 AGF006, Agilex 7 AGF008
   Intel                    511 Mbits: Agilex 7 AGF012, Agilex 7 AGF014
   Intel                    628 Mbits: Agilex 7 AGF019, Agilex 7 AGF023

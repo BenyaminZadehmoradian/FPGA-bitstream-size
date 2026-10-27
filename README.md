@@ -4,7 +4,9 @@
 
 این مخزن نتیجه‌ی یک مطالعه‌ی مستند است: مرور مستندات رسمی AMD/Xilinx، Intel و Lattice و ۱۸ مقاله‌ی علمی، به‌اضافه‌ی داده‌ها، اسکریپت تحلیل و یک flow برای Vivado تا نتایج را روی سخت‌افزار و ابزار خودتان تکرار کنید.
 
-همه‌ی اعداد مستندات رسمی با نسخه‌ی PDF محلی تطبیق داده شده‌اند: UG470 v1.17، UG570 v1.20.1، Cyclone V Datasheet 2023.05.23، Agilex 7 Datasheet 2023.04.19 و Agilex 7 Configuration UG 2025.12.23. هیچ اختلافی پیدا نشد.
+همه‌ی اعداد مستندات رسمی با نسخه‌ی PDF محلی تطبیق داده شده‌اند: UG470 v1.17، UG570 v1.20.1، DS180 v2.6.1، Cyclone V Datasheet 2023.05.23، Cyclone 10 GX Datasheet 2022.02.14، Agilex 7 Datasheet 2023.04.19، Agilex 7 Configuration UG 2025.12.23 و Lattice TN-02039 / DS-02012 / DS-02014. هیچ اختلافی پیدا نشد.
+
+**تحلیل عمیق، مدل‌های کمّی و تحلیل frame روی بیت‌استریم‌های واقعی بنچمارک عمومی:** [`docs/analysis.md`](docs/analysis.md)
 
 ## سؤال‌ها
 
@@ -80,6 +82,7 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | 123,449,056 بیت | AU20P، AU25P، KU3P، KU5P |
 | 679,913,248 بیت | VU11P، VU37P، VU47P، VU57P |
 | 21,061,280 بیت | Cyclone V E A2، A4 |
+| 91,729,632 بیت | Cyclone 10 GX: GX085، GX105، GX150، GX220 |
 | 4.45 / 5.42 Mb | ECP5-12، ECP5-25 (نصف LUT، همان اندازه) |
 | 293 Mbit (فشرده، بدترین حالت) | Agilex 7 AGF006، AGF008 |
 
@@ -232,15 +235,20 @@ data/
   same_design_devices.csv       یک طراحی روی دیوایس‌های مختلف (Sellers)
   measurements.csv              سایر اعداد اندازه‌گیری‌شده از مقالات
 scripts/
-  analyze.py                    تحلیل (فقط کتابخانه‌ی استاندارد پایتون)
+  analyze.py                    تحلیل جدول‌ها (فقط کتابخانه‌ی استاندارد پایتون)
+  bitstream_frames.py           parser فقط‌خواندنی: تقسیم داده‌ی FDRI به frame، شمارش frameهای صفر و تکراری
+  benchmark_frames.py           اجرای تحلیل frame روی بنچمارک مخزن Yan
 results/
   analysis.txt                  خروجی کامل تحلیل
   ratios_7series.csv            نسبت‌ها
+  benchmark_full_frames.csv     ۲۸ بیت‌استریم کامل (Koch/ReCoNets)
+  benchmark_partial_frames.csv  ۱۱ ماژول partial (Yan)
 vivado/
   top_small.v, top_large.v      دو طراحی آزمایشی
   run_bitstream_size.tcl        flow آزمایش اندازه
 docs/
-  references.md                 فهرست کامل منابع، نام فایل محلی، وضعیت دسترسی
+  analysis.md                   تحلیل عمیق، مدل اندازه و زمان، ناسازگاری‌ها، خلأها
+  references.md                 فهرست کامل منابع، نام فایل محلی، وضعیت دسترسی، مخزن‌های کد
 ```
 
 اجرای تحلیل:
@@ -251,8 +259,6 @@ python3 scripts/analyze.py
 
 ## محدودیت‌ها
 
-- تعداد Logic Cell و BRAM در جدول 7-series از DS180 است که فقط آنلاین دیده شد، نه از PDF محلی. اعداد 7S75، 7S100، 7K420T و 7K480T دوباره بررسی نشدند.
-- تعداد LUT پارت ECP5-85 از نام پارت است؛ datasheet تجاری ECP5 بررسی نشد (فقط نسخه‌ی Automotive که 85F را ندارد).
 - اندازه‌های Zynq-7000 از هدر u-boot است، نه از UG585.
 - مقاله‌ی Duhem و همکاران (IET CDT 2012) در دسترس نبود.
 - اعداد Koch و همکاران (gzip و دستگاه‌های vendor) از روی نمودار خوانده شده‌اند و تقریبی‌اند.
