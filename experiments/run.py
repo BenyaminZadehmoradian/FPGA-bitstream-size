@@ -331,10 +331,20 @@ def cmd_list(args):
 
 
 def cmd_report(args):
+    """Rebuild results.csv from the run directories (if present) and report.md."""
     ids = [os.path.basename(d).split("_")[0] for d in study_dirs()] if args.studies == ["all"] else args.studies
+    ctx = Ctx()
     for sid in ids:
         s = load_study(sid)
-        if os.path.isfile(os.path.join(results_dir(s), "results.csv")):
+        rd = results_dir(s)
+        sdir = os.path.join(lib.WORK, s.META["id"])
+        if ctx.parts and os.path.isdir(sdir) and not s.META.get("manual"):
+            pts = s.points(ctx)
+            rows = [r for pt in pts for r in collect(s, pt, os.path.join(sdir, pt["id"]))]
+            os.makedirs(rd, exist_ok=True)
+            lib.write_csv(os.path.join(rd, "results.csv"), rows)
+            print("[collect] %s: %d rows from %s" % (s.META["id"], len(rows), sdir))
+        if os.path.isfile(os.path.join(rd, "results.csv")):
             write_report(s)
 
 

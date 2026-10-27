@@ -155,6 +155,24 @@ def doc_bits(device):
     return None, ""
 
 
+def doc_frame_bytes(device):
+    """Size implied by the frame columns of the vendor table:
+    (config_frames * frame_words + overhead_words) * 4 bytes, or None."""
+    name = doc_name(device)
+    for fn in ("amd_ultrascale_bitstream.csv", "amd_zynq_usplus_bitstream.csv"):
+        try:
+            rows = _read(fn)
+        except FileNotFoundError:
+            continue
+        for r in rows:
+            if r["device"].upper() == name:
+                try:
+                    return (int(r["config_frames"]) * int(r["frame_words"]) + int(r["overhead_words"])) * 4
+                except (KeyError, ValueError):
+                    return None
+    return None
+
+
 def powerup_timing():
     try:
         return _read("amd_powerup_timing.csv")

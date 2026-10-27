@@ -95,6 +95,17 @@ def report(rows, env):
     h1 = all(x["ub"] * 8 == x["doc"] for x in with_doc) if with_doc else None
     L.append("**H1 – برابری با سند:** %s (%d از %d دیوایس دارای عدد مستند)" % (
         verdict(h1), sum(1 for x in with_doc if x["ub"] * 8 == x["doc"]), len(with_doc)))
+    bad = [x for x in with_doc if x["ub"] * 8 != x["doc"]]
+    for x in bad:
+        fb = lib.doc_frame_bytes(x["dev"])
+        if fb == x["ub"]:
+            L.append("- `%s`: ستون «طول بیت‌استریم» سند (%s B) با خروجی Vivado (%s B) نمی‌خواند، ولی **ستون‌های frame همان سند** "
+                     "(`frames × words + overhead`) دقیقاً %s B می‌دهند. یعنی خطا در ستون طول بیت‌استریم سند است، نه در Vivado "
+                     "(این ناسازگاری در `data/amd_zynq_usplus_bitstream.csv` از قبل علامت خورده بود)." % (
+                         x["dev"], lib.fnum(x["doc"] / 8), lib.fnum(x["ub"]), lib.fnum(fb)))
+        else:
+            L.append("- `%s`: سند %s B، Vivado %s B (اختلاف %s B)." % (
+                x["dev"], lib.fnum(x["doc"] / 8), lib.fnum(x["ub"]), lib.fnum(x["ub"] - x["doc"] / 8)))
     multi = [g for g in groups.values() if len(g) > 1]
     h2 = True if multi else None
     L.append("")
