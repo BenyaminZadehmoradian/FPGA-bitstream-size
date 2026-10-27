@@ -1,0 +1,15 @@
+family,device,source,parameter,min_ms,max_ms,note
+Spartan-6,all,DS162 Table 47,TPL (PROGRAM_B latency),4,5,"ms max (-3/-2: 4, -1L: 5)"
+Spartan-6,all,DS162 Table 47,TPOR 50 ms ramp,5,40,ms min/max; max 30-40 by speed grade
+Artix-7,all,DS181 Table 66,TPL,,5,ms max
+Artix-7,all,DS181 Table 66,TPOR 50 ms ramp,10,50,ms min/max
+Kintex-7,all,DS182 Table 71,TPL,,5,ms max
+Kintex-7,all,DS182 Table 71,TPOR 50 ms ramp,10,50,ms min/max
+Virtex-7 T/XT,all,DS183 Table 85,TPL,,5,ms max
+Virtex-7 T/XT,all,DS183 Table 85,TPOR 50 ms ramp,10,50,ms min/max
+Kintex UltraScale+,XCKU19P,DS922 Table 82,TPL,,8.5,ms max
+Kintex UltraScale+,all other,DS922 Table 82,TPL,,7.5,ms max
+Kintex UltraScale+,all,DS922 Table 82,TPOR 40 ms ramp,0,65,ms min/max; with POR_OVERRIDE 5/15 ms
+Virtex UltraScale+,XCVU19P,DS923 Table 82,TPL,,12,ms max
+Virtex UltraScale+,all other,DS923 Table 82,TPL,,8.5,ms max
+Virtex UltraScale+,all,DS923 Table 82,TPOR 40 ms ramp,0,65,ms min/max; with POR_OVERRIDE 5/15 ms

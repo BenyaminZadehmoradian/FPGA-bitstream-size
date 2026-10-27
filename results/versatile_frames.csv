@@ -1,0 +1,11 @@
+run,kind,file,bytes,fdri_words,mfwr,frame_words,zero_word_frac,gzip,xz,frames,zero_frames,unique_frames,nonzero_frac,unique_frac
+child_1_impl_1,partial,static_full_i_ACCEL_0_layer4_2_partial.bin,1238308,309464,0,101,0.6583,0.2424,0.1625,3064,1367,1257,0.5539,0.4102
+child_1_impl_1,full,static_full_wrapper.bin,4045564,1010808,0,101,0.8488,0.1069,0.0958,10008,6511,3448,0.3494,0.3445
+child_2_impl_1,partial,static_full_i_ACCEL_0_layer4_3_partial.bin,1238308,309464,0,101,0.6714,0.2331,0.1561,3064,1365,1259,0.5545,0.4109
+child_2_impl_1,full,static_full_wrapper.bin,4045564,1010808,0,101,0.8518,0.1048,0.0937,10008,6513,3447,0.3492,0.3444
+child_3_impl_1,partial,static_full_i_ACCEL_0_layer4_4_partial.bin,1238308,309464,0,101,0.6605,0.2413,0.1616,3064,1364,1260,0.5548,0.4112
+child_3_impl_1,full,static_full_wrapper.bin,4045564,1010808,0,101,0.8494,0.1066,0.0955,10008,6512,3448,0.3493,0.3445
+child_4_impl_1,partial,static_full_i_ACCEL_0_layer4_5_partial.bin,1238308,309464,0,101,0.6728,0.2329,0.1556,3064,1363,1261,0.5552,0.4116
+child_4_impl_1,full,static_full_wrapper.bin,4045564,1010808,0,101,0.8521,0.1047,0.0936,10008,6511,3449,0.3494,0.3446
+impl_1,partial,static_full_i_ACCEL_0_layer4_1_partial.bin,1238308,309464,0,101,0.6627,0.241,0.1612,3064,1343,1281,0.5617,0.4181
+impl_1,full,static_full_wrapper.bin,4045564,1010808,0,101,0.8501,0.1064,0.0953,10008,6500,3460,0.3505,0.3457

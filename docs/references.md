@@ -100,19 +100,36 @@
 
 ## ۶. هنوز در دسترس نیست
 
-1. **P15** – Duhem, Müller, Lorenzini, IET CDT 2012
-2. **DS162** – Spartan-6 Data Sheet: DC and Switching Characteristics (برای TPOR/TPL)
-3. **DS181/DS182/DS183** و **DS922/DS923** – datasheetهای 7-series و UltraScale+ (جدول Configuration Switching Characteristics)
-4. **Intel 813773** – Agilex 5 Configuration User Guide، نسخه‌ی PDF (نگاشت دیوایس در جدول زمان)
-5. **VERSATILE**، ACM TRETS 2025، DOI 10.1145/3748728
-6. **Iša & Matoušek**، DDECS 2017، DOI 10.1109/DDECS.2017.7934587
-7. *Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud* (اگر پیدا کردید)
+همه‌ی موارد دور قبل بسته شد ✅ (Duhem IET CDT 2012، DS162، DS181–183، DS922/923، Intel 813773، VERSATILE، Iša 2017، Wang 2021).
 
-بسته‌شده در این دور: UG585، UG071، UG191، UG380 ✅
+پیشنهادهای جدید (اختیاری؛ برای تحلیل بیشتر):
+1. **RV-CAP** – Charaf, Kamaleldin, Thümmler, Göhringer, IPDPSW 2021 (کنترلر PR برای RISC-V، ۳۹۸ MB/s)
+2. **ZyCAP** – Vipin & Fahmy, IEEE Embedded Systems Letters 6(3) 2014 (PCAP در برابر ICAP روی Zynq)
+3. **Liu, Kuehn, Lu, Jantsch**, *Run-time partial reconfiguration speed investigation and architectural design space exploration*, FPL 2009 (مرجع Duhem)
+4. **UG1085** – Zynq UltraScale+ TRM (جدول اندازه‌ی بیت‌استریم و throughput PCAP در US+)
+5. **DS925** – Zynq UltraScale+ MPSoC Data Sheet (TPOR/TPL برای ZU+)
+6. **Agilex 5 Device Data Sheet** (حداکثر POR delay و اندازه‌ی worst-case بیت‌استریم)
 
 ### منابع وب جدید
 - Lai et al. 2025, CMC 82(2), DOI [10.32604/cmc.2025.058688](https://doi.org/10.32604/cmc.2025.058688) (دسترسی آزاد)
 - [PG213 Sample Bitstream Sizes](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Sample-Bitstream-Sizes)
 - [UG909 Configuration Time](https://docs.amd.com/r/2022.1-English/ug909-vivado-partial-reconfiguration/Configuration-Time)
 - [PRCC](https://users.isc.tuc.gr/~kpapadimitriou/prcc.html)
-- [Iša & Matoušek, VUT record](https://www.vut.cz/en/rad/results/detail/193301)
+- [UPaRC, DATE 2012](https://past.date-conference.com/proceedings-archive/2012/PDFFILES/11.6_3.PDF)
+- [Abdelhadi & Lemieux, ReConFig 2011](https://people.ece.ubc.ca/~lemieux/publications/abdelhadi-reconfig2011.pdf)
+- [VERSATILE GitLab](https://gitlab.univ-nantes.fr/ibrahim-m-2/versatile-very-fast-partial-reconfiguration-controller)
+
+## ۷. منابع اضافه‌شده در این دور (در پوشه‌ی محلی)
+
+| # | منبع | فایل محلی | چه چیزی استخراج شد |
+|---|---|---|---|
+| P15 | F. Duhem, F. Muller, P. Lorenzini, *Reconfiguration time overhead on FPGAs: reduction and cost model*, IET CDT 6(2):105–113, 2012, DOI 10.1049/iet-cdt.2011.0033 | `Reconfiguration_time_overhead_.pdf` | جدول ۲ (۱۲ بیت‌استریم partial، سه ماژول هم‌اندازه)، جدول ۳ (زمان‌ها)، مدل هزینه |
+| P23 | J. Wang, Y. Kang, Y. Feng, Y. Li, W. Wu, G. Xing, *Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud*, IEEE ISPA/BDCloud 2021, pp. 1410–1419 | `264600b410.pdf` | جدول‌های V و VII: ۸ طراحی روی ZCU102 (همه ۲۵.۲ MB) و U280 (همه ۴۴.۳ MB) |
+| P24 | M. Ibrahim, S. Pillement, A. Pinna, S. Le Nours, *VERSATILE: Very Fast Partial Reconfiguration Controller*, ACM TRETS 18(3), Art. 42, 2025, DOI 10.1145/3748728 | `3748728.pdf` | جدول‌های ۱، ۳، ۴، ۶ و ۸؛ مخزن GitLab با ۱۰ بیت‌استریم |
+| P25 | R. Iša, J. Matoušek, *A Novel Architecture for LZSS Compression of Configuration Bitstreams Within FPGA*, DDECS 2017, pp. 171–176, DOI 10.1109/DDECS.2017.7934587 | `A_novel_architecture_for_LZSS_compression_of_configuration_bitstreams_within_FPGA.pdf` | جدول‌های I و II (۷ بیت‌استریم Virtex-7) |
+| A17 | **DS162** – Spartan-6 DC and Switching Characteristics | `ds162.pdf` | جدول ۴۷: TPL، TPOR، FMCCK، تلورانس |
+| A18 | **DS181/DS182/DS183** – Artix/Kintex/Virtex-7 Data Sheets | `ds181_…`, `ds182_…`, `ds183_…` | TPL ۵ ms، TPOR ۱۰/۵۰ ms |
+| A19 | **DS922/DS923** – Kintex/Virtex UltraScale+ Data Sheets | `ds922-…`, `ds923-…` | جدول ۸۲: TPL ۷.۵ تا ۱۲ ms، TPOR ۶۵ ms |
+| A20 | **UG116** v10.21 – Device Reliability Report | `ug116.pdf` | جدول ۱۹: نرخ خطای نرم CRAM به‌ازای Mb |
+| I9 | **Intel 813773** – Agilex 5 Device Configuration User Guide (2026.01.05) | `813773_866871.pdf` | جدول ۱۷ (نگاشت درست)؛ compression همیشه فعال |
+| D8 | [VERSATILE GitLab](https://gitlab.univ-nantes.fr/ibrahim-m-2/versatile-very-fast-partial-reconfiguration-controller) | — | پروژه‌ی Vivado با ۵ بیت‌استریم کامل و ۵ partial برای XC7Z020؛ تحلیل در `results/versatile_frames.csv` |

@@ -39,3 +39,36 @@ Stefan & Cotofana FPL 2008,XC4VLX25,randfull,,,~1MB,bytes,0.3968,compressed/orig
 Stefan & Cotofana FPL 2008,XC4VLX25,aes,,,~1MB,bytes,0.3393,compressed/original (RAR best; zero frames excluded),Table 2
 Stefan & Cotofana FPL 2008,XC4VLX25,dflow,,,~1MB,bytes,0.1128,compressed/original (RAR best; zero frames excluded),
 Stefan & Cotofana FPL 2008,XC4VLX25,opnrisc,,,~1MB,bytes,0.5100,compressed/original (RAR best; zero frames excluded),
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F1,,,25.2,MB,5.6637,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 22.48%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F2,,,25.2,MB,5.9185,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 23.49%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F3,,,25.2,MB,5.7065,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 22.65%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F4,,,25.2,MB,5.5279,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 21.94%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F5,,,25.2,MB,5.6763,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 22.53%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F6,,,25.2,MB,5.7572,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 22.85%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F7,,,25.2,MB,5.5279,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 21.94%; Table V
+Wang et al. ISPA 2021,XCZU9EG (ZCU102),CNN partition F8,,,25.2,MB,5.7547,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 22.84%; Table V
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F1,,,44.3,MB,10.9952,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 24.82%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F2,,,44.3,MB,11.137,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 25.14%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F3,,,44.3,MB,10.2687,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 23.18%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F4,,,44.3,MB,10.6054,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 23.94%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F5,,,44.3,MB,10.9376,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 24.69%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F6,,,44.3,MB,11.137,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 25.14%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F7,,,44.3,MB,10.3662,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 23.4%; Table VII
+Wang et al. ISPA 2021,Alveo U280 (XCU280),CNN partition F8,,,44.3,MB,10.725,LSTM+1D-CNN arithmetic coding (compressed MB),data-portion CR 24.21%; Table VII
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,AES decoder,,,97676,bytes,saving O-RLE 23.4% / RLE32 20.9% / ZIP 57%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,AES encoder,,,97676,bytes,saving O-RLE 31% / RLE32 26.6% / ZIP 67.6%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,AES black box,,,97676,bytes,saving O-RLE 90.8% / RLE32 88.1% / ZIP 97.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,basic DES,,,24348,bytes,saving O-RLE 7% / RLE32 4.1% / ZIP 48.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,basic RSA,,,68156,bytes,saving O-RLE 36.9% / RLE32 35.8% / ZIP 61.8%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,DCT,,,66844,bytes,saving O-RLE 41.1% / RLE32 38.8% / ZIP 65.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,FFT64,,,161308,bytes,saving O-RLE 32.9% / RLE32 32.2% / ZIP 57.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,FIR_7_16_8,,,17132,bytes,saving O-RLE 11.7% / RLE32 7.3% / ZIP 64.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,FIR_7_16_16,,,23036,bytes,saving O-RLE 12.8% / RLE32 7.5% / ZIP 65.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,Hibert,,,24348,bytes,saving O-RLE 19.9% / RLE32 14.8% / ZIP 65.4%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,count 1,,,6632,bytes,saving O-RLE 51.2% / RLE32 44.8% / ZIP 78.3%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Duhem et al. IET CDT 2012,XC5VFX70T (ML507) partial,count 2,,,6632,bytes,saving O-RLE 51% / RLE32 44.6% / ZIP 78.2%,space saving % (higher = smaller),Table 2; AES enc/dec/blackbox share one 590-frame RZ
+Ibrahim et al. TRETS 2025 (VERSATILE),XC7Z020 partial RR (2400 SLICE/30 BRAM/60 DSP),LeNet-5 Layer4-1,90.1,0,1238312,bytes,,none,Table 6; all RMs same size regardless of utilisation
+Ibrahim et al. TRETS 2025 (VERSATILE),XC7Z020 partial RR (2400 SLICE/30 BRAM/60 DSP),LeNet-5 Layer4-2,90.4,0,1238312,bytes,,none,Table 6; all RMs same size regardless of utilisation
+Ibrahim et al. TRETS 2025 (VERSATILE),XC7Z020 partial RR (2400 SLICE/30 BRAM/60 DSP),LeNet-5 Layer4-3,87.3,0,1238312,bytes,,none,Table 6; all RMs same size regardless of utilisation
+Ibrahim et al. TRETS 2025 (VERSATILE),XC7Z020 partial RR (2400 SLICE/30 BRAM/60 DSP),LeNet-5 Layer4-4,90.4,0,1238312,bytes,,none,Table 6; all RMs same size regardless of utilisation
+Ibrahim et al. TRETS 2025 (VERSATILE),XC7Z020 partial RR (2400 SLICE/30 BRAM/60 DSP),LeNet-5 Layer4-5,87.2,0,1238312,bytes,,none,Table 6; all RMs same size regardless of utilisation

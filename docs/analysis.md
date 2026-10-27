@@ -66,6 +66,12 @@
 - XC3S1000: پنج طراحی، همه ۴۰۲,۳۸۴ بایت
 - XC2V1000: پنج طراحی، همه ۵۱۰,۰۷۲ بایت
 
+[تحلیل] **شاهد مستقیم از Vivado مدرن** (پروژه‌ی منتشرشده‌ی VERSATILE، Vivado، XC7Z020، [`results/versatile_frames.csv`](../results/versatile_frames.csv)):
+- پنج پیکربندی کامل با ماژول‌های متفاوت (Layer4-1 تا Layer4-5): **هر پنج فایل `.bin` دقیقاً ۴,۰۴۵,۵۶۴ بایت** = ۳۲,۳۶۴,۵۱۲ بیت، یعنی عیناً عدد UG585 برای 7z020. محتوای هر پنج فایل متفاوت است (md5 متفاوت).
+- پنج بیت‌استریم partial همان ناحیه: همه ۱,۲۳۸,۳۰۸ بایت (۳۰۶۴ frame)، با وجود ۲۰۹۲ تا ۲۱۷۰ slice استفاده‌شده.
+- ولی **محتوا** کمی فرق دارد: frameهای غیرصفر کامل ۳۴.۹ تا ۳۵.۱٪، gzip ۱۰.۵ تا ۱۰.۷٪؛ در partial، frameهای یکتا ۴۱.۰ تا ۴۱.۸٪ و gzip ۲۳.۳ تا ۲۴.۲٪. یعنی با compression اختلاف چند درصدی پیدا می‌شود.
+- Wang 2021 هم صریحاً می‌گوید: «No matter what the circuit function to be configured is… the configuration data describes all resources… to the same type of FPGA devices, the size of configuration data is the same» و برای XCZU9EG، ۶,۶۲۷,۱۸۰ کلمه (۲۱۲,۰۶۹,۷۶۰ بیت) داده‌ی FDRI گزارش می‌کند.
+
 ---
 
 ## ۳. چرا «نصف منابع، نصف اندازه» برقرار نیست
@@ -200,9 +206,30 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 - **Koch 2007:** اگر حافظه کند باشد، `d_conf = min(d_FPGA, d_MEM / r)`. ولی بخش‌های کم‌فشرده (مثل BRAM init) پورت را متوقف می‌کنند: در مثال مقاله، نسبت ۴۹٪ فقط **۱۵٪** کاهش زمان داد. با حافظه‌ی سریع، compression هیچ سودی در زمان ندارد.
 - **Versal (UG909):** decompression پهنای باند را به ۲.۵۶ تا ۳.۲ GB/s محدود می‌کند، پس روی DDR یا PCIe، image غیرفشرده سریع‌تر است.
 - **Agilex:** برای فایل‌های کوچک گلوگاه decompression است و رابط سریع‌تر تقریباً بی‌اثر است.
-- **Agilex 5 (Intel 813773، AS x4):** ۳.۱ MB → ۲۲۰ ms، ۱۲.۱ MB → ۳۲۰ ms، ۱۵ MB → ۳۵۰ ms. برازش: حدود ۱۸۶ ms ثابت + ۱۱.۰ ms/MB (حدود ۹۱ MB/s). یعنی برای کوچک‌ترین فایل بیش از ۸۰٪ زمان بخش ثابت است. ⚠️ برچسب ردیف‌ها در منبع Intel به‌هم‌ریخته بود و نگاشت دیوایس به اندازه از ترتیب ردیف‌ها استنباط شده است.
+- **Agilex 5 (Intel 813773، جدول ۱۷، نسخه‌ی PDF):** ⚠️ **اصلاح:** در دور قبل گمان کرده بودم سه ردیف ۳.۱، ۱۲.۱ و ۱۵ MB سه دیوایس مختلف‌اند. نسخه‌ی PDF نشان می‌دهد این‌ها **سه اندازه‌ی فایل (سه طراحی) روی یک گروه دای** (A5E043/052/065) هستند. این برای سؤال اصلی حتی مفیدتر است: **روی یک دیوایس، فقط به‌خاطر طراحی**، زمان کانفیگ AS x4 از ۲۲۰ تا ۳۵۰ ms تغییر می‌کند. Intel صریحاً می‌گوید «higher logic utilization with randomized logic patterns produces larger configuration file sizes». برازش (`[تحلیل]`):
+
+  | گروه دای | حالت | بخش ثابت | شیب | 
+  |---|---|---|---|
+  | A5E005B/007B (۱ تا ۲.۳ MB) | AS x4 | ۳۶ ms | ۲۳ ms/MB |
+  | A5E008/013 (۱ تا ۴ MB) | AS x4 | ۱۱۰ ms | ۱۰ ms/MB |
+  | A5E008/013 | AVST x16 | ۷۰ ms | **صفر** (۷۰ ms برای ۱، ۲ و ۴ MB) |
+  | A5E043/052/065 (۳.۱ تا ۱۵ MB) | AS x4 | ۱۸۶ ms | ۱۱ ms/MB |
+  | A5E043/052/065 | AVST x16 | ۱۱۰ ms | ۳.۴ ms/MB |
+
+  دو نتیجه: (۱) بخش ثابت با دای رشد می‌کند (۳۶ → ۱۱۰ → ۱۸۶ ms در AS x4)؛ (۲) با رابط سریع (AVST x16) روی A5E008، زمان **کاملاً مستقل از طراحی** است، چون گلوگاه decompression و نوشتن همان تعداد بیت CRAM است.
 - **PG213 (UltraScale+ PCIe Tandem):** زمان‌های جدول ۱ دقیقاً `bits / (16 × 50 MHz)` هستند (AU25P: ۱۱۷.۷ Mb → ۱۴۷.۲ ms؛ VU9P: ۶۱۱.۶ Mb → ۷۶۴.۵ ms) و صریحاً **TPOR را شامل نمی‌شوند**؛ پس مثل Cyclone V فقط بخش انتقال‌اند. نکته‌ی مهم‌تر: Tandem Stage 1 روی سه دیوایس با اندازه‌ی ۵.۲ برابر متفاوت تقریباً ثابت است (۱۴.۴ تا ۱۷.۶ Mb)، چون اندازه‌ی یک بیت‌استریم **partial** تابع ناحیه است، نه دای. ([`data/amd_tandem_pg213.csv`](../data/amd_tandem_pg213.csv))
-- **UG380 (Spartan-6):** مقدار رسمی house-cleaning در UG380 نیست؛ به `TPOR`/`TPL` در datasheet (DS162) ارجاع می‌دهد. برازش Meyer (۲۰ تا ۳۰ ms) هنوز با عدد رسمی مقایسه نشده است.
+- **بخش ثابت رسمی AMD (datasheetها، [`data/amd_powerup_timing.csv`](../data/amd_powerup_timing.csv)):**
+
+  | خانواده | `TPL` (پاک‌سازی حافظه، حداکثر) | `TPOR` (min/max) | تلورانس CCLK داخلی |
+  |---|---|---|---|
+  | Spartan-6 (DS162) | ۴ ms (‎-1L: ۵) | ۵ / ۳۰ تا ۴۰ ms | ±۵۰٪ |
+  | Artix/Kintex/Virtex-7 (DS181–183) | ۵ ms | ۱۰ / ۵۰ ms | ±۵۰٪ |
+  | Kintex UltraScale+ (DS922) | ۷.۵ ms (KU19P: ۸.۵) | ۰ / ۶۵ ms (با POR_OVERRIDE: ۵ / ۱۵) | ±۱۵٪ |
+  | Virtex UltraScale+ (DS923) | ۸.۵ ms (VU19P: **۱۲**) | ۰ / ۶۵ ms | ±۱۵٪ |
+
+  - `TPL` (پاک کردن حافظه‌ی کانفیگ) با دای رشد می‌کند (بزرگ‌ترین دای‌ها مقدار جدا دارند) ولی کوچک است. بخش بزرگ‌تر `TPOR` است که به ramp تغذیه بستگی دارد، نه به طراحی.
+  - برازش Meyer روی Spartan-6 (۲۰ تا ۳۱ ms ثابت) **داخل بازه‌ی رسمی** `TPOR + TPL` (حدود ۵ تا ۴۴ ms) است. ✅
+  - پهنای باند برازش‌شده‌ی Meyer حدود ۱۰٪ بالاتر از اسمی بود؛ تلورانس ±۵۰٪ CCLK داخلی Spartan-6 این را کاملاً توضیح می‌دهد. در UltraScale+ تلورانس ±۱۵٪ است، پس پیش‌بینی زمان دقیق‌تر است.
 
 ### ۶.۳ مسیر سیستم (partial reconfiguration)
 
@@ -213,6 +240,9 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 | Olivito | ۲.۵ تا ۲۹۰۰ ms/MB (حدود ۱۰۰۰ برابر اختلاف) |
 | Liu 2009 | DMA کاملاً streaming: حدود ۳۹۹ MB/s؛ با compression، throughput مؤثر تا ۱۲۰۳ MB/s |
 | Beckhoff 2014 | ۷۳ تا ۹۷ MB/s؛ نسبت فشرده‌سازی با utilization منطق و routing همبستگی دارد |
+| Duhem 2012 (IET CDT) | Virtex-5، partial ۹۷,۶۷۶ B: xps_hwicap ۷۲.۸ ms (۱.۳ MB/s) → FaRM ۰.۷۳ ms (۱۲۸ MB/s) → FaRM+O-RLE ۰.۵۴ ms؛ با preload و ICAP ۲۰۰ MHz: ۸۰۰ MB/s. یعنی **یک بیت‌استریم، ۱۰۰ برابر اختلاف زمان** فقط به‌خاطر کنترلر. |
+| Bonamy 2012 (UPaRC، DATE) | ICAP ۳۶۲.۵ MHz: ۱.۴۴ GB/s برای ۲۴۷ KB ولی ۱.۱۴ GB/s برای ۶.۵ KB (۷۸.۸٪ تئوری) → سربار ثابت حدود ۱ µs به‌ازای هر reconfiguration |
+| **Ibrahim 2025 (VERSATILE، TRETS)** | XC7Z020، سه ناحیه (۵۳۴، ۷۹۹، ۱۲۳۸ KB). برازش `[تحلیل]`: PCAP ۱۲۴ MB/s، ICAP+DMA ۴۰۰ MB/s، VERSATILE ۱۳۶۰ MB/s؛ **عرض از مبدأ در هر سه تقریباً صفر** (۰ تا ۰.۰۵ ms). یعنی در partial reconfiguration زمان دقیقاً متناسب با اندازه است و بخش ثابتِ کانفیگ کامل وجود ندارد. |
 
 ---
 
@@ -221,7 +251,7 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 1. **«اندازه ثابت است»** فقط برای بیت‌استریم کامل، بدون compression، با یک مجموعه گزینه‌ی ثابت و یک نسخه‌ی ابزار درست است. ECP5 حتی در این شرایط هم استثناست.
 2. **جدول اندازه‌ی Agilex** worst-case است. فایل واقعی می‌تواند چند برابر کوچک‌تر باشد: AGF008 با worst-case ۲۹۳ Mb (حدود ۳۶.۶ MB)، در جدول زمان با فایل‌های ۱۰.۷ و ۱۹.۵ MB آمده است.
 3. **اشباع compression خود Xilinx** بین نسل‌ها فرق می‌کند: Virtex قدیمی حدود ۹۶ تا ۱۰۰٪ (Martina)، Zynq در یک ناحیه‌ی partial حدود ۳۴٪ (Yan). فرضیه: در 7-series داده‌ی BRAM content روی bus جداگانه است و در ناحیه‌ای بدون BRAM مقداردهی‌شده frameهای یکسان زیادی تولید می‌کند. این **تأیید نشده** است.
-4. **utilization شاخص ضعیفی** برای compression در ناحیه‌ی بالاست (r = 0.62)، ولی در کل بازه شاخص قوی (r ≈ 0.98).
+4. **utilization شاخص ضعیفی** برای compression در ناحیه‌ی بالاست (r = 0.62)، ولی در کل بازه شاخص قوی (r ≈ 0.98). ⚠️ داده‌ی Iša 2017 (بخش ۱۱.۳) نشان می‌دهد این همبستگی بین طراحی‌های **ناهمگن** برقرار نیست.
 5. **در جدول Dandalis** اندازه‌ی FFT-256 ۳۰ بیت کمتر از بقیه‌ی طراحی‌های همان دیوایس است، که احتمالاً اشتباه تایپی است.
 
 ---
@@ -250,9 +280,10 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 |---|---|
 | ~~اندازه‌ی مطلق فشرده در Sellers~~ | ✅ بسته شد با UG071 (بخش ۵) |
 | ~~تأیید ۴۱ کلمه برای XC5VLX30~~ | ✅ بسته شد با UG191 |
-| مقدار رسمی house-cleaning در Spartan-6 (مقایسه با ۲۰ تا ۳۰ ms برازش‌شده) | UG380 آن را ندارد؛ **DS162** (Spartan-6 Data Sheet: DC and Switching Characteristics)، پارامترهای `TPOR`/`TPL` |
-| نگاشت دقیق دیوایس به اندازه در جدول زمان Agilex 5 | نسخه‌ی PDF سند Intel 813773 (Agilex 5 Configuration User Guide) |
-| زمان ثابت (TPOR/TPL) در 7-series و UltraScale+ | DS181/DS182/DS183 (7-series) و DS922/DS923 (UltraScale+) – جدول‌های Configuration Switching Characteristics |
+| ~~house-cleaning رسمی Spartan-6~~ | ✅ بسته شد با DS162 (بخش ۶.۲) |
+| ~~نگاشت جدول زمان Agilex 5~~ | ✅ بسته شد با 813773؛ تفسیر قبلی اصلاح شد |
+| ~~TPOR/TPL در 7-series و UltraScale+~~ | ✅ بسته شد با DS181–183 و DS922/923 |
+| `TPL` به‌ازای دیوایس در 7-series (آیا برای 7A12T و 7V2000T یکی است؟) | datasheet فقط حداکثر ۵ ms را می‌دهد؛ نیاز به اندازه‌گیری |
 | اشباع ۳۴٪ در Zynq: آیا از frameهای BRAM content است؟ | اجرای `vivado/run_bitstream_size.tcl` با `COMPRESS=TRUE` و یک طراحی که BRAM را با داده‌ی تصادفی پر می‌کند |
 | زمان کانفیگ واقعی دو RTL روی یک دیوایس مدرن (نه از جدول) | اندازه‌گیری روی سخت‌افزار، مثلاً با DONE pin و اسیلوسکوپ |
 
@@ -265,9 +296,72 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 | **PG213** – UltraScale+ PCIe Integrated Block، جدول *Example Bitstream Size and Configuration Times* | اندازه‌ی کامل AU25P/KU15P/VU9P و Tandem Stage 1 تقریباً ثابت (بخش ۶.۲) | ✅ وب |
 | **UG909 v2022.1**، بخش *Configuration Time* | «The speed of configuration is directly related to the size of the partial BIT file»؛ پهنای باند پورت‌ها: ICAP/MCAP ۶.۴ Gb/s (SSI: ۴.۰)، QSPI ۵۰۰ Mb/s، JTAG ۶۶ Mb/s (SSI: ۲۰) | ✅ (نسخه‌ی ۲۰۲۶.۱ در پوشه) |
 | **Lai et al. 2025**، *An Improved LZO Compression Algorithm for FPGA Configuration Bitstream Files*، CMC 82(2)، DOI 10.32604/cmc.2025.058688 | LZO بهبودیافته روی XC7VX690T، XC7K325T، XC5VFX130T، XC4VX55؛ نسبت فشرده‌سازی زیر ۵۰٪؛ کد منتشر نشده | ✅ دسترسی آزاد |
-| **Iša & Matoušek**، *A Novel Architecture for LZSS Compression of Configuration Bitstreams Within FPGA*، DDECS 2017، DOI 10.1109/DDECS.2017.7934587 | موتور LZSS داخل FPGA؛ مبادله‌ی اندازه‌ی token/buffer با نسبت فشرده‌سازی | ❌ IEEE |
-| **VERSATILE: Very Fast Partial Reconfiguration Controller**، ACM TRETS 2025، DOI 10.1145/3748728 (IETR، HAL hal-05137588) | کنترلر PR سریع؛ مرتبط با بخش ۶.۳ (throughput واقعی ICAP) | ❌ ACM و HAL از اینجا مسدود بود |
+| **Iša & Matoušek**، DDECS 2017 | بخش ۱۱.۳ | ✅ در پوشه |
+| **Ibrahim, Pillement, Pinna, Le Nours**، *VERSATILE*، ACM TRETS 18(3) 2025 | بخش ۱۱.۱ | ✅ در پوشه + مخزن GitLab |
 | **PRCC** (Papadimitriou، TUC) | ماشین‌حساب وب مدل P1؛ ورودی‌ها: نوع حافظه، باس، cache، اندازه‌ی partial | ✅ وب |
-| *Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud* | فقط عنوان پیدا شد (ResearchGate)؛ نویسنده و venue تأیید نشد | ❌ |
+| **Wang, Kang, Feng, Li, Wu, Xing**، *Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud*، IEEE ISPA/BDCloud 2021، DOI 10.1109/ISPA-BDCloud-SocialCom-SustainCom52081.2021.00192 | بخش ۱۱.۲ | ✅ در پوشه |
+| **Duhem, Muller, Lorenzini**، IET CDT 6(2) 2012، DOI 10.1049/iet-cdt.2011.0033 | بخش ۱۱.۴ | ✅ در پوشه |
+| **Bonamy et al.**، *UPaRC*، DATE 2012 | ۱.۴۳۳ GB/s بدون compression؛ X-MatchPRO ۷۴.۲٪ صرفه‌جویی | ✅ وب (DATE archive) |
+| **Abdelhadi & Lemieux**، *Configuration Bitstream Reduction … by Enumerating LUT Input Permutations*، ReConFig 2011 | حذف ⌊log₂(k!)⌋ بیت از هر LUT (۶-LUT: ۱۴٪ از بیت‌های LUT)؛ می‌گوید «the majority of the configuration bits are dedicated for routing» | ✅ وب |
 
 [تحلیل] هیچ‌کدام از منابع جدید با نتیجه‌ی اصلی تناقض ندارند: اندازه‌ی کامل غیرفشرده تابع دای است؛ اندازه‌ی partial تابع ناحیه؛ و هر compression (MFW یا LZ) وابسته به طراحی است.
+
+---
+
+## ۱۱. تحلیل عمیق مقالات جدید
+
+### ۱۱.۱ VERSATILE (Ibrahim et al., TRETS 2025) + مخزن کد
+
+- [مستند] جدول ۶: پنج ماژول LeNet با ۲۰۹۲ تا ۲۱۷۰ slice در یک ناحیه‌ی ۲۴۰۰ slice: «Since all RMs are part of the same RR, the size of all partial bitstreams is identical, totaling 1,238,312 bytes, even if not all resources are used.»
+- [مستند] جدول ۱: یک ناحیه‌ی **هم‌شکل و هم‌مکان** (۵۰۰ slice، ۱۰ BRAM) روی Artix-7 100T برابر ۳۸۲,۱۷۲ بایت و روی Kintex-7 325T برابر ۵۶۴,۹۸۸ بایت است. یعنی حتی بیت‌استریم partial هم به چیدمان ستون‌ها و ارتفاع clock region دای بستگی دارد، نه فقط به تعداد منابع.
+- [تحلیل] زمان در برابر اندازه (جدول ۴) کاملاً خطی و با عرض از مبدأ صفر است (بخش ۶.۳).
+- [مستند] انرژی به‌ازای KB: PCAP ۰.۷۴۸، ICAP+DMA ۰.۴۰۴، VERSATILE ۰.۳۶۶ µJ/KB. پس انرژی reconfiguration هم با اندازه‌ی بیت‌استریم (یعنی ناحیه) مقیاس می‌شود.
+- [مستند] ICAP بالای ۳۵۰ MHz روی بعضی بردها (PYNQ) هنگ می‌کند؛ سقف عملی ۱.۴ GB/s است.
+- **مخزن:** [gitlab.univ-nantes.fr/…/versatile-very-fast-partial-reconfiguration-controller](https://gitlab.univ-nantes.fr/ibrahim-m-2/versatile-very-fast-partial-reconfiguration-controller) (۴۱۷ MB). README عملاً خالی است، ولی فایل پروژه‌ی Vivado شامل **۱۰ بیت‌استریم واقعی** است که در بخش ۲.۳ تحلیل شد.
+
+### ۱۱.۲ Wang et al., ISPA 2021 (FPGA Cloud)
+
+- [مستند] ۸ طراحی مختلف (پارتیشن‌های یک CNN) روی ZCU102: **همه ۲۵.۲ MB**؛ پس از فشرده‌سازی ۵.۵۳ تا ۵.۹۲ MB (نسبت بخش داده ۲۱.۹ تا ۲۳.۵٪).
+- [مستند] ۸ طراحی روی Alveo U280: **همه ۴۴.۳ MB**؛ فشرده ۱۰.۲۷ تا ۱۱.۱۴ MB (۲۳.۲ تا ۲۵.۱٪).
+- [تحلیل] پراکندگی اندازه‌ی فشرده بین طراحی‌ها حدود ±۴٪ است؛ ولی این طراحی‌ها همه پارتیشن‌های یک شبکه‌اند و احتمالاً utilization نزدیکی دارند. پس این داده **کران پایین** تنوع است، نه نمونه‌ی عمومی.
+- [مستند] فایل `.bit` سه بخش دارد: header (نام، دیوایس، تاریخ)، داده، و tail (چند `0x20000000` برای کلاک startup). header و tail ناچیزند.
+- [مستند] روی شبکه‌ی ۱۰ Mbit/s، ارسال ۸ فایل ۲۰۱.۶ s → ۸۷.۲ s (با زمان فشرده‌سازی و decompression). در کاربرد ابری، **انتقال شبکه** گلوگاه است، نه پورت کانفیگ.
+- [مستند] روی Spartan-3، Virtex-II و Virtex-5 در برابر ۷ الگوریتم (RLE، LZSS، Huffman، gzip، MH-RLE) تا ۳۹.۵٪ بهتر است. کد منتشر نشده است.
+
+### ۱۱.۳ Iša & Matoušek, DDECS 2017
+
+- [مستند] ۷ بیت‌استریم کامل Virtex-7 (690T و 580HT). بهترین نسبت LZSS ۱۶ بیتی:
+
+  | طراحی | utilization | نسبت LZSS |
+  |---|---|---|
+  | FIR | ۹۶.۷٪ DSP | **۰.۰۳** |
+  | S100G1 | ۳۴.۹٪ LUT | ۰.۳۹ |
+  | DES | ۸۴.۸٪ LUT | ۰.۴۱ |
+  | S10G8 | ۳۴.۹٪ LUT | ۰.۴۶ |
+  | H10G10 | ۴۸.۴٪ LUT | ۰.۴۷ |
+  | JPEG | ۸۵.۷٪ LUT | ۰.۴۸ |
+  | H100G2 | ۵۳.۶٪ LUT | ۰.۵۱ |
+
+- [تحلیل] **این داده با همبستگی r ≈ 0.98 که از بنچمارک Yan به دست آمد ناسازگار به نظر می‌رسد:** DES با ۸۵٪ LUT بهتر از H100G2 با ۵۴٪ فشرده می‌شود، و FIR با ۹۷٪ DSP تقریباً ۳۰ برابر کوچک می‌شود. توضیح: درصد utilization فقط تعداد منابع را می‌شمارد، نه **تنوع محتوا**. DES و FIR چندین نسخه‌ی **یکسان** از یک IP هستند (تکرار → فشرده‌سازی خوب)؛ طراحی‌های H/S برنامه‌های واقعی ناهمگن با PCIe و DMA‌اند. پس جمع‌بندی اصلاح می‌شود: utilization فقط وقتی پیش‌بین خوبی است که طراحی‌ها از یک نوع باشند (مثل ماژول‌های Yan روی یک ناحیه).
+
+### ۱۱.۴ Duhem, Muller, Lorenzini, IET CDT 2012
+
+- [مستند] سه ماژول در یک ناحیه‌ی ۵۹۰ frame روی Virtex-5: AES encoder، AES decoder و black box (خالی)، **هر سه ۹۷,۶۷۶ بایت**. [تحلیل] تأیید: ۵۹۰ × ۴۱ × ۴ = ۹۶,۷۶۰ بایت + سربار.
+- [مستند] صرفه‌جویی O-RLE: decoder ۲۳.۴٪، encoder ۳۱٪، black box **۹۰.۸٪**. ZIP: ۵۷، ۶۷.۶ و ۹۷.۳٪. یعنی با compression، ناحیه‌ی خالی ۸ تا ۱۰ برابر کوچک‌تر از ناحیه‌ی پُر است.
+- [مستند] BRAM content در frame address جداگانه و **در انتهای بیت‌استریم** می‌آید؛ چون اغلب صفر است، در انتها فشرده‌سازی زیاد و ICAP گلوگاه می‌شود. این مستقیماً حدس بخش ۷ (مورد ۳) را درباره‌ی نقش BRAM در اشباع compression تقویت می‌کند.
+- [مستند] مدل هزینه: `t = latency + t_burst × ⌈N/N_burst⌉ …`؛ با compression فقط **کران پایین و بالا** قابل محاسبه است، چون زمان به **محل** داده‌های فشرده در فایل بستگی دارد، نه فقط به نسبت فشرده‌سازی.
+- [مستند] مدل Papadimitriou را نقد می‌کند: اختلاف ۳۰ تا ۶۰٪ با اندازه‌گیری. مدل خودش بدون compression «excellent» است.
+- کد منتشر نشده است.
+
+### ۱۱.۵ UG116 (Device Reliability Report)
+
+- [مستند] نرخ خطای نرم CRAM به‌ازای Mb: از ۲۶۳ FIT/Mb (Virtex-4) تا ۵ (UltraScale+) و ۰.۲۵ (Versal).
+- [تحلیل] پیامد جانبی: چون تعداد بیت CRAM تابع دای است، **نرخ upset خام** هم تابع دای است و به RTL ربطی ندارد؛ فقط تعداد «essential bits» (که upset آن‌ها واقعاً اثر دارد) به طراحی بستگی دارد. این همان دوگانگی «ظرف ثابت، محتوای متغیر» است.
+
+### ۱۱.۶ جمع‌بندی اصلاح‌شده
+
+1. **اندازه‌ی غیرفشرده:** با یک ابزار و یک دیوایس، برای هر RTL ثابت است. این بار با ۱۰ بیت‌استریم واقعی Vivado هم تأیید شد.
+2. **اندازه‌ی partial:** تابع شکل و محل ناحیه روی همان دای است؛ ناحیه‌ی هم‌اندازه روی دای دیگر اندازه‌ی دیگری دارد (VERSATILE: ۳۸۲ در برابر ۵۶۵ KB).
+3. **اندازه‌ی فشرده:** وابسته به طراحی؛ از ۳٪ (طراحی تکراری) تا بیش از ۵۰٪. **utilization به‌تنهایی پیش‌بین قابل اعتمادی نیست**؛ تنوع و تکرار محتوا مهم‌تر است.
+4. **زمان کانفیگ کامل:** `TPOR + TPL + S/BW` (+ firmware و decompression در Intel). بخش ثابت با دای رشد می‌کند. با رابط سریع در Intel، زمان ممکن است کاملاً مستقل از طراحی باشد.
+5. **زمان partial:** تقریباً `S/BW` خالص با عرض از مبدأ صفر؛ BW بسته به کنترلر از ۱.۳ MB/s تا ۱.۴ GB/s (۱۰۰۰ برابر).

@@ -59,3 +59,29 @@ Hübner et al. IPDPS 2004,XCV2000E,8 partial bitstreams (automotive),lzss_ratio_
 Gao et al. ASICON 2015,Virtex-4 (xc4vlx25 IP + test bitstreams),LZ77+BMC vs LZSS vs fdic,compress_ratio_avg,28.3 / 37.6 / 41.2,%,
 Cyclone V Handbook 683375,Cyclone V,vendor compression,size_reduction,30-55,%,preliminary data; depends on design
 Martina et al. DATE 2006,XCV300,6 designs (3-82% logic),xilinx_tool_size_of_full,57.9-99.97,%,see same_device_designs.csv
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-1,PCAP,reconfig time,9.98,ms,"1,238,312 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-2,PCAP,reconfig time,6.44,ms,"798,756 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-3,PCAP,reconfig time,4.3,ms,"533,732 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-1,ICAP+AXI DMA 100 MHz,reconfig time,3.09,ms,"1,238,312 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-2,ICAP+AXI DMA 100 MHz,reconfig time,1.99,ms,"798,756 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-3,ICAP+AXI DMA 100 MHz,reconfig time,1.33,ms,"533,732 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-1,VERSATILE ICAP 350 MHz,reconfig time,0.886,ms,"1,238,312 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-2,VERSATILE ICAP 350 MHz,reconfig time,0.48,ms,"798,756 B"
+Ibrahim et al. TRETS 2025,XC7Z020 partial RR-3,VERSATILE ICAP 350 MHz,reconfig time,0.383,ms,"533,732 B"
+Ibrahim et al. TRETS 2025,XC7A100T partial (500 SLICE/10 BRAM),VERSATILE ICAP 162 MHz,partial size,382172,bytes,same RR shape as K7 row
+Ibrahim et al. TRETS 2025,XC7K325T partial (500 SLICE/10 BRAM),VERSATILE ICAP 350 MHz,partial size,564988,bytes,same RR shape as A7 row
+Duhem et al. IET CDT 2012,"XC5VFX70T AES encoder 97,676 B",xps_hwicap,reconfig time,72.8,ms,1.29 MB/s
+Duhem et al. IET CDT 2012,"XC5VFX70T AES encoder 97,676 B",xps_hwicap+DMA,reconfig time,1.55,ms,60.5 MB/s
+Duhem et al. IET CDT 2012,"XC5VFX70T AES encoder 97,676 B",FaRM,reconfig time,0.731,ms,128 MB/s (table header says mS; values are µs)
+Duhem et al. IET CDT 2012,"XC5VFX70T AES encoder 97,676 B",FaRM+O-RLE,reconfig time,0.538,ms,174 MB/s ICAP
+Duhem et al. IET CDT 2012,"XC5VFX70T count 6,632 B",FaRM pre-load ICAP 200 MHz,reconfig time,0.008304,ms,800 MB/s; ideal 8.29 µs
+Bonamy et al. DATE 2012 (UPaRC),Virtex-5 6.5 KB partial,UPaRC 362.5 MHz,throughput,1140,MB/s,78.8% of 1450 theoretical
+Bonamy et al. DATE 2012 (UPaRC),Virtex-5 247 KB partial,UPaRC 362.5 MHz,throughput,1440,MB/s,~99% of theoretical
+Wang et al. ISPA 2021,XCZU9EG full .bit,data portion,size,212069760,bits,"6,627,180 words after FDRI command"
+Iša & Matoušek DDECS 2017,XC7VX690T DES 84.8% LUT,LZSS 16-bit,ratio,0.41,fraction,
+Iša & Matoušek DDECS 2017,XC7VX690T FIR 96.7% DSP,LZSS 16-bit,ratio,0.03,fraction,outlier
+Iša & Matoušek DDECS 2017,XC7VX690T JPEG 85.7% LUT,LZSS 16-bit,ratio,0.48,fraction,
+Iša & Matoušek DDECS 2017,XC7VH580T H100G2 53.6% LUT,LZSS 16-bit,ratio,0.51,fraction,
+Iša & Matoušek DDECS 2017,XC7VH580T S100G1 34.9% LUT,LZSS 16-bit,ratio,0.39,fraction,
+Iša & Matoušek DDECS 2017,XC7VH580T H10G10 48.4% LUT,LZSS 16-bit,ratio,0.47,fraction,
+Iša & Matoušek DDECS 2017,XC7VX690T S10G8 34.9% LUT,LZSS 16-bit,ratio,0.46,fraction,

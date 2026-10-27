@@ -53,6 +53,10 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | Dandalis & Prasanna, FPGA 2001 | Virtex | MARS و Rijndael | هر دو ۳,۶۰۸,۰۰۰ بیت |
 | Dandalis & Prasanna, FPGA 2001 | Virtex | RC6 و Serpent | هر دو ۲,۵۴۶,۰۸۰ بیت |
 | Dandalis & Prasanna, FPGA 2001 | Virtex | FFT-1024، 4×FIR-256، FIR-1024 | هر سه ۱,۷۵۱,۸۴۰ بیت |
+| Wang et al., ISPA 2021 | XCZU9EG (ZCU102) | ۸ پارتیشن CNN | هر هشت ۲۵.۲ MB (فشرده: ۵.۵۳ تا ۵.۹۲ MB) |
+| Wang et al., ISPA 2021 | Alveo U280 | ۸ پارتیشن CNN | هر هشت ۴۴.۳ MB (فشرده: ۱۰.۲۷ تا ۱۱.۱۴ MB) |
+| Duhem et al., IET CDT 2012 | Virtex-5 (partial، ۵۹۰ frame) | AES encoder، AES decoder، ناحیه‌ی خالی | هر سه ۹۷,۶۷۶ بایت (با O-RLE: ۷۵، ۶۷ و **۹** KB) |
+| **[تحلیل] مخزن VERSATILE (Vivado)** | XC7Z020 | ۵ پیکربندی کامل با ماژول‌های متفاوت | هر پنج **۴,۰۴۵,۵۶۴ بایت** (= ۳۲,۳۶۴,۵۱۲ بیت UG585)؛ md5 همه متفاوت |
 
 در جدول Dandalis، FFT-256 با ۱,۷۵۱,۸۱۰ بیت آمده است (۳۰ بیت کمتر از بقیه روی همان دیوایس)، که احتمالاً اشتباه تایپی در مقاله است.
 
@@ -205,6 +209,10 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 - **Olivito et al., IET CDT (Virtex-5):** از ۲.۵ ms/MB (ICAP با حافظه‌ی on-chip) تا ۲۹۰۰ ms/MB (XPS_HWICAP از Flash).
 - **Liu et al., MSR-TR-2009-150:** DMA کاملاً streaming به حدود ۳۹۹ MB/s روی ICAP رسید. با compression، throughput مؤثر انتقال تا ۱۲۰۳ MB/s رسید، یعنی بیش از سقف ۴۰۰ MB/s خود پورت.
 - **Vipin & Fahmy, CSUR 2018:** throughput کنترلرهای ICAP از ۸.۴۸ MB/s (کنترلر PLB خود Xilinx) تا حدود ۴۰۰ MB/s (DyRACT). PCAP در Zynq برابر ۱۲۸ MB/s.
+- **Duhem et al., IET CDT 2012:** یک بیت‌استریم partial ۹۷,۶۷۶ بایتی روی Virtex-5: با xps_hwicap ۷۲.۸ ms، با FaRM ۰.۷۳ ms، با FaRM+O-RLE ۰.۵۴ ms. **همان فایل، ۱۰۰ برابر اختلاف زمان.**
+- **Ibrahim et al., TRETS 2025 (VERSATILE):** روی XC7Z020، زمان در برابر اندازه برای سه ناحیه کاملاً خطی است و عرض از مبدأ تقریباً صفر دارد: PCAP ۱۲۴ MB/s، ICAP+DMA ۴۰۰ MB/s، VERSATILE ۱۳۶۰ MB/s (ICAP در ۳۵۰ MHz).
+- **Agilex 5 (Intel 813773 جدول ۱۷):** روی **یک گروه دای** (A5E043/052/065)، فقط به‌خاطر طراحی، فایل از ۳.۱ تا ۱۵ MB و زمان AS x4 از ۲۲۰ تا ۳۵۰ ms تغییر می‌کند. روی A5E008 با AVST x16، زمان برای فایل ۱، ۲ و ۴ MB **همیشه ۷۰ ms** است.
+- **بخش ثابت رسمی AMD:** `TPL` (پاک کردن حافظه) ۴ تا ۵ ms در Spartan-6 و 7-series، ۷.۵ تا ۱۲ ms در UltraScale+؛ `TPOR` تا ۴۰ تا ۶۵ ms. برازش Meyer (۲۰ تا ۳۱ ms) در این بازه است.
 - **UG909 (پهنای باند حداکثر پورت):** 7-series: ICAP و SelectMAP ۳.۲ Gb/s، JTAG ۶۶ Mb/s. UltraScale+: ICAP ۶.۴ Gb/s، QSPI ۵۰۰ Mb/s.
 
 ## ۵. تکرار آزمایش با Vivado
@@ -233,7 +241,8 @@ data/
   amd_virtex4_bitstream.csv     UG071 v1.12 جدول ۷-۱
   amd_tandem_pg213.csv          PG213: بیت‌استریم کامل و Tandem Stage 1 در UltraScale+
   sellers_absolute_sizes.csv    اندازه‌ی مطلق فشرده‌ی Sellers (مشتق از UG071)
-  intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵، Agilex 5 (نگاشت تأییدنشده)
+  intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵، Agilex 5 جدول ۱۷
+  amd_powerup_timing.csv        TPL و TPOR از DS162، DS181–183، DS922/923
   lattice_ecp5_frames.csv       ECP5 frame geometry (Project Trellis)
   lattice_ecp5_config_bits.csv  ECP5 TN-02039 جدول ۴.۱ (بدون EBR و با حداکثر EBR)
   same_device_designs.csv       طراحی‌های مختلف روی یک دیوایس (Martina، Liu، Dandalis، Stefan)
@@ -243,11 +252,13 @@ scripts/
   analyze.py                    تحلیل جدول‌ها (فقط کتابخانه‌ی استاندارد پایتون)
   bitstream_frames.py           parser فقط‌خواندنی: تقسیم داده‌ی FDRI به frame، شمارش frameهای صفر و تکراری
   benchmark_frames.py           اجرای تحلیل frame روی بنچمارک مخزن Yan
+  versatile_frames.py           اجرای تحلیل frame روی بیت‌استریم‌های VERSATILE
 results/
   analysis.txt                  خروجی کامل تحلیل
   ratios_7series.csv            نسبت‌ها
   benchmark_full_frames.csv     ۲۸ بیت‌استریم کامل (Koch/ReCoNets)
   benchmark_partial_frames.csv  ۱۱ ماژول partial (Yan)
+  versatile_frames.csv          ۱۰ بیت‌استریم Vivado از مخزن VERSATILE (XC7Z020)
 vivado/
   top_small.v, top_large.v      دو طراحی آزمایشی
   run_bitstream_size.tcl        flow آزمایش اندازه
@@ -265,7 +276,6 @@ python3 scripts/analyze.py
 ## محدودیت‌ها
 
 - اندازه‌های 7z007S و 7z035 از u-boot آمده‌اند (هم‌دای 7z010 و 7z045 در UG585 جدول ۲۱-۲)؛ بقیه‌ی Zynq از UG585 v1.7.
-- نگاشت دیوایس در جدول زمان Agilex 5 از ترتیب ردیف‌ها استنباط شده و تأیید نشده است.
 - مقاله‌ی Duhem و همکاران (IET CDT 2012) در دسترس نبود.
 - اعداد Koch و همکاران (gzip و دستگاه‌های vendor) از روی نمودار خوانده شده‌اند و تقریبی‌اند.
 - مقاله‌ای پیدا نشد که رابطه‌ی «منابع ↔ اندازه‌ی بیت‌استریم کامل» را مستقیماً مدل کرده باشد. مرجع قطعی جدول‌های vendor و ساختار frame است.

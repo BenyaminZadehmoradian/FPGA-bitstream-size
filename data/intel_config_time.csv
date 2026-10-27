@@ -55,6 +55,51 @@ Agilex 7,AGI041,34.1,MB,AS x4,4,166,830,preliminary vendor estimate (compressed 
 Agilex 7,AGI041,34.1,MB,AVST x32,32,125,430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
 Agilex 7,AGI041,74.5,MB,AS x4,4,166,1430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
 Agilex 7,AGI041,74.5,MB,AVST x32,32,125,530,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
-Agilex 5,A5E043 (inferred),3.1,MB,AS x4 (-4S/-5S),4,,220,vendor estimate; device-row mapping inferred from row order (source labels garbled) - UNVERIFIED,Intel Agilex 5 configuration time table (Intel doc 813773)
-Agilex 5,A5E052 (inferred),12.1,MB,AS x4 (-4S/-5S),4,,320,vendor estimate; device-row mapping inferred from row order (source labels garbled) - UNVERIFIED,Intel Agilex 5 configuration time table (Intel doc 813773)
-Agilex 5,A5E065 (inferred),15,MB,AS x4 (-4S/-5S),4,,350,vendor estimate; device-row mapping inferred from row order (source labels garbled) - UNVERIFIED,Intel Agilex 5 configuration time table (Intel doc 813773)
+Agilex 5,A5E005B/A5E007B,1,MB,AS x4 -4S/-5S,4,166,60,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1,MB,AS x4 -6S,4,100,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1,MB,AVST x8 -4S/-5S,8,125,60,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1,MB,AVST x8 -6S,8,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1.5,MB,AS x4 -4S/-5S,4,166,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1.5,MB,AS x4 -6S,4,100,80,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1.5,MB,AVST x8 -4S/-5S,8,125,60,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,1.5,MB,AVST x8 -6S,8,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,2.3,MB,AS x4 -4S/-5S,4,166,90,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,2.3,MB,AS x4 -6S,4,100,100,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,2.3,MB,AVST x8 -4S/-5S,8,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E005B/A5E007B,2.3,MB,AVST x8 -6S,8,125,80,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,1,MB,AS x4 -4S/-5S,4,166,120,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,1,MB,AS x4 -6S,4,100,120,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,1,MB,AVST x8 -4S/-5S,8,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,1,MB,AVST x8 -6S,8,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,1,MB,AVST x16 -4S/-5S,16,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,1,MB,AVST x16 -6S,16,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,2,MB,AS x4 -4S/-5S,4,166,130,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,2,MB,AS x4 -6S,4,100,140,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,2,MB,AVST x8 -4S/-5S,8,125,80,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,2,MB,AVST x8 -6S,8,125,80,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,2,MB,AVST x16 -4S/-5S,16,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,2,MB,AVST x16 -6S,16,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,4,MB,AS x4 -4S/-5S,4,166,150,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,4,MB,AS x4 -6S,4,100,180,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,4,MB,AVST x8 -4S/-5S,8,125,90,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,4,MB,AVST x8 -6S,8,125,90,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,4,MB,AVST x16 -4S/-5S,16,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E008/A5E013,4,MB,AVST x16 -6S,16,125,70,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,3.1,MB,AS x4 -4S/-5S,4,166,220,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,3.1,MB,AS x4 -6S,4,100,260,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,3.1,MB,AVST x8 -4S/-5S,8,125,150,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,3.1,MB,AVST x8 -6S,8,125,170,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,3.1,MB,AVST x16 -4S/-5S,16,125,120,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,3.1,MB,AVST x16 -6S,16,125,140,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,12.1,MB,AS x4 -4S/-5S,4,166,320,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,12.1,MB,AS x4 -6S,4,100,420,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,12.1,MB,AVST x8 -4S/-5S,8,125,200,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,12.1,MB,AVST x8 -6S,8,125,220,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,12.1,MB,AVST x16 -4S/-5S,16,125,150,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,12.1,MB,AVST x16 -6S,16,125,160,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,15,MB,AS x4 -4S/-5S,4,166,350,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,15,MB,AS x4 -6S,4,100,470,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,15,MB,AVST x8 -4S/-5S,8,125,220,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,15,MB,AVST x8 -6S,8,125,230,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,15,MB,AVST x16 -4S/-5S,16,125,160,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
+Agilex 5,A5E043/A5E052/A5E065,15,MB,AVST x16 -6S,16,125,170,preliminary vendor estimate (compressed .rbf; nSTATUS high to CONF_DONE),Agilex 5 Device Configuration User Guide 813773 (2026.01.05) Table 17
