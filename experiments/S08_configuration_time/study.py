@@ -76,6 +76,13 @@ def points(ctx):
     return pts
 
 
+def cct_ms(r, i):
+    v = lib.to_float(r.get("cct%d_ms" % i))
+    if v is None and r.get("cct%d_raw" % i):
+        v = lib.first_time_ms(r["cct%d_raw" % i].replace(" / ", "\n"))
+    return v
+
+
 def report(rows, env):
     L = header(META, env, rows)
     ok = ok_rows(rows)
@@ -94,7 +101,7 @@ def report(rows, env):
             bits = lib.to_int(r["bin_bytes"]) * 8
             w, mhz = model.get(v, (None, None))
             tm = TPL_MS.get(f, 5.0) + bits / (w * mhz * 1e6) * 1e3 if w else None
-            cc = [lib.to_float(r.get("cct%d_ms" % i)) for i in range(len(CCT_NAMES))]
+            cc = [cct_ms(r, i) for i in range(len(CCT_NAMES))]
             typ = cc[3] if v.endswith("smap32") and cc[3] else cc[0]
             tab.append([p, v, lib.fnum(r["bin_bytes"]), lib.fnum(tm, 1), lib.fnum(typ, 1), lib.fnum(cc[1], 1),
                         lib.fnum(cc[2], 1), lib.fnum(cc[4], 1),
@@ -111,7 +118,7 @@ def report(rows, env):
             if not (u and c):
                 continue
             i = 3 if m == "smap32" else 0
-            tu, tc = lib.to_float(u.get("cct%d_ms" % i)), lib.to_float(c.get("cct%d_ms" % i))
+            tu, tc = cct_ms(u, i), cct_ms(c, i)
             su, sc = lib.to_int(u["bin_bytes"]), lib.to_int(c["bin_bytes"])
             if tu and tc:
                 gt.append([p, m, lib.pct(1 - sc / su), lib.pct(1 - tc / tu), lib.fnum(tu, 1), lib.fnum(tc, 1)])

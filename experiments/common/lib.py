@@ -251,7 +251,12 @@ def parse_cct(rundir):
 
 
 def first_time_ms(text):
-    """Extract the first time value from calc_config_time output, in ms."""
+    """Extract the time from calc_config_time output, in ms.
+
+    Vivado 2025.2 returns a bare number of milliseconds ("@@CCT_RESULT 270.698")."""
+    m = re.search(r"@@CCT_RESULT\s+([0-9]+(?:\.[0-9]+)?)\s*$", text, re.M)
+    if m:
+        return float(m.group(1))
     for m in re.finditer(r"([0-9]+(?:\.[0-9]+)?)\s*(ms|us|s)\b", text):
         v, u = float(m.group(1)), m.group(2)
         return v * {"ms": 1.0, "us": 1e-3, "s": 1e3}[u]
