@@ -155,7 +155,8 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 (درصد از بیت‌استریم کامل غیرفشرده‌ی همان دیوایس؛ ستون‌های «constrained base»)
 
 نتیجه‌ها:
-- اندازه‌ی **مطلق** فشرده تقریباً ثابت می‌ماند، پس هر چه دیوایس بزرگ‌تر باشد، **درصد** فشرده‌سازی بهتر است.
+- هر چه دیوایس بزرگ‌تر باشد، **درصد** فشرده‌سازی بهتر است.
+- **اندازه‌ی مطلق** (محاسبه با UG071): با حذف frameهای خالی تقریباً ثابت است (۹۸ تا ۱۴۹ KB)، ولی با `-g compress` خود Xilinx از ۱۹۱ KB (FX12) تا ۸۹۰ KB (LX200) **رشد می‌کند**؛ یعنی کف حدود ۱۴٪ دای است. جزئیات: [`docs/analysis.md`](docs/analysis.md) بخش ۵.
 - طراحی‌ای که فقط ۲.۴٪ slice را استفاده می‌کند هنوز حدود ۱۰ تا ۲۱٪ بیت‌استریم را لازم دارد، چون هر frame چند slice را پوشش می‌دهد و routing از frameهای بیشتری عبور می‌کند.
 - مقاله صریحاً می‌گوید وقتی منابع FPGA کاملاً استفاده شده‌اند، frameهای مشابه زیادی وجود ندارد و سود compression حداقل است.
 
@@ -228,7 +229,11 @@ data/
   amd_7series_bitstream.csv     UG470 v1.17 Table 1-1 + DS180 (Spartan/Artix/Kintex/Virtex-7, Zynq PL)
   amd_ultrascale_bitstream.csv  UG570 v1.20.1، ۴۳ دیوایس با frame و overhead
   intel_bitstream.csv           Cyclone V، Cyclone 10 GX، Agilex 7
-  intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵
+  amd_spartan6_bitstream.csv    UG380 v2.11 جدول ۵-۵ و ۵-۲۲ (سهم BRAM)
+  amd_virtex4_bitstream.csv     UG071 v1.12 جدول ۷-۱
+  amd_tandem_pg213.csv          PG213: بیت‌استریم کامل و Tandem Stage 1 در UltraScale+
+  sellers_absolute_sizes.csv    اندازه‌ی مطلق فشرده‌ی Sellers (مشتق از UG071)
+  intel_config_time.csv         Cyclone V جدول ۶۶، Agilex 7 جدول ۱۵، Agilex 5 (نگاشت تأییدنشده)
   lattice_ecp5_frames.csv       ECP5 frame geometry (Project Trellis)
   lattice_ecp5_config_bits.csv  ECP5 TN-02039 جدول ۴.۱ (بدون EBR و با حداکثر EBR)
   same_device_designs.csv       طراحی‌های مختلف روی یک دیوایس (Martina، Liu، Dandalis، Stefan)
@@ -259,7 +264,8 @@ python3 scripts/analyze.py
 
 ## محدودیت‌ها
 
-- اندازه‌های Zynq-7000 از هدر u-boot است، نه از UG585.
+- اندازه‌های 7z007S و 7z035 از u-boot آمده‌اند (هم‌دای 7z010 و 7z045 در UG585 جدول ۲۱-۲)؛ بقیه‌ی Zynq از UG585 v1.7.
+- نگاشت دیوایس در جدول زمان Agilex 5 از ترتیب ردیف‌ها استنباط شده و تأیید نشده است.
 - مقاله‌ی Duhem و همکاران (IET CDT 2012) در دسترس نبود.
 - اعداد Koch و همکاران (gzip و دستگاه‌های vendor) از روی نمودار خوانده شده‌اند و تقریبی‌اند.
 - مقاله‌ای پیدا نشد که رابطه‌ی «منابع ↔ اندازه‌ی بیت‌استریم کامل» را مستقیماً مدل کرده باشد. مرجع قطعی جدول‌های vendor و ساختار frame است.

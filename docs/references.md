@@ -21,9 +21,12 @@
 | A7 | **XAPP586** – Using SPI Flash with 7 Series FPGAs | `xapp586-spi-flash.pdf` | ✅ | تعریف `BITSTREAM.GENERAL.COMPRESS` (multiple frame write) |
 | A8 | **UG908** – Vivado Programming and Debugging, v2026.1 | `ug908-vivado-programming-debugging-en-us-2026.1.pdf` | ✅ | `COMPRESS`: پیش‌فرض False برای 7-series و UltraScale؛ «Using Compress does not guarantee that the size of the bitstream shrinks.» گزینه‌های `-bin_file` و `-raw_bitfile`. |
 | A9 | **UG909** – Dynamic Function eXchange, v2026.1 (2026-07-01) | `ug909-vivado-partial-reconfiguration-en-us-2026.1.pdf` | ✅ | جدول‌های ۲۵ تا ۲۷ (پهنای باند حداکثر پورت‌ها)؛ compression در Versal پیش‌فرض است و پهنای باند را به 2.56 یا 3.2 GB/s محدود می‌کند؛ compression و per-frame CRC برای partial هم‌زمان ممکن نیست |
-| A10 | **PG213** – UltraScale+ PCIe, *Using Bitstream Compression* | — | 🟡 | میزان فشرده‌سازی از طراحی به طراحی فرق می‌کند (Tandem) |
+| A10 | **PG213** – UltraScale+ PCIe, *Using Bitstream Compression* و *Example Bitstream Size and Configuration Times* | — | 🟡 (وب) | میزان فشرده‌سازی از طراحی به طراحی فرق می‌کند؛ جدول ۱: AU25P ۱۱۷.۷، KU15P ۲۷۷.۳، VU9P ۶۱۱.۶ Mb؛ Tandem Stage 1 حدود ۱۴ تا ۱۸ Mb؛ زمان = bits ÷ (16 × 50 MHz)، بدون TPOR |
 | A11 | **WP152** – Xilinx FPGA Configuration Data Compression and Decompression (2001) | — | 🟡 | هیچ عدد نسبت فشرده‌سازی ندارد |
-| A12 | **UG585** – Zynq-7000 TRM | — | 🟡 | اندازه‌ها از هدر u-boot (`zynqpl.h`)، نه از UG585 |
+| A12 | **UG585** – Zynq-7000 TRM, v1.7 | `ug585-Zynq-7000-TRM.pdf` | ✅ | جدول ۲۱-۲: 7z010 ۱۶,۶۶۹,۹۲۰؛ 7z020 ۳۲,۳۶۴,۵۱۲؛ 7z030 ۴۷,۸۳۹,۳۲۸؛ 7z045 ۱۰۶,۵۷۱,۲۳۲؛ 7z100 ۱۳۹,۳۳۰,۷۸۴ بیت (با u-boot مطابق) |
+| A14 | **UG071** – Virtex-4 FPGA Configuration User Guide, v1.12 (2017) | `ug071.pdf` | ✅ | جدول ۷-۱: frame، ۴۱ کلمه، سربار ۱۳۱۲ کلمه برای ۱۷ دیوایس. ستون Device Frames برای LX160/LX200 ناسازگار است (خطای سند). |
+| A15 | **UG191** – Virtex-5 FPGA Configuration User Guide | `ug191.pdf` | ✅ | ۴۱ کلمه در هر frame؛ تعداد frame XC5VLX30 تأیید شد |
+| A16 | **UG380** – Spartan-6 FPGA Configuration User Guide, v2.11 (2019) | `ug380.pdf` | ✅ | جدول ۵-۵ (طول بیت‌استریم ۱۳ پارت) و ۵-۲۲ (frameها)؛ BRAM ۱۶ تا ۲۲٪؛ `INIT_SKIP`؛ LX4 و LX9 دای مشترک (۲۰۲۸ frame هسته) |
 | A13 | AMD Adaptive Support – *Bitstream Length Query* | — | 🟡 | snippet جست‌وجو: 7A15T/35T/50T دای مشترک دارند |
 
 لینک‌ها: [UG570](https://docs.amd.com/r/en-US/ug570-ultrascale-configuration/Device-Resources-and-Configuration-Bitstream-Lengths) · [UG470](https://docs.amd.com/v/u/en-US/ug470_7Series_Config) · [DS180](https://www.physics.umd.edu/hep/drew/495/7%20Series%20FPGA%20Overview.pdf) · [XAPP586](https://docs.amd.com/r/en-US/xapp586-spi-flash/SPI-Flash-configuration-Options?contentId=~hqPc_Gs7ZaZbtyDnPbn4g) · [UG908](https://docs.amd.com/r/en-US/ug908-vivado-programming-debugging/Changing-the-Bitstream-File-Format-Settings) · [PG213](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Using-Bitstream-Compression) · [WP152](https://docs.amd.com/v/u/en-US/wp152) · [u-boot zynqpl.h](https://nv-tegra.nvidia.com/r/plugins/gitiles/3rdparty/u-boot/+/bd8f138f5a1ed9bcd1339b0fb1daa2d024b472d1/include/zynqpl.h) · [AMD forum](https://adaptivesupport.amd.com/s/question/0D52E00006hpbGVSAY/bitstream-length-query?language=en_US)
@@ -98,7 +101,18 @@
 ## ۶. هنوز در دسترس نیست
 
 1. **P15** – Duhem, Müller, Lorenzini, IET CDT 2012
-2. **A12** – UG585 (اندازه‌های Zynq فعلاً از u-boot آمده‌اند)
-3. **UG071** – Virtex-4 Configuration User Guide (برای بررسی کمّی ادعای Sellers)
-4. **UG191** – Virtex-5 Configuration User Guide
-5. **UG380** – Spartan-6 Configuration User Guide (house-cleaning)
+2. **DS162** – Spartan-6 Data Sheet: DC and Switching Characteristics (برای TPOR/TPL)
+3. **DS181/DS182/DS183** و **DS922/DS923** – datasheetهای 7-series و UltraScale+ (جدول Configuration Switching Characteristics)
+4. **Intel 813773** – Agilex 5 Configuration User Guide، نسخه‌ی PDF (نگاشت دیوایس در جدول زمان)
+5. **VERSATILE**، ACM TRETS 2025، DOI 10.1145/3748728
+6. **Iša & Matoušek**، DDECS 2017، DOI 10.1109/DDECS.2017.7934587
+7. *Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud* (اگر پیدا کردید)
+
+بسته‌شده در این دور: UG585، UG071، UG191، UG380 ✅
+
+### منابع وب جدید
+- Lai et al. 2025, CMC 82(2), DOI [10.32604/cmc.2025.058688](https://doi.org/10.32604/cmc.2025.058688) (دسترسی آزاد)
+- [PG213 Sample Bitstream Sizes](https://docs.amd.com/r/en-US/pg213-pcie4-ultrascale-plus/Sample-Bitstream-Sizes)
+- [UG909 Configuration Time](https://docs.amd.com/r/2022.1-English/ug909-vivado-partial-reconfiguration/Configuration-Time)
+- [PRCC](https://users.isc.tuc.gr/~kpapadimitriou/prcc.html)
+- [Iša & Matoušek, VUT record](https://www.vut.cz/en/rad/results/detail/193301)

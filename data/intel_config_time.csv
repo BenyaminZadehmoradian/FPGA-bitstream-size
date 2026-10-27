@@ -55,3 +55,6 @@ Agilex 7,AGI041,34.1,MB,AS x4,4,166,830,preliminary vendor estimate (compressed 
 Agilex 7,AGI041,34.1,MB,AVST x32,32,125,430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
 Agilex 7,AGI041,74.5,MB,AS x4,4,166,1430,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
 Agilex 7,AGI041,74.5,MB,AVST x32,32,125,530,preliminary vendor estimate (compressed .rbf),Agilex 7 Configuration User Guide 683673 v2025.12.23 Table 15
+Agilex 5,A5E043 (inferred),3.1,MB,AS x4 (-4S/-5S),4,,220,vendor estimate; device-row mapping inferred from row order (source labels garbled) - UNVERIFIED,Intel Agilex 5 configuration time table (Intel doc 813773)
+Agilex 5,A5E052 (inferred),12.1,MB,AS x4 (-4S/-5S),4,,320,vendor estimate; device-row mapping inferred from row order (source labels garbled) - UNVERIFIED,Intel Agilex 5 configuration time table (Intel doc 813773)
+Agilex 5,A5E065 (inferred),15,MB,AS x4 (-4S/-5S),4,,350,vendor estimate; device-row mapping inferred from row order (source labels garbled) - UNVERIFIED,Intel Agilex 5 configuration time table (Intel doc 813773)

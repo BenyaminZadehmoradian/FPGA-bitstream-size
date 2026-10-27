@@ -1,0 +1,8 @@
+device,full_bytes,uncon_compress_KB,uncon_bcupr_KB,con_compress_KB,con_bcupr_KB,source
+XC4VFX12,595648,191.4,257.1,191.4,139.0,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)
+XC4VLX25,977440,264.4,355.1,205.2,98.3,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)
+XC4VSX35,1712488,359.6,175.6,296.0,104.9,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)
+XC4VLX60,2214656,421.7,179.5,378.5,128.5,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)
+XC4VSX55,2843104,552.5,241.8,438.7,112.7,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)
+XC4VFX140,5982064,899.6,217.3,829.5,135.5,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)
+XC4VLX200,6420928,971.9,232.6,890.4,148.6,Sellers 2009 Table 1 x UG071 Table 7-1 (derived)

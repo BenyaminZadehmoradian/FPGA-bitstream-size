@@ -122,6 +122,7 @@
 ### ۴.۳ محتوای BRAM
 
 - [مستند] Koch 2007: داده‌ی preload RAM به‌طور متوسط حدود ۱۴٪ بیت‌استریم است و اغلب آنتروپی بالایی دارد.
+- [تحلیل، از UG380 جدول ۵-۲۲] در Spartan-6 frameهای Type 1 (BRAM) از **۱۶٪ (LX150) تا ۲۲٪ (LX4)** کل بیت‌استریم‌اند ([`data/amd_spartan6_bitstream.csv`](../data/amd_spartan6_bitstream.csv)). UG380 گزینه‌ی BitGen `INIT_SKIP` را هم معرفی می‌کند که مقداردهی BRAM را حذف می‌کند؛ یعنی این بخش تنها بخش «وابسته به محتوا»ی بزرگی است که ابزار اجازه‌ی حذفش را می‌دهد.
 - [تحلیل] اثر BRAM به **محتوای** مقداردهی بستگی دارد، نه به درصد استفاده:
   - Spartan-3 RC5 با ۱۰۰٪ RAM: بدترین نسبت gzip (۵۳٪)
   - Virtex-5 SoC با ۶۲٪ RAM: بهترین نسبت (۲۵٪)
@@ -137,7 +138,23 @@
 |---|---|---|---|---|---|---|---|
 | درصد از بیت‌استریم کامل | 32.9% | 21.5% | 17.7% | 17.5% | 15.8% | 14.2% | 14.2% |
 
-نتیجه: وقتی طراحی ثابت است، **درصد** فشرده‌سازی با بزرگ شدن دیوایس بهتر می‌شود. ادعای مقاله این است که اندازه‌ی **مطلق** فشرده تقریباً ثابت می‌ماند. برای بررسی کمّی این ادعا طول بیت‌استریم کامل Virtex-4 لازم است (UG071)، که هنوز در دسترس نیست.
+نتیجه: وقتی طراحی ثابت است، **درصد** فشرده‌سازی با بزرگ شدن دیوایس بهتر می‌شود.
+
+**[تحلیل] اندازه‌ی مطلق** (درصدهای Sellers × طول بیت‌استریم کامل از UG071 جدول ۷-۱: `(config_frames × 41 + 1312) × 4` بایت). داده: [`data/sellers_absolute_sizes.csv`](../data/sellers_absolute_sizes.csv)
+
+| دیوایس | کامل (KB) | `-g compress` (constrained) | BCuPR (constrained) |
+|---|---|---|---|
+| FX12 | 582 | 191 KB | 139 KB |
+| LX25 | 955 | 205 KB | 98 KB |
+| SX35 | 1672 | 296 KB | 105 KB |
+| LX60 | 2163 | 379 KB | 129 KB |
+| SX55 | 2776 | 439 KB | 113 KB |
+| FX140 | 5842 | 830 KB | 136 KB |
+| LX200 | 6270 | 890 KB | 149 KB |
+
+- ادعای «اندازه‌ی مطلق تقریباً ثابت» فقط برای **BCuPR** (حذف frame) درست است: ۹۸ تا ۱۴۹ KB روی دیوایس‌هایی که ۱۱ برابر اختلاف اندازه دارند.
+- برای `-g compress` خود Xilinx (MFW) **درست نیست**: اندازه‌ی مطلق با دیوایس ۴.۷ برابر رشد می‌کند (۱۹۱ تا ۸۹۰ KB) و تقریباً ۱۴٪ از دای بزرگ ثابت می‌ماند. علت: در MFW هر frame خالی هنوز آدرس و دستور می‌خواهد، پس سربار با تعداد frameهای دای رشد می‌کند.
+- نتیجه‌ی عملی: با compression استاندارد Vivado/ISE، یک طراحی کوچک روی دیوایس بزرگ‌تر **همچنان** بیت‌استریم بزرگ‌تری دارد؛ فقط کف آن حدود ۱۴٪ دای است.
 
 ---
 
@@ -183,6 +200,9 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 - **Koch 2007:** اگر حافظه کند باشد، `d_conf = min(d_FPGA, d_MEM / r)`. ولی بخش‌های کم‌فشرده (مثل BRAM init) پورت را متوقف می‌کنند: در مثال مقاله، نسبت ۴۹٪ فقط **۱۵٪** کاهش زمان داد. با حافظه‌ی سریع، compression هیچ سودی در زمان ندارد.
 - **Versal (UG909):** decompression پهنای باند را به ۲.۵۶ تا ۳.۲ GB/s محدود می‌کند، پس روی DDR یا PCIe، image غیرفشرده سریع‌تر است.
 - **Agilex:** برای فایل‌های کوچک گلوگاه decompression است و رابط سریع‌تر تقریباً بی‌اثر است.
+- **Agilex 5 (Intel 813773، AS x4):** ۳.۱ MB → ۲۲۰ ms، ۱۲.۱ MB → ۳۲۰ ms، ۱۵ MB → ۳۵۰ ms. برازش: حدود ۱۸۶ ms ثابت + ۱۱.۰ ms/MB (حدود ۹۱ MB/s). یعنی برای کوچک‌ترین فایل بیش از ۸۰٪ زمان بخش ثابت است. ⚠️ برچسب ردیف‌ها در منبع Intel به‌هم‌ریخته بود و نگاشت دیوایس به اندازه از ترتیب ردیف‌ها استنباط شده است.
+- **PG213 (UltraScale+ PCIe Tandem):** زمان‌های جدول ۱ دقیقاً `bits / (16 × 50 MHz)` هستند (AU25P: ۱۱۷.۷ Mb → ۱۴۷.۲ ms؛ VU9P: ۶۱۱.۶ Mb → ۷۶۴.۵ ms) و صریحاً **TPOR را شامل نمی‌شوند**؛ پس مثل Cyclone V فقط بخش انتقال‌اند. نکته‌ی مهم‌تر: Tandem Stage 1 روی سه دیوایس با اندازه‌ی ۵.۲ برابر متفاوت تقریباً ثابت است (۱۴.۴ تا ۱۷.۶ Mb)، چون اندازه‌ی یک بیت‌استریم **partial** تابع ناحیه است، نه دای. ([`data/amd_tandem_pg213.csv`](../data/amd_tandem_pg213.csv))
+- **UG380 (Spartan-6):** مقدار رسمی house-cleaning در UG380 نیست؛ به `TPOR`/`TPL` در datasheet (DS162) ارجاع می‌دهد. برازش Meyer (۲۰ تا ۳۰ ms) هنوز با عدد رسمی مقایسه نشده است.
 
 ### ۶.۳ مسیر سیستم (partial reconfiguration)
 
@@ -228,8 +248,26 @@ T  ≥  T_fixed(die)  +  S_uncompressed / BW_CRAM     (سقف نوشتن داخ�
 
 | خلأ | چه چیزی لازم است |
 |---|---|
-| بررسی کمّی ثابت ماندن اندازه‌ی **مطلق** فشرده در Sellers | UG071 (Virtex-4 Configuration User Guide)، جدول طول بیت‌استریم |
-| تأیید ۴۱ کلمه × ۶۳۷۶ frame برای XC5VLX30 | UG191 (Virtex-5 Configuration User Guide) |
-| مقدار رسمی house-cleaning در Spartan-6 (مقایسه با ۲۰ تا ۳۰ ms برازش‌شده) | UG380 (Spartan-6 Configuration User Guide) |
+| ~~اندازه‌ی مطلق فشرده در Sellers~~ | ✅ بسته شد با UG071 (بخش ۵) |
+| ~~تأیید ۴۱ کلمه برای XC5VLX30~~ | ✅ بسته شد با UG191 |
+| مقدار رسمی house-cleaning در Spartan-6 (مقایسه با ۲۰ تا ۳۰ ms برازش‌شده) | UG380 آن را ندارد؛ **DS162** (Spartan-6 Data Sheet: DC and Switching Characteristics)، پارامترهای `TPOR`/`TPL` |
+| نگاشت دقیق دیوایس به اندازه در جدول زمان Agilex 5 | نسخه‌ی PDF سند Intel 813773 (Agilex 5 Configuration User Guide) |
+| زمان ثابت (TPOR/TPL) در 7-series و UltraScale+ | DS181/DS182/DS183 (7-series) و DS922/DS923 (UltraScale+) – جدول‌های Configuration Switching Characteristics |
 | اشباع ۳۴٪ در Zynq: آیا از frameهای BRAM content است؟ | اجرای `vivado/run_bitstream_size.tcl` با `COMPRESS=TRUE` و یک طراحی که BRAM را با داده‌ی تصادفی پر می‌کند |
 | زمان کانفیگ واقعی دو RTL روی یک دیوایس مدرن (نه از جدول) | اندازه‌گیری روی سخت‌افزار، مثلاً با DONE pin و اسیلوسکوپ |
+
+---
+
+## ۱۰. ادبیات تکمیلی (جست‌وجوی عمیق‌تر)
+
+| منبع | چه می‌گوید | وضعیت دسترسی |
+|---|---|---|
+| **PG213** – UltraScale+ PCIe Integrated Block، جدول *Example Bitstream Size and Configuration Times* | اندازه‌ی کامل AU25P/KU15P/VU9P و Tandem Stage 1 تقریباً ثابت (بخش ۶.۲) | ✅ وب |
+| **UG909 v2022.1**، بخش *Configuration Time* | «The speed of configuration is directly related to the size of the partial BIT file»؛ پهنای باند پورت‌ها: ICAP/MCAP ۶.۴ Gb/s (SSI: ۴.۰)، QSPI ۵۰۰ Mb/s، JTAG ۶۶ Mb/s (SSI: ۲۰) | ✅ (نسخه‌ی ۲۰۲۶.۱ در پوشه) |
+| **Lai et al. 2025**، *An Improved LZO Compression Algorithm for FPGA Configuration Bitstream Files*، CMC 82(2)، DOI 10.32604/cmc.2025.058688 | LZO بهبودیافته روی XC7VX690T، XC7K325T، XC5VFX130T، XC4VX55؛ نسبت فشرده‌سازی زیر ۵۰٪؛ کد منتشر نشده | ✅ دسترسی آزاد |
+| **Iša & Matoušek**، *A Novel Architecture for LZSS Compression of Configuration Bitstreams Within FPGA*، DDECS 2017، DOI 10.1109/DDECS.2017.7934587 | موتور LZSS داخل FPGA؛ مبادله‌ی اندازه‌ی token/buffer با نسبت فشرده‌سازی | ❌ IEEE |
+| **VERSATILE: Very Fast Partial Reconfiguration Controller**، ACM TRETS 2025، DOI 10.1145/3748728 (IETR، HAL hal-05137588) | کنترلر PR سریع؛ مرتبط با بخش ۶.۳ (throughput واقعی ICAP) | ❌ ACM و HAL از اینجا مسدود بود |
+| **PRCC** (Papadimitriou، TUC) | ماشین‌حساب وب مدل P1؛ ورودی‌ها: نوع حافظه، باس، cache، اندازه‌ی partial | ✅ وب |
+| *Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud* | فقط عنوان پیدا شد (ResearchGate)؛ نویسنده و venue تأیید نشد | ❌ |
+
+[تحلیل] هیچ‌کدام از منابع جدید با نتیجه‌ی اصلی تناقض ندارند: اندازه‌ی کامل غیرفشرده تابع دای است؛ اندازه‌ی partial تابع ناحیه؛ و هر compression (MFW یا LZ) وابسته به طراحی است.

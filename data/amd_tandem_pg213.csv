@@ -1,0 +1,4 @@
+device,full_bitstream_Mb,full_time_ms_BPI16_50MHz,tandem_stage1_Mb,stage1_time_ms_BPI16_50MHz,note,source
+AU25P,117.7,147.2,14.4,18.1,uncompressed; times exclude TPOR; PCIe Gen3x16,PG213 Table 1 Example Bitstream Size and Configuration Times
+KU15P,277.3,346.6,17.6,22.0,uncompressed; times exclude TPOR; PCIe Gen3x16,PG213 Table 1 Example Bitstream Size and Configuration Times
+VU9P,611.6,764.5,17.5,21.8,uncompressed; times exclude TPOR; PCIe Gen3x16,PG213 Table 1 Example Bitstream Size and Configuration Times
