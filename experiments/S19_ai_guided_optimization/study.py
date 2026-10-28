@@ -154,8 +154,10 @@ json.dump([list(per.mean(0)), list(per.std(0))], sys.stdout)
 
 def _rf_subprocess(X, y, Xc):
     import shutil, subprocess, sys
+    # NOTE: a virtualenv's python is often a symlink to /usr/bin/python3, so the
+    # same binary must still be tried: outside the venv it sees the system packages.
     for py in ("/usr/bin/python3", shutil.which("python3")):
-        if not py or os.path.realpath(py) == os.path.realpath(sys.executable):
+        if not py:
             continue
         try:
             p = subprocess.run([py, "-c", _RF_SCRIPT], input=json.dumps({"X": X, "y": y, "Xc": Xc}),
