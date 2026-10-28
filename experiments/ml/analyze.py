@@ -283,7 +283,9 @@ def main(studies, args):
         imp = importance(mn, fac, X, y, names, repeats=5, k=k)
         lib.write_csv(os.path.join(OUT, "importance.csv"), [{"feature": n, "r2_drop": v} for n, v in imp])
         L += ["## ۲. اهمیت عوامل (permutation importance)", "",
-              "مدل: بهترین مدلِ مجموعه‌ی **%s** (`%s`، R² = %s) — همه‌ی عوامل با هم. افت R² وقتی هر ویژگی در داده‌ی آزمون به‌هم ریخته شود:" % (m["features"], mn, fmt(m["r2_kfold"])), "",
+              "مدل: بهترین مدلِ مجموعه‌ی **%s** (`%s`، R² = %s)%s. افت R² وقتی هر ویژگی در داده‌ی آزمون به‌هم ریخته شود:" % (
+                  m["features"], mn, fmt(m["r2_kfold"]), " — همه‌ی عوامل با هم" if m["features"] == "D_all" else
+                  " (مجموعه‌ی D_all هنوز داده‌ی کافی ندارد؛ بعد از S10 تا S19 دوباره اجرا کنید)"), "",
               lib.md_table(["رتبه", "ویژگی", "افت R²"], [[i + 1, n, "%.4f" % v] for i, (n, v) in enumerate(imp[:20])]), ""]
     L += ["## ۳. محدودیت‌ها", "",
           "- داده از چند دیوایس و چند RTL مصنوعی/واقعی است؛ تعمیم به دیوایس یا خانواده‌ی دیگر را فقط ستون leave-study-out نشان می‌دهد.",
