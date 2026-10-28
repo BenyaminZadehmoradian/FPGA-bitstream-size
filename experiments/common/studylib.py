@@ -138,7 +138,7 @@ RTL_REAL = [os.path.join(lib.RTL, "real_top.v"),
 # implementation knobs understood by build.tcl (see its header)
 KNOBS = ["clock_period", "synth_args", "xdc_lines", "opt_skip", "opt_directive", "opt_args", "power_opt",
          "pblock", "place_args", "post_place_power_opt", "phys_opt", "route_args", "post_route_phys_opt",
-         "tcl_post_synth", "metrics", "route_footprint", "auto_bitstream_props", "auto_compress_too",
+         "tcl_post_synth", "metrics", "route_footprint", "auto_bitstream_props", "auto_compress_too", "auto_range",
          "cct", "cct_args"]
 
 DEV7 = ["xc7a100t", "xc7a75t", "xc7a50t", "xc7a35t", "xc7z020"]

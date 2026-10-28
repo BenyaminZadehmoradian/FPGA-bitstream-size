@@ -7,7 +7,7 @@ META = {
     "id": "S21",
     "title": "همه‌ی خواص bitstream و همه‌ی مقادیر مجازشان (فهرست از خود Vivado)",
     "flow": "build",
-    "min_timeout": 16 * 3600,      # one point writes a few hundred bitstreams
+    "min_timeout": 6 * 3600,       # one point writes up to 80 bitstreams
     "question": "کدام خواص `BITSTREAM.*` و `CONFIG_*` اندازه‌ی بیت‌استریم (بدون و با compression) را عوض می‌کنند؟ به‌جای فهرست دستی (S05)، Vivado خودش همه‌ی خواص و مقادیر مجاز را می‌دهد.",
     "hypotheses": [
         "H1: اکثر خواص اندازه را تغییر نمی‌دهند (فقط مقدار چند رجیستر در header).",
@@ -21,6 +21,14 @@ META = {
 DEVICES = ["xc7a35t", "xc7a50t", "xc7a100t"]
 
 
+# Vivado 2025.2.1 segfaulted (inside write_bitstream) after ~250 bitstreams in one
+# process, so the list is split into chunks of CHUNK variants, each in its own
+# Vivado run. Vivado is deterministic, so every chunk re-creates the identical
+# routed design (S06). 7-series has 183 auto variants; UltraScale+ more.
+CHUNK = 40
+N_AUTO = {"7": 200, "usp": 320}
+
+
 def points(ctx):
     pts = []
     for devs, tag in ((DEVICES, "7"), (DEVUS, "usp")):
@@ -28,9 +36,11 @@ def points(ctx):
         if not part:
             continue
         luts, _, _ = resources(ctx, part)
-        pts.append(point2("auto_%s" % tag, part, {"LANES": lanes_for(0.3, luts), "HETERO": 1}, variants=STD_VARIANTS,
-                          device=dev, clock_period=10, auto_bitstream_props=1, auto_compress_too=1, route_footprint=0,
-                          labels={"family": tag}))
+        for first in range(0, N_AUTO[tag], CHUNK):
+            pts.append(point2("auto_%s_%03d" % (tag, first), part, {"LANES": lanes_for(0.3, luts), "HETERO": 1},
+                              variants=STD_VARIANTS, device=dev, clock_period=10, auto_bitstream_props=1,
+                              auto_compress_too=1, auto_range=[first, CHUNK], route_footprint=0,
+                              labels={"family": tag, "chunk": first}))
     return pts
 
 
@@ -43,6 +53,10 @@ def report(rows, env):
         base_c = next((lib.to_int(r["bin_bytes"]) for r in rs if r.get("variant") == "c" and r.get("status") == "OK"), None)
         L += ["### `%s` (%s) — مبنا: بدون compression %s B، با compression %s B" % (
             fam, rs[0].get("part", ""), lib.fnum(base_u), lib.fnum(base_c)), ""]
+        cs = {r.get("bin_md5") for r in rs if r.get("variant") == "c" and r.get("status") == "OK"}
+        L += ["- تکرارپذیری: مبنای فشرده در %d chunk → %d md5 متمایز (%s)" % (
+            len({r.get("point") for r in rs if r.get("variant") == "c"}), len(cs),
+            "قطعی ✅" if len(cs) == 1 else "⚠ طراحی‌ها یکسان نیستند"), ""]
         by = {}
         for r in rs:
             if not r.get("auto_property"):
@@ -76,6 +90,6 @@ def report(rows, env):
         L.append("- **H3**: مقادیری که با compression از مبنای فشرده کوچک‌ترند: %s" % (
             "، ".join("%s=%s" % (r[0], r[1]) for r in smaller) or "هیچ (✅)"))
         L.append("")
-    L.append("فهرست کامل خواص و مقادیر هر دیوایس: `work/S21/auto_*/auto_variants.csv`.")
+    L.append("فهرست کامل خواص و مقادیر هر دیوایس: `work/S21/auto_*_000/auto_variants.csv`. هر نقطه (chunk) ۴۰ خاصیت-مقدار را می‌نویسد؛ مبنای u/c همه‌ی chunkها باید یکسان باشد (Vivado قطعی است).")
     L.append("")
     return "\n".join(L + failures(rows))

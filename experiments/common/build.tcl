@@ -31,6 +31,7 @@
 #   auto_bitstream_props 1 = add one variant for EVERY legal value of EVERY
 #                        BITSTREAM.* / CONFIG_* property of this device
 #   auto_compress_too    1 = each auto variant is also written with COMPRESS
+#   auto_range           {first count}: only that slice of the auto variants
 #   cct, cct_args        calc_config_time for every variant
 #
 # Every variant is written from a FRESH open_checkpoint of the routed design,
@@ -457,6 +458,13 @@ set status [catch {
         open_checkpoint routed.dcp
         set av [auto_variants]
         close_design
+        # auto_range {first count}: only this slice of the list in this run
+        # (Vivado 2025.2 crashed after ~250 write_bitstream calls in one process)
+        set rng [cfg auto_range {}]
+        if {[llength $rng] == 2} {
+            set av [lrange $av [lindex $rng 0] [expr {[lindex $rng 0] + [lindex $rng 1] - 1}]]
+        }
+        fact $facts auto_variants_in_run [llength $av]
         foreach v $av {
             lappend variants $v
             if {[cfg auto_compress_too 0]} {
