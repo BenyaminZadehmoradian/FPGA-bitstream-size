@@ -4,7 +4,7 @@ Adaptive study: the runner calls propose(ctx, history, round) once per round,
 runs the proposed points, and passes their result rows back in the next round.
 Objective: minimise the compressed bitstream size (= configuration time) of a
 FIXED RTL subject to timing closure (WNS >= 0 at 8 ns)."""
-import json, math, random
+import json, math, os, random
 import lib
 from studylib import (point2, header, failures, pick, resources, mixed_generics, MEM_RANDOM, DEV7_SMALL)
 
@@ -122,7 +122,15 @@ def fit_predict(train, cands):
         m = RandomForestRegressor(n_estimators=300, min_samples_leaf=1, random_state=0).fit(np.array(X), np.array(y))
         per = np.stack([t.predict(np.array(Xc)) for t in m.estimators_])
         return list(per.mean(0)), list(per.std(0)), "random_forest"
+    except ImportError:
+        # the runner may live in a virtualenv without scikit-learn while the
+        # system python has it (apt install python3-sklearn): use that one
+        r = _rf_subprocess(X, y, Xc)
+        if r:
+            return r[0], r[1], "random_forest (system python)"
     except Exception:
+        pass
+    if True:
         out_m, out_s = [], []
         for v in Xc:
             d = sorted((sum((a - b) ** 2 for a, b in zip(v, xv)) ** 0.5, yy) for xv, yy in zip(X, y))[:3]
@@ -131,6 +139,33 @@ def fit_predict(train, cands):
             out_m.append(mu)
             out_s.append(0.05 * d[0][0] + 0.01)
         return out_m, out_s, "knn"
+
+
+_RF_SCRIPT = r"""
+import json, sys
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+d = json.load(sys.stdin)
+m = RandomForestRegressor(n_estimators=300, min_samples_leaf=1, random_state=0).fit(np.array(d["X"]), np.array(d["y"]))
+per = np.stack([t.predict(np.array(d["Xc"])) for t in m.estimators_])
+json.dump([list(per.mean(0)), list(per.std(0))], sys.stdout)
+"""
+
+
+def _rf_subprocess(X, y, Xc):
+    import shutil, subprocess, sys
+    for py in ("/usr/bin/python3", shutil.which("python3")):
+        if not py or os.path.realpath(py) == os.path.realpath(sys.executable):
+            continue
+        try:
+            p = subprocess.run([py, "-c", _RF_SCRIPT], input=json.dumps({"X": X, "y": y, "Xc": Xc}),
+                               capture_output=True, text=True, timeout=1800)
+            if p.returncode == 0:
+                mu, sd = json.loads(p.stdout)
+                return [float(v) for v in mu], [float(v) for v in sd]
+        except Exception:
+            continue
+    return None
 
 
 def propose(ctx, history, k):
