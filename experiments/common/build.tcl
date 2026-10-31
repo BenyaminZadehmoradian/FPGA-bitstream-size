@@ -209,7 +209,16 @@ proc make_pblock {spec facts} {
             }
             if {$nb >= $need_b36 && $nd >= $need_dsp} { set ok 1; break }
         }
-        if {!$ok} { error "pblock: device too small for fill=$fill rows_cr=$rows_cr x0_frac=$x0_frac" }
+        if {!$ok} {
+            # grow 1: add one clock-region row and try again (keeps the pblock aligned)
+            if {[pb_get $spec grow 0] && $rows_cr > 0 && $y1 < $ymax} {
+                delete_pblocks $pb
+                dict set spec rows_cr [expr {$rows_cr + 1}]
+                fact $facts pb_grown_to_rows [dict get $spec rows_cr]
+                return [make_pblock $spec $facts]
+            }
+            error "pblock: device too small for fill=$fill rows_cr=$rows_cr x0_frac=$x0_frac"
+        }
         set ranges [list "SLICE_X${x0}Y${y0}:SLICE_X${x1}Y${y1}"]
         # one range per hard-block site type (RAMB18, RAMB36, DSP48...)
         array set lo {}; array set hi {}

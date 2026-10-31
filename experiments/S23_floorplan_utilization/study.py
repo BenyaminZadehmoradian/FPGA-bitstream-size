@@ -43,7 +43,8 @@ def points(ctx):
             rows = int(math.ceil(need / (slices / float(rows_avail) * 0.8)))
             modes = [("free", None), ("pb_full", {"mode": "slices", "fill": FILL, "rows_cr": 0})]
             if rows < rows_avail:
-                modes.append(("pb_rows%d" % rows, {"mode": "slices", "fill": FILL, "rows_cr": rows}))
+                # grow: if the estimate is too optimistic Vivado adds one aligned CR row
+                modes.append(("pb_rows%d" % rows, {"mode": "slices", "fill": FILL, "rows_cr": rows, "grow": 1}))
             for mid, pb in modes:
                 pts.append(point2("%s_u%02d_%s" % (dev, int(f * 100), mid), part, gen, device=dev, clock_period=10,
                                   pblock=pb, labels={"dev": dev, "util_target": f, "mode": mid.split("_rows")[0] if "rows" in mid else mid,
