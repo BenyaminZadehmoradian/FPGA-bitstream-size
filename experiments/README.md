@@ -1,6 +1,6 @@
 # آزمایش‌های Vivado: اندازه‌ی بیت‌استریم و زمان کانفیگ
 
-این پوشه ۲۲ مطالعه‌ی **مستقل** دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند.
+این پوشه ۲۷ مطالعه‌ی **مستقل** دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند.
 
 - S01 تا S09: پرسش‌های اصلی.
 - S10 تا S21: همه‌ی عوامل پیاده‌سازی، به‌علاوه‌ی دو مطالعه‌ی هوش مصنوعی.
@@ -72,6 +72,11 @@ python3 experiments/run.py hw --part xc7a35tcpg236-1 --repeats 5
 | [S20](S20_dfx_alignment/README.md) | partial: ارتفاع و هم‌ترازی pblock، compression، reset | ۱۱ | ۲ ساعت |
 | [S21](S21_all_bitstream_properties/README.md) | همه‌ی خواص bitstream و همه‌ی مقادیر مجاز (از خود Vivado) | ۲ (چند صد variant) | ۳ تا ۸ ساعت |
 | [S22](S22_ai_search_replicated/README.md) | **AI نسخه‌ی ۲**: random forest، پیش‌بررسی شدنی بودن، ۳ تکرار مستقل | ۱۴۴ (۱۸ دور) | ۴ ساعت با -j 8 |
+| [S23](S23_floorplan_utilization/README.md) | floorplan × utilization (تا ۶۰٪) × دیوایس (7A100T، 7A200T، US+) | حدود ۴۰ | ۵ ساعت با -j 6 |
+| [S24](S24_noise_under_floorplan/README.md) | نویز جایابی (۱۰ seed) با و بدون floorplan؛ آزمون Welch | ۶۰ | ۶ ساعت با -j 6 |
+| [S25](S25_design_revisions/README.md) | دو نسخه‌ی طراحی: frameهای متفاوت (آزاد/pblock × تازه/incremental) | ۲۴ (هر کدام ۲ پیاده‌سازی) | ۳ ساعت |
+| [S26](S26_io_placement/README.md) | محل پایه‌های I/O نسبت به منطق | ۱۶ | ۱٫۵ ساعت |
+| S27 (`run.py compressors`) | فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده، بدون Vivado | تا ۴۰۰ بیت‌استریم | ۲۰ دقیقه |
 
 زمان‌های S10 تا S21 تخمینی و برای `-j 1` روی یک دسکتاپ هستند (هر نقطه روی xc7a100t حدود ۴ تا ۸ دقیقه). با `-j 6` تقریباً بر ۵ تقسیم می‌شوند.
 

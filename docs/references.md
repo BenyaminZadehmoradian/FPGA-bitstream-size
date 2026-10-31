@@ -141,3 +141,21 @@ DS925 هم رسید ✅. فهرست منابع برای این مرحله کام
 
 پیشنهاد دانلود بعدی: **C. Fritzsch, J. Hoffmann, M. Bogdan, *Reduction of bitstream size for low-cost iCE40 FPGAs*, FPL 2022, pp. 117–122** (مرجع Qian) و **Cichiwskyj, Qian, Schiele, *Time to learn: Temporal accelerators…*, 2020**.
 
+
+## ۸. دور چهارم: کارهای مشابه (جایابی/floorplan برای داده‌ی پیکربندی، نویز جایابی، فشرده‌سازها)
+
+| شناسه | منبع | دسترسی | نتیجه‌ی گزارش‌شده |
+|---|---|---|---|
+| P32 | C. Tan, R. F. DeMara, *A Physical Resource Management Approach to Minimizing FPGA Partial Reconfiguration Overhead*, ReConFig 2006 ([PDF](https://cal.ucf.edu/wp-content/uploads/2020/06/c_tan_demara_reconfig_06.pdf)) | ✅ وب | Virtex-II Pro VP7، ISE 6.3: هم‌ترازی ستونی دستی + پایه‌ها روی یک لبه → partial ۱۴ تا ۳۳٪ کوچک‌تر (SECDED ۳۳٪)، تأخیر برابر یا بهتر؛ فقط ۵ طراحی کوچک |
+| P33 | *A New Placement Approach to Minimizing FPGA Reconfiguration Data*, 2008 ([IEEE 4595554](https://ieeexplore.ieee.org/document/4595554/)) — به احتمال زیاد ادامه‌ی P32 از همان گروه (UCF) | ❌ | متن در دسترس نبود؛ **دانلود پیشنهاد می‌شود** |
+| P34 | K. Vipin, S. A. Fahmy, *Architecture-Aware Reconfiguration-Centric Floorplanning for Partial Reconfiguration*, ARC 2012 ([PDF](https://vipinkizheppatt.github.io/publications/arc2012-vipin.pdf)) | ✅ وب | Virtex-5: floorplanner ستونی؛ frame هدررفته ۳۸ تا ۵۱٪ کمتر → زمان بازپیکربندی ۷ تا ۹.۵٪ کمتر |
+| P35 | C. Huriaux, A. Courtay, O. Sentieys, *Design Flow and Run-Time Management for Compressed FPGA Configurations*, DATE 2015 ([PDF](https://past.date-conference.com/proceedings-archive/2015/pdf/1007.pdf)) | ✅ وب | قالب مجازی (VBS) روی VTR: ۴۱٪ اندازه‌ی خام (۲.۴×)، با خوشه‌بندی تا ۹ تا ۱۵٪ |
+| P36 | C. Fritzsch, J. Hoffmann, M. Bogdan, *Reduction of Bitstream Size for Low-Cost iCE40 FPGAs*, FPL 2022 ([preprint](https://easychair.org/publications/preprint/TPpq)) | ✅ وب | فشرده‌سازی در سطح بیت‌استریم iCE40 HX8K: تا ۷۹٪ کاهش اندازه و زمان |
+| P37 | P. N. Matte, D. D. Shah, *Impact of Xilinx ISE MAP and Generate Programming Settings on FPGA Bitstream Size*, JoEDT 9(1), 2018 ([چکیده](https://engineeringjournals.stmjournals.in/index.php/JoEDT/article/view/485)) | 🟡 چکیده | ISE 14.7: تنظیمات MAP + compression → ۴۷.۹۱٪ کاهش؛ جزئیات هر گزینه در چکیده نیست |
+| P38 | M. Nguyen, N. Serafin, J. C. Hoe, *Partial Reconfiguration for Design Optimization*, FPL 2020 ([arXiv 2008.00062](https://arxiv.org/pdf/2008.00062)) | ✅ وب | ZU3EG: partial ۵.۵ MB → ۱۲ ms، ۲.۸ MB → ۶ ms (حدود ۴۵۵ MB/s PCAP)؛ زمان PR ∝ اندازه‌ی ناحیه |
+| P39 | X. Qin, C. Murthy, P. Mishra, *Decoding-Aware Compression of FPGA Bitstreams* (= P6) | ✅ | BMC+RLE حدود ۱۵٪ بهتر از LZSS؛ decoder ۲۰۰ MHz؛ زمان کانفیگ ۱۵ تا ۲۰٪ کمتر از Koch |
+| I11 | Intel 683834 – *Data Compression Comparison* ([وب](https://intel.com/content/www/us/en/docs/programmable/683834/24-1/data-compression-comparison.html)) | 🟡 | compression استاندارد ۳۰ تا ۴۵٪، enhanced ۵۵ تا ۷۵٪ کاهش اندازه‌ی .rbf؛ وابسته به طراحی |
+| W1 | Plunify, *53 % improvement in WNS from placement seeds in Vivado* (2018) ([وب](https://support.plunify.com/en/2018/10/03/how-to-get-53-improvement-in-wns-from-running-placement-seeds-in-vivado/)) | 🟡 غیرعلمی | جابه‌جایی تصادفی رجیسترهای غیربحرانی → WNS در ۲۰ تا ۳۰ اجرا بین −۰.۶۹ و −۰.۱۹ ns؛ شاهد نویز جایابی Vivado |
+| A23 | **UG904** – Incremental Implementation (`read_checkpoint -incremental`) و UG949 *Reduce QoR Variability* | 🟡 وب | پایه‌ی S25 |
+
+**پیشنهاد دانلود (برای مقاله):** P33 (IEEE 4595554) — نزدیک‌ترین کار به ایده‌ی جایابی آگاه از پیکربندی؛ لازم است دقیقاً بدانیم چه دیوایس، چه نتیجه‌ای و آیا روی full bitstream با compression هم بوده است.

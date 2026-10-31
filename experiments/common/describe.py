@@ -22,6 +22,11 @@ EXPECT = {
     "S18": "Yan 2017 (r ≈ ۰٫۹۸ بین LUT٪ و gzip روی Zynq partial)؛ این مطالعه همه‌ی عوامل را با هم و با کف نویز می‌سنجد.",
     "S19": "بهینه‌سازی مبتنی بر مدل جانشین (Bayesian optimisation / SMAC) برای تنظیم ابزار FPGA در ادبیات برای timing/مساحت استفاده شده است؛ برای اندازه‌ی بیت‌استریم/زمان کانفیگ نمونه‌ای پیدا نشد.",
     "S20": "UG909 (frame کل ارتفاع clock region؛ RESET_AFTER_RECONFIG؛ SNAPPING_MODE)؛ S07.",
+    "S22": "S19 (نسخه‌ی ۱، AI بدتر از تصادفی)؛ بهینه‌سازی مبتنی بر مدل جانشین (SMAC/BO).",
+    "S23": "S03 (اشباع اندازه‌ی فشرده از حدود ۴۲٪ LUT)؛ S10؛ Tan و DeMara 2006 فقط طراحی‌های کوچک.",
+    "S24": "S18 (CV ۱۹٪ با seed)؛ Plunify: WNS بین seedها ۴۳ تا ۵۳٪ متغیر؛ UG949 (QoR variability).",
+    "S25": "IEEE 4595554 (جایابی برای کمینه کردن داده‌ی بازپیکربندی)؛ configuration sharing؛ UG904 (incremental implementation).",
+    "S26": "Tan و DeMara 2006: سیگنال‌های خارجی روی یک لبه و نزدیک منطق → partial کوچک‌تر.",
     "S21": "UG908 پیوست C (فهرست خواص bitstream)؛ S05 (زیرمجموعه‌ی دستی).",
 }
 

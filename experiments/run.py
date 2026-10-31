@@ -16,6 +16,7 @@ Commands
   python3 experiments/run.py summary              # cross-study SUMMARY.md
   python3 experiments/run.py describe             # regenerate study README.md files
   python3 experiments/run.py ml                   # ML analysis of all results (experiments/ml)
+  python3 experiments/run.py compressors          # S27: literature compressors on the bitstreams (offline)
   python3 experiments/run.py hw --part xc7a35tcpg236-1 [--repeats 5]   # optional S09
 """
 import argparse, concurrent.futures as cf, glob, importlib.util, json, os, random, shutil, sys, time
@@ -143,6 +144,19 @@ def collect(study, pt, rundir):
     for k, v in facts.items():          # metrics (m_*), pblock (pb_*), post-synthesis (s_*)
         if k.startswith(("m_", "pb_", "s_")):
             base[k] = v
+    f2 = os.path.join(rundir, "facts2.txt")
+    if os.path.isfile(f2):                  # pair mode: facts of the second revision
+        for line in open(f2, errors="replace"):
+            if "=" in line:
+                k, v = line.rstrip("\n").split("=", 1)
+                base["p2_" + k] = v
+    a, b = os.path.join(rundir, "v_u.bin"), os.path.join(rundir, "v_p2u.bin")
+    if os.path.isfile(a) and os.path.isfile(b) and lib.frame_words(base["part"]):
+        try:
+            for k, v in lib.bf.frame_diff(a, b, lib.frame_words(base["part"])).items():
+                base["pair_" + k] = v
+        except Exception as e:
+            base["pair_error"] = str(e)[:200]
     auto = {}
     ap = os.path.join(rundir, "auto_variants.csv")
     if os.path.isfile(ap):
@@ -437,6 +451,12 @@ def cmd_ml(args):
     analyze.main([load_study(os.path.basename(d).split("_")[0]) for d in study_dirs()], args)
 
 
+def cmd_compressors(args):
+    sys.path.insert(0, os.path.join(HERE, "analysis"))
+    import compressors
+    compressors.main(args)
+
+
 def cmd_hw(args):
     s = load_study("S09")
     s.run_hw(args, Ctx(), lib.find_vivado(), sys.modules[__name__], s)
@@ -462,6 +482,8 @@ def main():
     m = sub.add_parser("ml", help="machine-learning analysis over all results (experiments/ml)")
     m.add_argument("--target", default="c_ratio", help="c_ratio | nonzero_frac | c_bytes")
     m.add_argument("--folds", type=int, default=5)
+    c = sub.add_parser("compressors", help="S27: literature compressors on the produced bitstreams (offline)")
+    c.add_argument("--max", type=int, default=400)
     h = sub.add_parser("hw")
     h.add_argument("--part", required=True, help="part on your board, e.g. xc7a35tcpg236-1")
     h.add_argument("--repeats", type=int, default=5)
@@ -474,7 +496,8 @@ def main():
     h.add_argument("-j", "--jobs", type=int, default=1)
     args = ap.parse_args()
     {"preflight": cmd_preflight, "list": cmd_list, "run": cmd_run, "report": cmd_report,
-     "summary": cmd_summary, "hw": cmd_hw, "describe": cmd_describe, "ml": cmd_ml}[args.cmd](args)
+     "summary": cmd_summary, "hw": cmd_hw, "describe": cmd_describe, "ml": cmd_ml,
+     "compressors": cmd_compressors}[args.cmd](args)
 
 
 if __name__ == "__main__":

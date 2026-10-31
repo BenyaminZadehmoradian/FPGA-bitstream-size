@@ -1,0 +1,90 @@
+"""S24 - placement noise: does a floorplan make the bitstream size predictable?"""
+import lib
+from studylib import (point2, header, failures, pick, resources, ofat_rows, lanes_for, MEM_RANDOM, DEV7)
+
+META = {
+    "id": "S24",
+    "title": "نویز جایابی با و بدون floorplan",
+    "flow": "build",
+    "question": "S18 نشان داد که همان پیکربندی با seed دیگر (RTL هم‌اندازه) تا ۶۸٪ اندازه‌ی فشرده‌ی متفاوت می‌دهد. آیا pblock هم‌تراز این پراکندگی را کم می‌کند؟",
+    "hypotheses": [
+        "H1: با جایابی آزاد، CV اندازه‌ی فشرده بالای ۵٪ است (تکرار S18).",
+        "H2: با pblock هم‌تراز، CV کمتر از نصف حالت آزاد است.",
+        "H3: میانگین با pblock کمتر از میانگین آزاد است (تکرار S10 با ۱۰ نمونه)، و تفاوت معنادار است (Welch t، p < 0.01).",
+    ],
+    "independent": "seed (۱۰ مقدار) × جایابی (آزاد، pblock تمام‌ارتفاع، pblock یک CR هم‌تراز) × طراحی (۱۲٪ lane، ترکیبی).",
+    "controls": "دیوایس xc7a100t، کلاک ۱۰ ns، directiveهای پیش‌فرض.",
+    "measured": "اندازه‌ی فشرده، ستون×CR، WNS؛ میانگین، انحراف معیار، CV، بازه.",
+}
+DEVICES = DEV7
+SEEDS = list(range(1, 11))
+
+
+def points(ctx):
+    part, dev = pick(ctx, DEVICES)
+    if not part:
+        return []
+    luts, _, _ = resources(ctx, part)
+    designs = [("l12", {"LANES": lanes_for(0.12, luts), "HETERO": 1}, None),
+               ("mix", {"LANES": lanes_for(0.05, luts), "HETERO": 1, "MULT_LANES": 8, "NBRAM": 4,
+                        "MEM_N": 2, "MEM_DEPTH": 512}, MEM_RANDOM(4))]
+    modes = [("free", None), ("pb_full", {"mode": "slices", "fill": 0.7, "rows_cr": 0}),
+             ("pb_r1", {"mode": "slices", "fill": 0.7, "rows_cr": 1})]
+    pts = []
+    for dn, gen, mem in designs:
+        for mid, pb in modes:
+            for s in SEEDS:
+                pts.append(point2("%s_%s_s%02d" % (dn, mid, s), part, dict(gen, SEED=s), mem=mem, device=dev,
+                                  clock_period=10, pblock=pb, labels={"design": dn, "mode": mid, "seed": s}))
+    return pts
+
+
+def welch(a, b):
+    import math
+    ma, mb, va, vb = lib.mean(a), lib.mean(b), lib.stdev(a) ** 2, lib.stdev(b) ** 2
+    t = (ma - mb) / math.sqrt(va / len(a) + vb / len(b))
+    df = (va / len(a) + vb / len(b)) ** 2 / ((va / len(a)) ** 2 / (len(a) - 1) + (vb / len(b)) ** 2 / (len(b) - 1))
+    try:
+        from scipy.stats import t as tdist
+        p = 2 * tdist.sf(abs(t), df)
+    except Exception:
+        p = math.erfc(abs(t) / math.sqrt(2))      # normal approximation
+    return t, df, p
+
+
+def report(rows, env):
+    L = header(META, env, rows)
+    recs = ofat_rows(rows)
+    L += ["## ۳. نتایج", ""]
+    tab, stats = [], {}
+    for d in sorted({x["a"].get("design") for x in recs}):
+        for m in ("free", "pb_full", "pb_r1"):
+            cs = [x["cb"] for x in recs if x["a"].get("design") == d and x["a"].get("mode") == m and x["cb"]]
+            cc = [x["colcr"] for x in recs if x["a"].get("design") == d and x["a"].get("mode") == m and x["colcr"]]
+            ws = [x["wns"] for x in recs if x["a"].get("design") == d and x["a"].get("mode") == m and x["wns"] is not None]
+            if len(cs) < 2:
+                continue
+            stats[(d, m)] = cs
+            tab.append([d, m, len(cs), lib.fnum(lib.mean(cs)), lib.fnum(lib.stdev(cs)), lib.pct(lib.stdev(cs) / lib.mean(cs), 2),
+                        lib.fnum(min(cs)), lib.fnum(max(cs)), lib.pct((max(cs) - min(cs)) / float(min(cs)), 1),
+                        lib.fnum(lib.mean(cc), 1) if cc else "—", lib.fnum(min(ws), 2) if ws else "—"])
+    L += [lib.md_table(["طراحی", "جایابی", "n", "میانگین (B)", "انحراف معیار", "CV", "کمینه", "بیشینه", "بازه",
+                        "ستون×CR میانگین", "کمترین WNS"], tab), "", "## ۴. بررسی فرضیه‌ها", ""]
+    for d in sorted({k[0] for k in stats}):
+        fr = stats.get((d, "free"))
+        if not fr:
+            continue
+        cvf = lib.stdev(fr) / lib.mean(fr)
+        L.append("- **H1** (%s): CV آزاد = %s → %s" % (d, lib.pct(cvf, 2), "✅" if cvf > 0.05 else "❌"))
+        for m in ("pb_full", "pb_r1"):
+            pb = stats.get((d, m))
+            if not pb:
+                continue
+            cvp = lib.stdev(pb) / lib.mean(pb)
+            t, df, p = welch(fr, pb)
+            L.append("- **H2** (%s/%s): CV %s در برابر %s → %s" % (d, m, lib.pct(cvp, 2), lib.pct(cvf, 2), "✅" if cvp < cvf / 2 else "❌"))
+            L.append("- **H3** (%s/%s): میانگین %s در برابر %s B (%s)، Welch t = %.2f، p = %.2g → %s" % (
+                d, m, lib.fnum(lib.mean(pb)), lib.fnum(lib.mean(fr)), lib.pct(lib.mean(pb) / lib.mean(fr) - 1, 1), t, p,
+                "✅" if lib.mean(pb) < lib.mean(fr) and p < 0.01 else "❌"))
+    L.append("")
+    return "\n".join(L + failures(rows))

@@ -32,6 +32,9 @@
 #                        BITSTREAM.* / CONFIG_* property of this device
 #   auto_compress_too    1 = each auto variant is also written with COMPRESS
 #   auto_range           {first count}: only that slice of the auto variants
+#   io_place             {mode near|far|scatter cr X0Y0}: pin locations (see place_ios)
+#   pair_generics        generics of a second revision built after the first one
+#   pair_incremental     1 = the second revision uses read_checkpoint -incremental
 #   cct, cct_args        calc_config_time for every variant
 #
 # Every variant is written from a FRESH open_checkpoint of the routed design,
@@ -376,32 +379,91 @@ proc auto_variants {} {
     return $out
 }
 
-set facts [open facts.txt w]
-fact $facts vivado_version [version -short]
-fact $facts part [cfg part]
-fact $facts start_time [clock format [clock seconds] -format {%Y-%m-%dT%H:%M:%S}]
+# ----------------------------------------------------------------------------- I/O placement
+# io_place {mode near|far|scatter cr X0Y0 iostd LVCMOS33}: pin every top-level port
+# except clk on bonded IOBs - all in clock region `cr` (near), all in the clock
+# region farthest from it (far), or round-robin over every clock region (scatter).
+proc place_ios {spec facts} {
+    set mode [pb_get $spec mode near]
+    set cr0  [pb_get $spec cr X0Y0]
+    set std  [pb_get $spec iostd LVCMOS33]
+    set ports [lsort [get_ports -quiet -filter {NAME != clk && (DIRECTION == IN || DIRECTION == OUT)}]]
+    set sites [get_sites -quiet -filter {SITE_TYPE =~ IOB* && IS_BONDED}]
+    set bycr {}
+    foreach st $sites c [get_property CLOCK_REGION $sites] {
+        if {$c ne ""} { dict lappend bycr $c $st }
+    }
+    set crs [lsort [dict keys $bycr]]
+    if {$mode eq "far"} {
+        # the clock region with the largest Manhattan distance from cr0
+        regexp {X(\d+)Y(\d+)} $cr0 -> x0 y0
+        set best ""; set bd -1
+        foreach c $crs {
+            regexp {X(\d+)Y(\d+)} $c -> x y
+            set d [expr {abs($x - $x0) + abs($y - $y0)}]
+            if {$d > $bd} { set bd $d; set best $c }
+        }
+        set order [list $best]
+    } elseif {$mode eq "scatter"} {
+        set order $crs
+    } else {
+        set order [list $cr0]
+        if {![dict exists $bycr $cr0]} {
+            # no IOB in that region: nearest one in the same row
+            regexp {X(\d+)Y(\d+)} $cr0 -> x0 y0
+            set best ""; set bd 999
+            foreach c $crs {
+                regexp {X(\d+)Y(\d+)} $c -> x y
+                set d [expr {abs($x - $x0) * 10 + abs($y - $y0)}]
+                if {$d < $bd} { set bd $d; set best $c }
+            }
+            set order [list $best]
+        }
+    }
+    set pools {}
+    foreach c $order { if {[dict exists $bycr $c]} { lappend pools [lsort [dict get $bycr $c]] } }
+    if {[llength $pools] == 0} { fact $facts io_error "no bonded IOB in $order"; return }
+    set idx [lrepeat [llength $pools] 0]
+    set used {}
+    set i 0
+    foreach pt $ports {
+        set placed 0
+        for {set tries 0} {$tries < 400 && !$placed} {incr tries} {
+            set pi [expr {$i % [llength $pools]}]
+            incr i
+            set pool [lindex $pools $pi]
+            set k [lindex $idx $pi]
+            if {$k >= [llength $pool]} { continue }
+            lset idx $pi [expr {$k + 1}]
+            set st [lindex $pool $k]
+            set pin [get_package_pins -quiet -of_objects [get_sites $st]]
+            if {$pin eq ""} { continue }
+            if {[catch {
+                set_property PACKAGE_PIN $pin $pt
+                set_property IOSTANDARD $std $pt
+            }]} { continue }
+            lappend used [get_property CLOCK_REGION [get_sites $st]]
+            set placed 1
+        }
+    }
+    fact $facts io_mode $mode
+    fact $facts io_placed [llength $used]
+    fact $facts io_regions [lsort -unique $used]
+}
 
-set status [catch {
-    # ---------------- constraints ----------------
-    set xdc {}
-    if {[cfg clock_period 0] > 0} {
-        lappend xdc "create_clock -period [cfg clock_period] -name clk \[get_ports clk\]"
-    }
-    foreach l [cfg xdc_lines {}] { lappend xdc $l }
-    if {[llength $xdc]} {
-        set fh [open constraints.xdc w]
-        puts $fh [join $xdc "\n"]
-        close $fh
-        read_xdc constraints.xdc
-    }
+# ----------------------------------------------------------------------------- one implementation
+# synth -> opt -> (pblock) -> (incremental) -> place -> route; used for the main design
+# and, in pair mode, for the second revision of the design.
+proc implement {generics facts tag incremental} {
     # ---------------- synthesis ----------------
     foreach f [cfg rtl] { read_verilog $f }
     foreach m [cfg mems] { read_mem $m }
     set sargs [list -top [cfg top top] -part [cfg part]]
-    dict for {k v} [cfg generics {}] { lappend sargs -generic "$k=$v" }
+    dict for {k v} $generics { lappend sargs -generic "$k=$v" }
     foreach a [cfg synth_args {}] { lappend sargs $a }
     synth_design {*}$sargs
-    stage_done synth
+    stage_done synth$tag
+    if {[llength [cfg io_place {}]]} { place_ios [cfg io_place] $facts }
     foreach c [cfg tcl_post_synth {}] {
         if {[catch {uplevel #0 $c} e]} { puts "WARNING: tcl_post_synth '$c': $e" }
     }
@@ -421,9 +483,13 @@ set status [catch {
         opt_design {*}$oargs
     }
     if {[cfg power_opt 0]} { power_opt_design }
-    stage_done opt
+    stage_done opt$tag
     if {[llength [cfg pblock {}]]} {
         make_pblock [cfg pblock] $facts
+    }
+    if {$incremental ne ""} {
+        read_checkpoint -incremental $incremental
+        stage_done "read_incremental"
     }
     # "-directive" cannot be combined with other options (Vivado 2025.2)
     if {[llength [cfg place_args {}]] && [cfg place_directive Default] eq "Default"} {
@@ -433,14 +499,35 @@ set status [catch {
     }
     if {[cfg post_place_power_opt 0]} { power_opt_design }
     if {[cfg phys_opt ""] ne ""} { phys_opt_design -directive [cfg phys_opt] }
-    stage_done place
+    stage_done place$tag
     if {[llength [cfg route_args {}]] && [cfg route_directive Default] eq "Default"} {
         route_design {*}[cfg route_args {}]
     } else {
         route_design -directive [cfg route_directive Default] {*}[cfg route_args {}]
     }
     if {[cfg post_route_phys_opt ""] ne ""} { phys_opt_design -directive [cfg post_route_phys_opt] }
-    stage_done route
+    stage_done route$tag
+}
+
+set facts [open facts.txt w]
+fact $facts vivado_version [version -short]
+fact $facts part [cfg part]
+fact $facts start_time [clock format [clock seconds] -format {%Y-%m-%dT%H:%M:%S}]
+
+set status [catch {
+    # ---------------- constraints ----------------
+    set xdc {}
+    if {[cfg clock_period 0] > 0} {
+        lappend xdc "create_clock -period [cfg clock_period] -name clk \[get_ports clk\]"
+    }
+    foreach l [cfg xdc_lines {}] { lappend xdc $l }
+    if {[llength $xdc]} {
+        set fh [open constraints.xdc w]
+        puts $fh [join $xdc "\n"]
+        close $fh
+        read_xdc constraints.xdc
+    }
+    implement [cfg generics {}] $facts "" ""
 
     report_utilization -file util.rpt
     report_route_status -file route.rpt
@@ -546,6 +633,39 @@ set status [catch {
         stage_done "bitstream_$vname"
     }
     close $outs
+
+    # ---------------- pair mode: a second revision of the design ----------------
+    # Same flow with pair_generics, optionally starting from the first design's
+    # routed checkpoint (incremental implementation). collect() compares the two
+    # uncompressed bitstreams frame by frame (= difference-based partial bitstream).
+    if {[llength [cfg pair_generics {}]]} {
+        catch {remove_files [get_files -quiet]}
+        if {[file exists constraints.xdc]} { read_xdc constraints.xdc }
+        set f2 [open facts2.txt w]
+        set inc ""
+        if {[cfg pair_incremental 0]} { set inc [file normalize routed.dcp] }
+        implement [cfg pair_generics] $f2 "_p2" $inc
+        report_utilization -file util2.rpt
+        catch {report_incremental_reuse -file reuse2.rpt}
+        if {[cfg metrics 1]} { catch {metrics $f2} }
+        close $f2
+        set outs [open outputs.csv a]
+        downgrade_drcs
+        foreach {vn comp} {p2u FALSE p2c TRUE} {
+            set ok 1; set err ""
+            if {[catch {
+                set_property BITSTREAM.GENERAL.COMPRESS $comp [current_design]
+                write_bitstream -force -bin_file v_$vn.bit
+            } e]} { set ok 0; set err $e }
+            regsub -all {[,\r\n]+} $err { } err
+            puts $outs "$vn,$ok,$err,v_$vn.bin"
+            flush $outs
+            catch {file delete -force v_$vn.bit}
+        }
+        close $outs
+        close_design
+        stage_done pair
+    }
 } msg]
 
 fact $facts end_time [clock format [clock seconds] -format {%Y-%m-%dT%H:%M:%S}]

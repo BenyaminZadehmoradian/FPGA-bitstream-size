@@ -108,3 +108,60 @@ def analyse(path, frame_words=None):
 if __name__ == "__main__":
     fw = int(sys.argv[2]) if len(sys.argv) > 2 else None
     print(analyse(sys.argv[1], fw))
+
+
+# --------------------------------------------------------------------------- frame-level helpers
+def frames_of(path, frame_words):
+    """List of frames (tuples of words) of the FDRI payload of a bitstream, in write order."""
+    words = words_after_sync(open(path, "rb").read())
+    if words is None:
+        return []
+    fdri, _, _ = parse(words)
+    n = len(fdri) // frame_words
+    return [tuple(fdri[k * frame_words:(k + 1) * frame_words]) for k in range(n)]
+
+
+def frame_diff(path_a, path_b, frame_words):
+    """Frames that differ between two UNCOMPRESSED full bitstreams of the same device.
+    This is the payload of a difference-based partial bitstream from A to B."""
+    a, b = frames_of(path_a, frame_words), frames_of(path_b, frame_words)
+    n = min(len(a), len(b))
+    diff = [k for k in range(n) if a[k] != b[k]]
+    runs = sum(1 for i, k in enumerate(diff) if i == 0 or diff[i - 1] != k - 1)
+    return {"frames_a": len(a), "frames_b": len(b), "diff_frames": len(diff),
+            "diff_frac": len(diff) / n if n else None, "diff_runs": runs,
+            # partial bitstream estimate: frame data + one FAR/command header (~8 words) per run
+            "diff_bytes_est": 4 * (len(diff) * frame_words + 8 * runs + 30)}
+
+
+def compressor_sizes(path, frame_words):
+    """Bytes of the FDRI payload under several compression schemes from the literature."""
+    import zlib, lzma, bz2
+    frames = frames_of(path, frame_words)
+    if not frames:
+        return {}
+    fb = 4 * frame_words
+    raw = b"".join(struct.pack(">%dI" % frame_words, *f) for f in frames)
+    nz = [k for k, f in enumerate(frames) if any(f)]
+    runs = sum(1 for i, k in enumerate(nz) if i == 0 or nz[i - 1] != k - 1)
+    uniq = {}
+    for f in frames:
+        if any(f):
+            uniq[f] = uniq.get(f, 0) + 1
+    # word-level run-length (value, count) pairs, 2 words per run
+    rle_runs, prev = 0, None
+    for w in struct.unpack(">%dI" % (len(raw) // 4), raw):
+        if w != prev:
+            rle_runs += 1
+            prev = w
+    nzraw = b"".join(struct.pack(">%dI" % frame_words, *frames[k]) for k in nz)
+    return {
+        "raw": len(raw),
+        "zero_frame_removal": len(nz) * fb + runs * 32,            # Sellers 2009 / Tan & DeMara 2006
+        "frame_dedup": len(uniq) * fb + len(nz) * 8 + runs * 32,    # MFW-like: unique frames + address list
+        "word_rle": rle_runs * 8,                                   # Hauck & Wilson 1999 style
+        "zlib9": len(zlib.compress(raw, 9)),
+        "lzma9": len(lzma.compress(raw, preset=9)),
+        "bz2_9": len(bz2.compress(raw, 9)),
+        "zfr_then_zlib": len(zlib.compress(nzraw, 9)) + runs * 32,  # frame removal + LZ (Koch 2009-like)
+    }
