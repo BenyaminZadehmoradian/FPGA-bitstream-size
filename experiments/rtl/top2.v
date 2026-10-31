@@ -194,17 +194,30 @@ module top2 #(
     endgenerate
 
     // ---------------- shift-register chains ----------------
+    // Every chain needs a DIFFERENT input net: with identical inputs Vivado
+    // merges the equivalent registers and the XOR reduction of identical chains
+    // cancels to a constant, so all chains are removed (seen in S15 v1 with
+    // SR_N = 64 > 32: chains k and k+32 had the same input).
     wire [SR_N > 0 ? SR_N-1 : 0 : 0] srq;
+    function [31:0] srmask;           // distinct constant mask per chain
+        input integer x;
+        reg [31:0] h;
+        begin
+            h = x * 32'h9E37_79B9 + 32'h7F4A_7C15 + SEED;
+            h = (h ^ (h >> 15)) * 32'h85EB_CA6B;
+            srmask = (h ^ (h >> 13)) | 32'h0000_0101;
+        end
+    endfunction
     generate
         genvar k;
         for (k = 0; k < SR_N; k = k + 1) begin : SR
             if (SR_STYLE == 0) begin : srl
                 reg [SR_LEN-1:0] r = {SR_LEN{1'b0}};
-                always @(posedge clk) r <= {r[SR_LEN-2:0], din_q[k % IO_W] ^ cnt[k % 32]};
+                always @(posedge clk) r <= {r[SR_LEN-2:0], din_q[k % IO_W] ^ (^(cnt & srmask(k)))};
                 assign srq[k] = r[SR_LEN-1];
             end else begin : ff
                 (* srl_style = "register" *) reg [SR_LEN-1:0] r = {SR_LEN{1'b0}};
-                always @(posedge clk) r <= {r[SR_LEN-2:0], din_q[k % IO_W] ^ cnt[k % 32]};
+                always @(posedge clk) r <= {r[SR_LEN-2:0], din_q[k % IO_W] ^ (^(cnt & srmask(k)))};
                 assign srq[k] = r[SR_LEN-1];
             end
         end

@@ -1,0 +1,124 @@
+feature,r2_drop
+m_place_colcr,0.48494845505461576
+ff_pct,0.17034137393876
+m_all_colcr,0.0646830627949953
+m_route_colcr,0.06139118904855822
+lut_pct,0.04446094568113921
+m_bbox_w,0.027825570129833617
+bram_pct,0.01924939734049226
+m_bbox_h,0.010309188811333586
+m_nets,0.009137392741003803
+m_place_tiles,0.006436080518630414
+m_carry,0.006033516014167866
+m_lut5,0.0048326181246099555
+m_lut1,0.003846002057836628
+m_route_tiles,0.003014328931343897
+m_lut6,0.002714736005458387
+m_lut2,0.0024596122422363286
+m_lut4,0.002082968259248266
+m_lut3,0.0019329467981172143
+m_ibuf,0.0014209684826151925
+m_route_cols,0.0010817461020833363
+k_clock_period,0.0008827268104828967
+dsp_pct,0.000510676927114142
+k_phys_opt=Explore,0.0004236954049427011
+k_synth_args=default,0.00037677624513475115
+k_opt_directive=default,0.00035555914031474954
+m_control_sets,0.00032480131223680433
+m_lutram,0.0003153766643640399
+m_place_crs,0.00019271471318193622
+k_place=AltSpreadLogic_high,0.00011968456438049113
+k_place=ExtraNetDelay_high,0.0001172812339573115
+g_HETERO,0.0001012864930583568
+k_synth_args=-directive AlternateRoutability,9.316854166093957e-05
+k_route=AggressiveExplore,8.284232956568882e-05
+k_top=top2,7.227280410033732e-05
+k_place=Default,7.194976366294181e-05
+k_opt_directive=RuntimeOptimized,6.267380529739963e-05
+k_synth_args=-directive AreaOptimized_high,5.448974889220803e-05
+k_place=WLDrivenBlockPlacement,4.075316104824367e-05
+k_place=ExtraTimingOpt,4.059286543903973e-05
+k_route=Default,2.753372944842347e-05
+k_opt_directive=ExploreSequentialArea,2.3728407387428873e-05
+k_opt_directive=ExploreArea,2.158451484284729e-05
+k_place=EarlyBlockPlacement,1.8070572686204046e-05
+k_synth_args=-flatten_hierarchy none,1.6512500426655308e-05
+m_ports,1.0015608730449265e-05
+k_synth_args=-directive PowerOptimized_high,5.929806556248529e-06
+k_place=Explore,3.254813633093434e-06
+m_mmcm,0.0
+k_place=AltSpreadLogic_low,0.0
+k_place=AltSpreadLogic_medium,0.0
+k_place=Auto_1,0.0
+k_place=Auto_2,0.0
+k_place=Auto_3,0.0
+k_place=Quick,0.0
+k_place=RuntimeOptimized,0.0
+k_place=SpreadLogic_high,0.0
+k_route=AdvancedSkewModeling,0.0
+k_route=AlternateCLBRouting,0.0
+k_route=HigherDelayCost,0.0
+k_route=MoreGlobalIterations,0.0
+k_route=Quick,0.0
+k_route=RuntimeOptimized,0.0
+k_opt_directive=AddRemap,0.0
+k_opt_directive=Default,0.0
+k_opt_directive=ExploreWithRemap,0.0
+k_opt_directive=NoBramPowerOpt,0.0
+k_phys_opt=AddRetime,0.0
+k_phys_opt=AggressiveFanoutOpt,0.0
+k_phys_opt=AlternateFlowWithRetiming,0.0
+k_phys_opt=AlternateReplication,0.0
+k_phys_opt=Default,0.0
+k_phys_opt=ExploreWithAggressiveHoldFix,0.0
+k_phys_opt=ExploreWithHoldFix,0.0
+k_synth_args=-bufg 0,0.0
+k_synth_args=-cascade_dsp force,0.0
+k_synth_args=-cascade_dsp tree,0.0
+k_synth_args=-control_set_opt_threshold 0,0.0
+k_synth_args=-control_set_opt_threshold 1,0.0
+k_synth_args=-control_set_opt_threshold 16,0.0
+k_synth_args=-directive AreaMapLargeShiftRegToBRAM,0.0
+k_synth_args=-directive AreaMultThresholdDSP,0.0
+k_synth_args=-directive FewerCarryChains,0.0
+k_synth_args=-directive LogicCompaction,0.0
+k_synth_args=-directive PowerOptimized_medium,0.0
+k_synth_args=-fanout_limit 64,0.0
+k_synth_args=-flatten_hierarchy full,0.0
+k_synth_args=-fsm_extraction gray,0.0
+k_synth_args=-fsm_extraction johnson,0.0
+k_synth_args=-fsm_extraction off,0.0
+k_synth_args=-fsm_extraction one_hot,0.0
+k_synth_args=-global_retiming on,0.0
+k_synth_args=-keep_equivalent_registers,0.0
+k_synth_args=-max_dsp 0,0.0
+k_synth_args=-no_lc,0.0
+k_synth_args=-no_srlextract,0.0
+k_synth_args=-no_timing_driven,0.0
+k_synth_args=-resource_sharing off,0.0
+k_synth_args=-resource_sharing on,0.0
+k_synth_args=-retiming,0.0
+k_synth_args=-shreg_min_size 33,0.0
+k_synth_args=-shreg_min_size 5,0.0
+k_post_route_phys_opt=AggressiveExplore,0.0
+k_post_route_phys_opt=Explore,0.0
+k_post_route_phys_opt=default,0.0
+m_obuf,-6.898797933363454e-08
+k_synth_args=-max_bram 0,-1.8943672170035341e-07
+k_synth_args=-fsm_extraction sequential,-4.4737891422563793e-07
+k_place=ExtraNetDelay_low,-7.401010449425982e-07
+k_synth_args=-directive PerformanceOptimized,-1.591209536759841e-06
+k_opt_directive=Explore,-2.337684463635803e-06
+m_bufg,-3.5900465955363003e-06
+k_top=real_top,-5.229621333509016e-06
+k_place=SpreadLogic_low,-5.651032488325214e-06
+m_srl,-6.027356114932659e-06
+k_phys_opt=default,-1.4906856258707358e-05
+k_place=ExtraPostPlacementOpt,-1.6030155758852692e-05
+k_phys_opt=AggressiveExplore,-2.6048809634957593e-05
+k_route=NoTimingRelaxation,-2.7349036740096366e-05
+m_muxf,-2.9603917572611494e-05
+k_synth_args=-directive AreaOptimized_medium,-3.0136699901412987e-05
+k_synth_args=-directive RuntimeOptimized,-3.775474554366998e-05
+k_route=Explore,-3.906168723008196e-05
+m_place_cols,-0.00018737786928985312

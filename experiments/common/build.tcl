@@ -425,11 +425,20 @@ set status [catch {
     if {[llength [cfg pblock {}]]} {
         make_pblock [cfg pblock] $facts
     }
-    place_design -directive [cfg place_directive Default] {*}[cfg place_args {}]
+    # "-directive" cannot be combined with other options (Vivado 2025.2)
+    if {[llength [cfg place_args {}]] && [cfg place_directive Default] eq "Default"} {
+        place_design {*}[cfg place_args {}]
+    } else {
+        place_design -directive [cfg place_directive Default] {*}[cfg place_args {}]
+    }
     if {[cfg post_place_power_opt 0]} { power_opt_design }
     if {[cfg phys_opt ""] ne ""} { phys_opt_design -directive [cfg phys_opt] }
     stage_done place
-    route_design -directive [cfg route_directive Default] {*}[cfg route_args {}]
+    if {[llength [cfg route_args {}]] && [cfg route_directive Default] eq "Default"} {
+        route_design {*}[cfg route_args {}]
+    } else {
+        route_design -directive [cfg route_directive Default] {*}[cfg route_args {}]
+    }
     if {[cfg post_route_phys_opt ""] ne ""} { phys_opt_design -directive [cfg post_route_phys_opt] }
     stage_done route
 
