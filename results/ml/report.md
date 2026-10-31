@@ -2,7 +2,7 @@
 
 > ساخته‌شده با `python3 experiments/run.py ml --target c_ratio`. داده: `dataset.csv` (هر سطر = یک نقطه با variant بدون و با compression).
 
-- تعداد نقاط: **762** از مطالعه‌های S01, S02, S03, S04, S06, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S21, S22
+- تعداد نقاط: **900** از مطالعه‌های S01, S02, S03, S04, S06, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S21, S22, S23, S24, S25, S26
 - هدف: `c_ratio` (اندازه‌ی فشرده / اندازه‌ی کامل دیوایس)
 
 ## ۱. دقت پیش‌بینی
@@ -11,21 +11,21 @@
 
 | ویژگی‌ها | مدل | n | تعداد ویژگی | R² kfold | MAE kfold | R² leave-study-out | MAE leave-study-out |
 |---|---|---|---|---|---|---|---|
-| A_synthesis | ridge | 677 | 7 | 0.568 | 0.0547 | 0.319 | 0.0673 |
-| A_synthesis | random_forest | 677 | 7 | 0.764 | 0.0386 | 0.611 | 0.0535 |
-| A_synthesis | gradient_boosting | 677 | 7 | 0.753 | 0.0394 | 0.499 | 0.0586 |
-| B_resources | ridge | 762 | 4 | 0.569 | 0.0643 | 0.469 | 0.0717 |
-| B_resources | random_forest | 762 | 4 | 0.800 | 0.0387 | 0.591 | 0.0597 |
-| B_resources | gradient_boosting | 762 | 4 | 0.801 | 0.0395 | 0.616 | 0.0576 |
-| B_resources@C_rows | ridge | 664 | 4 | 0.494 | 0.0605 | -0.035 | 0.0813 |
-| B_resources@C_rows | random_forest | 664 | 4 | 0.777 | 0.0352 | 0.495 | 0.0555 |
-| B_resources@C_rows | gradient_boosting | 664 | 4 | 0.781 | 0.0352 | 0.456 | 0.0579 |
-| C_footprint | ridge | 664 | 31 | 0.947 | 0.0173 | -11.918 | 0.0794 |
-| C_footprint | random_forest | 664 | 31 | 0.959 | 0.0122 | 0.849 | 0.0292 |
-| C_footprint | gradient_boosting | 664 | 31 | 0.964 | 0.0119 | 0.868 | 0.0272 |
-| D_all | ridge | 664 | 123 | 0.946 | 0.0177 | -12.545 | 0.0852 |
-| D_all | random_forest | 664 | 123 | 0.958 | 0.0123 | 0.851 | 0.0293 |
-| D_all | gradient_boosting | 664 | 123 | 0.964 | 0.0119 | 0.868 | 0.0276 |
+| A_synthesis | ridge | 815 | 7 | 0.612 | 0.0582 | 0.442 | 0.0685 |
+| A_synthesis | random_forest | 815 | 7 | 0.788 | 0.0412 | 0.682 | 0.0515 |
+| A_synthesis | gradient_boosting | 815 | 7 | 0.784 | 0.0413 | 0.673 | 0.0525 |
+| B_resources | ridge | 900 | 4 | 0.596 | 0.0666 | 0.514 | 0.0733 |
+| B_resources | random_forest | 900 | 4 | 0.806 | 0.0399 | 0.611 | 0.0593 |
+| B_resources | gradient_boosting | 900 | 4 | 0.811 | 0.0408 | 0.620 | 0.0589 |
+| B_resources@C_rows | ridge | 802 | 4 | 0.539 | 0.0647 | 0.218 | 0.0808 |
+| B_resources@C_rows | random_forest | 802 | 4 | 0.788 | 0.0372 | 0.483 | 0.0598 |
+| B_resources@C_rows | gradient_boosting | 802 | 4 | 0.797 | 0.0377 | 0.472 | 0.0605 |
+| C_footprint | ridge | 802 | 31 | 0.929 | 0.0205 | 0.790 | 0.0316 |
+| C_footprint | random_forest | 802 | 31 | 0.951 | 0.0129 | 0.822 | 0.0280 |
+| C_footprint | gradient_boosting | 802 | 31 | 0.964 | 0.0124 | 0.873 | 0.0253 |
+| D_all | ridge | 802 | 123 | 0.925 | 0.0208 | 0.577 | 0.0390 |
+| D_all | random_forest | 802 | 123 | 0.951 | 0.0130 | 0.822 | 0.0281 |
+| D_all | gradient_boosting | 802 | 123 | 0.962 | 0.0127 | 0.866 | 0.0267 |
 
 تفسیر:
 
@@ -35,30 +35,30 @@
 
 ## ۲. اهمیت عوامل (permutation importance)
 
-مدل: بهترین مدلِ مجموعه‌ی **D_all** (`gradient_boosting`، R² = 0.964) — همه‌ی عوامل با هم. افت R² وقتی هر ویژگی در داده‌ی آزمون به‌هم ریخته شود:
+مدل: بهترین مدلِ مجموعه‌ی **D_all** (`gradient_boosting`، R² = 0.962) — همه‌ی عوامل با هم. افت R² وقتی هر ویژگی در داده‌ی آزمون به‌هم ریخته شود:
 
 | رتبه | ویژگی | افت R² |
 |---|---|---|
-| 1 | m_place_colcr | 0.4849 |
-| 2 | ff_pct | 0.1703 |
-| 3 | m_all_colcr | 0.0647 |
-| 4 | m_route_colcr | 0.0614 |
-| 5 | lut_pct | 0.0445 |
-| 6 | m_bbox_w | 0.0278 |
-| 7 | bram_pct | 0.0192 |
-| 8 | m_bbox_h | 0.0103 |
-| 9 | m_nets | 0.0091 |
-| 10 | m_place_tiles | 0.0064 |
-| 11 | m_carry | 0.0060 |
-| 12 | m_lut5 | 0.0048 |
-| 13 | m_lut1 | 0.0038 |
-| 14 | m_route_tiles | 0.0030 |
-| 15 | m_lut6 | 0.0027 |
-| 16 | m_lut2 | 0.0025 |
-| 17 | m_lut4 | 0.0021 |
-| 18 | m_lut3 | 0.0019 |
-| 19 | m_ibuf | 0.0014 |
-| 20 | m_route_cols | 0.0011 |
+| 1 | m_place_colcr | 0.5427 |
+| 2 | ff_pct | 0.2604 |
+| 3 | lut_pct | 0.0824 |
+| 4 | m_bbox_w | 0.0612 |
+| 5 | m_all_colcr | 0.0291 |
+| 6 | bram_pct | 0.0220 |
+| 7 | m_route_colcr | 0.0210 |
+| 8 | m_carry | 0.0175 |
+| 9 | m_bbox_h | 0.0096 |
+| 10 | m_place_tiles | 0.0050 |
+| 11 | m_lut1 | 0.0046 |
+| 12 | m_lut5 | 0.0041 |
+| 13 | m_lut6 | 0.0032 |
+| 14 | m_nets | 0.0031 |
+| 15 | m_lut4 | 0.0029 |
+| 16 | m_lut3 | 0.0027 |
+| 17 | m_ibuf | 0.0026 |
+| 18 | m_route_tiles | 0.0024 |
+| 19 | m_route_cols | 0.0016 |
+| 20 | m_control_sets | 0.0012 |
 
 ## ۳. محدودیت‌ها
 

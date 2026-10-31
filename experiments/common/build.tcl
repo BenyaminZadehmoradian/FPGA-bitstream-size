@@ -447,6 +447,10 @@ proc place_ios {spec facts} {
             set st [lindex $pool $k]
             set pin [get_package_pins -quiet -of_objects [get_sites $st]]
             if {$pin eq ""} { continue }
+            # keep clock-capable pins free for clk (scatter used them all: "IO Clock Placer failed")
+            set cc 0
+            catch {set cc [get_property IS_CLK_CAPABLE $pin]}
+            if {$cc eq "1"} { continue }
             if {[catch {
                 set_property PACKAGE_PIN $pin $pt
                 set_property IOSTANDARD $std $pt
