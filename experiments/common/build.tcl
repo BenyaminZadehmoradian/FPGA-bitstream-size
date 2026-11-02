@@ -459,6 +459,9 @@ proc place_ios {spec facts} {
             set placed 1
         }
     }
+    # clk keeps a free (clock-capable) pin but must use the same I/O standard: once
+    # every bank holds LVCMOS33 pins, a default-standard clk (LVCMOS18) has no bank left
+    catch {set_property IOSTANDARD $std [get_ports -quiet clk]}
     fact $facts io_mode $mode
     fact $facts io_placed [llength $used]
     fact $facts io_regions [lsort -unique $used]
