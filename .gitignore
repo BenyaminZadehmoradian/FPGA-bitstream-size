@@ -11,3 +11,6 @@ experiments/S*/results/
 experiments/SUMMARY.md
 experiments/ml/results/
 experiments/analysis/results/
+
+# cafe runs
+cafe_runs/
