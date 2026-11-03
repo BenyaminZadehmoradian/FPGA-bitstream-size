@@ -30,6 +30,9 @@ def load_demand(path, ports_csv=None):
     return d, kv
 
 
+SITES = "sites_v2.csv"   # v2: block RAM selected by site name (v1 missed RAMB36 on 7-series)
+
+
 def cache_dir(part):
     base = Path(os.environ.get("CAFE_CACHE", Path(__file__).resolve().parents[1] / "cafe_runs" / "_devices"))
     return base / part
@@ -71,7 +74,7 @@ def cmd_optimize(a):
         if not viv.available():
             sys.exit(f"cafe: '{a.vivado}' not found - source Vivado's settings64.sh first")
         pdir = out / "prepare"
-        job = {"device_csv": str(cache_dir(a.part or "unknown") / "sites.csv") if a.part else str(pdir / "sites.csv"),
+        job = {"device_csv": str(cache_dir(a.part or "unknown") / SITES) if a.part else str(pdir / SITES),
                "xdc": [str(Path(x).resolve()) for x in a.xdc or []]}
         if a.dcp:
             job["dcp"] = str(Path(a.dcp).resolve())
@@ -87,7 +90,8 @@ def cmd_optimize(a):
             pdir.mkdir(parents=True, exist_ok=True)
             x.write_text(f"create_clock -period {per} -name {port} [get_ports {port}]\n")
             job["xdc"].append(str(x))
-        if (pdir / "DONE").exists() and (pdir / "synth.dcp").exists() and not a.fresh:
+        if (pdir / "DONE").exists() and (pdir / "synth.dcp").exists() and not a.fresh \
+                and (Path(job["device_csv"]).exists() or (cache_dir(a.part or "unknown") / SITES).exists()):
             log("prepare: reusing previous synthesis")
         else:
             log("prepare: synthesis and device export ...")
@@ -99,12 +103,12 @@ def cmd_optimize(a):
         part = kv.get("part", a.part)
         sites = Path(job["device_csv"])
         if not sites.exists():
-            sites = pdir / "sites.csv"
+            sites = pdir / SITES
         cdir = cache_dir(part)
-        if not (cdir / "sites.csv").exists() and sites.exists():
+        if not (cdir / SITES).exists() and sites.exists():
             cdir.mkdir(parents=True, exist_ok=True)
-            shutil.copy(sites, cdir / "sites.csv")
-        dev = dv.load(cdir / "sites.csv" if (cdir / "sites.csv").exists() else sites, part)
+            shutil.copy(sites, cdir / SITES)
+        dev = dv.load(cdir / SITES if (cdir / SITES).exists() else sites, part)
         if int(float(kv.get("uram", 0) or 0)):
             log("WARNING: the design uses URAM; URAM columns are not modelled (they are left to Vivado)")
         synth_dcp = str(pdir / "synth.dcp")

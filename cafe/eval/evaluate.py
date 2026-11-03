@@ -103,7 +103,9 @@ def run_pair(name, dev, a):
         return
     period = round(max(1.0, (relaxed - wns) * 1.10), 2)
     (d / "period.txt").write_text(f"{period}\n")
-    # 2. cafe + directive baselines
+    # 2. cafe + directive baselines (--redo: re-run the selection; finished jobs are reused)
+    if a.redo and (d / "cafe" / "summary.json").exists():
+        (d / "cafe" / "summary.json").unlink()
     if not (d / "cafe" / "summary.json").exists():
         print(f"[eval] {name}@{dev}: cafe at {period} ns (calibration WNS {wns} at {relaxed} ns)", flush=True)
         cafe(common + ["--clock", f"clk={period}", "-k", a.k, "--baseline-directives", *DIRECTIVES,
@@ -206,6 +208,7 @@ def main():
     r.add_argument("--only", nargs="+", default=["*"], help="fnmatch on design@device")
     r.add_argument("--vivado")
     r.add_argument("--mock", action="store_true")
+    r.add_argument("--redo", action="store_true", help="re-run cafe for the selected pairs (finished jobs are reused)")
     sub.add_parser("report")
     sub.add_parser("list")
     a = p.parse_args()

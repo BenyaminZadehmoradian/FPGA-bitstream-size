@@ -33,7 +33,9 @@ proc export_sites {fname} {
     set tmp $fname.tmp
     set fh [open $tmp w]
     puts $fh "site,type,x,y,rpm_x,rpm_y,tile_col,cr"
-    set filter {SITE_TYPE =~ SLICE* || SITE_TYPE =~ RAMB36* || SITE_TYPE =~ RAMB18* || SITE_TYPE =~ DSP*}
+    # by NAME: on 7-series the block-RAM site types are RAMBFIFO36E1 / FIFO18E1,
+    # so a SITE_TYPE filter (RAMB36*) silently dropped all RAMB36 and half the RAMB18
+    set filter {SITE_TYPE =~ SLICE* || NAME =~ RAMB36_X* || NAME =~ RAMB18_X* || NAME =~ DSP*}
     # per tile: its COLUMN applies to every site in it
     foreach t [get_tiles -quiet -of_objects [get_sites -quiet -filter $filter]] {
         set col [get_property COLUMN $t]
