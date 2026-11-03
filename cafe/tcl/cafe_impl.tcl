@@ -136,7 +136,8 @@ set status [catch {
     catch { set tp [get_timing_paths -quiet -max_paths 1 -setup]; if {$tp ne ""} { r wns [get_property SLACK $tp] } }
     catch { set tp [get_timing_paths -quiet -max_paths 1 -hold];  if {$tp ne ""} { r whs [get_property SLACK $tp] } }
     catch {
-        set s [report_timing_summary -quiet -no_header -no_detailed_paths -return_string]
+        report_timing_summary -quiet -no_header -no_detailed_paths -file timing.rpt
+        set fh [open timing.rpt r]; set s [read $fh]; close $fh
         if {[regexp {WNS\(ns\)\s+TNS\(ns\).*?\n\s*-+.*?\n\s*(\S+)\s+(\S+)\s+(\d+)} $s -> w tns nf]} { r tns $tns; r failing_endpoints $nf }
     }
     catch {

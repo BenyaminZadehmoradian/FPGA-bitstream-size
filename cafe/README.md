@@ -60,7 +60,7 @@ cafe::optimize -k 6 -j 6 -out ./cafe_out
 cafe::apply ./cafe_out          ;# best_pblock.xdc را به constraintها اضافه می‌کند
 
 # فقط رتبه‌بندی، بدون Vivado
-python3 -m cafe candidates --sites ~/.cache/cafe/<part>/sites.csv --demand out/prepare/demand.txt
+python3 -m cafe candidates --sites cafe_runs/_devices/<part>/sites.csv --demand out/prepare/demand.txt
 
 # آزمون آفلاین
 python3 -m cafe optimize --mock -o /tmp/cafe_mock

@@ -114,17 +114,12 @@ def generate(dev, demand, fills=DEFAULT_FILLS, max_rows=None, io_weight=0.5):
     out = {}
     nrows = dev.n_cr_rows
     max_rows = nrows if max_rows is None else min(max_rows, nrows)
-    # hard sites by rpm for fast counting
     for k in range(1, max_rows + 1):
         for r0 in range(0, nrows - k + 1):
             y0 = dev.cr_rows[r0][0]
             y1 = dev.cr_rows[r0 + k - 1][1]
-            if y0 not in dev.row_rpm or y1 not in dev.row_rpm:
-                continue
-            by0 = dev.row_rpm[y0][0]
-            by1 = dev.row_rpm[y1][1]
-            hd = sorted((h for h in dev.hard if by0 <= h.rpm_y <= by1), key=lambda h: h.rpm_x)
-            hx = [h.rpm_x for h in hd]
+            hd = sorted((h for h in dev.hard if r0 <= h.cr_xy[1] <= r0 + k - 1), key=lambda h: h.tile_col)
+            hx = [h.tile_col for h in hd]
             pre36 = [0]
             pred = [0]
             for h in hd:
@@ -143,7 +138,7 @@ def generate(dev, demand, fills=DEFAULT_FILLS, max_rows=None, io_weight=0.5):
                             continue
                         if x1 % 2 == 0 and (x1 + 1) in dev.cols:
                             continue                            # end on a whole CLB
-                        bx0, bx1 = dev.col_rpm[x0][0], dev.col_rpm[x1][1]
+                        bx0, bx1 = dev.col_tile[x0][0], dev.col_tile[x1][1]
                         a, b = bisect_left(hx, bx0), bisect_right(hx, bx1)
                         if pre36[b] - pre36[a] >= demand.bram36 and pred[b] - pred[a] >= demand.dsp:
                             key = (x0, x1, y0, y1)

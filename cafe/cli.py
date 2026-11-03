@@ -31,7 +31,7 @@ def load_demand(path, ports_csv=None):
 
 
 def cache_dir(part):
-    base = Path(os.environ.get("CAFE_CACHE", Path.home() / ".cache" / "cafe"))
+    base = Path(os.environ.get("CAFE_CACHE", Path(__file__).resolve().parents[1] / "cafe_runs" / "_devices"))
     return base / part
 
 

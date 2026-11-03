@@ -145,6 +145,17 @@ def report(path, meta, rows, best, floor, cands, fit_):
     if front:
         L.append("## Pareto front (size vs. WNS)\n")
         L.append(", ".join(f"{r['cid']} ({int(fnum(r['bytes_compressed'])):,} B, {r['wns']} ns)" for r in front) + "\n")
+        if base is not None and ok(base) and fnum(base.get("wns")) is not None:
+            L.append("Trade-off against the baseline (WNS run-to-run noise is typically 0.1-0.2 ns):\n")
+            L.append("| accepted WNS loss vs. baseline (ns) | choice | compressed bytes | saving |")
+            L.append("|---|---|---|---|")
+            b0, w0 = fnum(base["bytes_compressed"]), fnum(base["wns"])
+            for tol in (0.0, 0.1, 0.25, 0.5):
+                c = [r for r in rows if ok(r) and fnum(r.get("wns")) is not None and fnum(r["wns"]) >= min(w0, 0.0) - tol]
+                if c:
+                    m = min(c, key=lambda r: fnum(r["bytes_compressed"]))
+                    L.append(f"| {tol} | {m['cid']} | {int(fnum(m['bytes_compressed'])):,} | {100 * (1 - fnum(m['bytes_compressed']) / b0):.1f} % |")
+            L.append("")
     if fit_:
         L.append("## Analytic cost model\n")
         L.append(f"bytes ~ {fit_['a']:,.0f} + {fit_['b']:,.1f} x est_cost; r = {fit_['r']:.3f} over {fit_['n']} floorplans. "

@@ -77,6 +77,16 @@ class Device:
         for s in self.slices:
             lo, hi = self.col_rpm.get(s.x, (s.rpm_x, s.rpm_x))
             self.col_rpm[s.x] = (min(lo, s.rpm_x), max(hi, s.rpm_x))
+        # containment of hard blocks uses the tile-column grid (shared by all
+        # site types) and clock-region rows - RPM coordinates of RAMB36 sites
+        # did not line up with the SLICE grid on xc7a100t
+        self.col_tile = {}
+        for s in self.slices:
+            lo, hi = self.col_tile.get(s.x, (s.tile_col, s.tile_col))
+            self.col_tile[s.x] = (min(lo, s.tile_col), max(hi, s.tile_col))
+        self.row_of_y = {}
+        for s in self.slices:
+            self.row_of_y[s.y] = s.cr_xy[1]
         self.hard_by_prefix = defaultdict(list)
         for h in self.hard:
             self.hard_by_prefix[h.prefix].append(h)
@@ -98,10 +108,9 @@ class Device:
             if x0 <= x <= x1:
                 ys = self.col_ys[x]
                 sl.extend(self.cols[x][bisect_left(ys, y0):bisect_right(ys, y1)])
-        bx0, bx1 = self.col_rpm[x0][0], self.col_rpm[x1][1]
-        by0 = min(self.row_rpm[y][0] for y in (y0, y1) if y in self.row_rpm)
-        by1 = max(self.row_rpm[y][1] for y in (y0, y1) if y in self.row_rpm)
-        hd = [h for h in self.hard if bx0 <= h.rpm_x <= bx1 and by0 <= h.rpm_y <= by1]
+        tc0, tc1 = self.col_tile[x0][0], self.col_tile[x1][1]
+        r0, r1 = self.row_of_y[y0], self.row_of_y[y1]
+        hd = [h for h in self.hard if tc0 <= h.tile_col <= tc1 and r0 <= h.cr_xy[1] <= r1]
         return sl, hd
 
     def colcr(self, sites):
