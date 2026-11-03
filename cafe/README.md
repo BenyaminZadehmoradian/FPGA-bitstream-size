@@ -98,3 +98,33 @@ python3 cafe/tests/test_cafe.py
 - ستون‌های URAM مدل نشده‌اند و هشدار داده می‌شود. Versal پشتیبانی نمی‌شود.
 - حالت‌های «نسخه‌ها» (قفل pblock + incremental، از S25) و «DFX» (از S20) در نسخه‌ی بعد اضافه می‌شوند.
 - هر floorplan فقط یک بار پیاده‌سازی می‌شود. با floorplan نویز کم است (S24)، ولی برای baseline می‌توان `-k` را بزرگ‌تر کرد یا چند directive را مقایسه کرد.
+
+## ارزیابی (S28)
+
+`cafe/eval/evaluate.py` برنامه‌ی ارزیابی را اجرا می‌کند: ۱۱ طراحی روی ۳ دیوایس (xc7a100t، xc7a200t، ZU3EG).
+
+**طراحی‌ها:**
+- PicoRV32، SHA-256، AES و ترکیب آن‌ها؛
+- منطق کوچک و بزرگ؛
+- DSP، BRAM، LUTRAM و SRL؛
+- I/O پهن.
+
+**مراحل برای هر جفت (طراحی، دیوایس):**
+1. **کالیبراسیون:** دوره‌ی کلاک طوری انتخاب می‌شود که baseline با حدود ۱۰٪ حاشیه timing را برآورده کند.
+2. **cafe:** شش floorplan پیاده‌سازی می‌شود.
+3. **مقایسه:** baseline پیش‌فرض و ۴ directive دیگر جایابی (Explore، ExtraNetDelay_high، AltSpreadLogic_high، ExtraTimingOpt).
+
+**گزارش این روش‌ها را مقایسه می‌کند:**
+- بهترین directive؛
+- مدل تحلیلی به‌تنهایی (ارزان‌ترین floorplan، بدون اجرای Vivado برای انتخاب)؛
+- cafe؛
+- oracle (کوچک‌ترین نتیجه‌ی مجاز از همه‌ی اجراها).
+
+```bash
+python3 cafe/eval/evaluate.py list                       # جفت‌ها
+nohup python3 cafe/eval/evaluate.py run -j 6 > eval.log 2>&1 &
+python3 cafe/eval/evaluate.py run -j 6 --only '*@a100t'  # فقط یک دیوایس
+python3 cafe/eval/evaluate.py report                     # cafe_runs/eval/report.md و eval.csv
+```
+
+اجرا از جایی که قطع شده ادامه پیدا می‌کند.

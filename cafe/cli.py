@@ -122,37 +122,44 @@ def cmd_optimize(a):
     log(f"{len(cs)} feasible floorplans, evaluating {len(chosen)} + baseline with {a.jobs} parallel jobs")
 
     # ---------------------------------------------------------------- evaluate
+    # an item is a Candidate, None (baseline) or a str (baseline with that place directive)
+    def cid_of(c):
+        return "free" if c is None else ("free_" + c if isinstance(c, str) else c.cid)
+
     def job_for(c):
-        j = {"dcp": synth_dcp, "ranges": c.ranges if c else [], "contain_routing": int(a.contain_routing),
-             "place_directive": a.place_directive, "route_directive": a.route_directive,
+        cand = c if isinstance(c, cg.Candidate) else None
+        j = {"dcp": synth_dcp, "ranges": cand.ranges if cand else [], "contain_routing": int(a.contain_routing),
+             "place_directive": c if isinstance(c, str) else a.place_directive, "route_directive": a.route_directive,
              "opt_directive": a.opt_directive, "phys_opt": a.phys_opt, "bit_props": bit_props,
              "uncompressed": int(a.uncompressed), "keep_dcp": int(a.keep_dcp)}
-        if c is not None and a.io == "near":
-            j["io_near_cr"] = c.crs[0] if c.crs else ""
+        if cand is not None and a.io == "near":
+            j["io_near_cr"] = cand.crs[0] if cand.crs else ""
         return j
 
     def one(c):
-        cid = c.cid if c else "free"
+        cid = cid_of(c)
         jd = out / "jobs" / cid
         if (jd / "DONE").exists() and not a.fresh:
             return cid, True
         jf = flow.write_job(jd, job_for(c))
         if a.mock:
-            okj, t = runner.implement(c, jd)
+            okj, t = runner.implement(c if isinstance(c, cg.Candidate) else None, jd)
         else:
             okj, t = runner.run("cafe_impl.tcl", jf, "impl.log")
         log(f"{cid}: {'ok' if okj else 'FAILED'} ({t:.0f} s)")
         return cid, okj
 
-    items = [None] + chosen
+    items = [None] + list(a.baseline_directives or []) + chosen
     flow.parallel(one, items, a.jobs)
 
     rows = []
     for c in items:
-        cid = c.cid if c else "free"
+        cid = cid_of(c)
         jd = out / "jobs" / cid
         r = {"cid": cid}
-        if c is not None:
+        if isinstance(c, str):
+            r["place_directive"] = c
+        if isinstance(c, cg.Candidate):
             r.update({k: v for k, v in c.row().items() if k != "cid"})
         res = flow.read_kv(jd / "result.txt")
         r.update(res)
@@ -162,7 +169,15 @@ def cmd_optimize(a):
         vivado_version = vivado_version or res.get("vivado_version", "")
         rows.append(r)
 
-    best, floor = analysis.select(rows, a.wns_tol)
+    # cafe chooses among its floorplans and the default baseline; the directive
+    # baselines are only for comparison (best-of-N of the default tool)
+    own = [r for r in rows if not r["cid"].startswith("free_")]
+    best, floor = analysis.select(own, a.wns_tol)
+    for r in rows:
+        if r["cid"].startswith("free_"):
+            r["feasible"] = analysis.ok(r) and analysis.fnum(r.get("wns"), 0.0) >= floor
+    dirs = [r for r in rows if r["cid"].startswith("free") and r.get("feasible")]
+    best_dir = min(dirs, key=lambda r: analysis.fnum(r["bytes_compressed"])) if dirs else None
     fit_ = analysis.fit(rows)
     best_xdc = ""
     if best is not None and best["cid"] != "free":
@@ -186,7 +201,9 @@ def cmd_optimize(a):
                "baseline_bytes": analysis.fnum(base.get("bytes_compressed")),
                "baseline_wns": analysis.fnum(base.get("wns")),
                "best_wns": analysis.fnum(best.get("wns")) if best else None,
-               "n_candidates": len(cs), "n_evaluated": len(chosen), "fit": fit_}
+               "n_candidates": len(cs), "n_evaluated": len(chosen), "fit": fit_,
+               "best_directive_baseline": best_dir["cid"] if best_dir else None,
+               "best_directive_bytes": analysis.fnum(best_dir["bytes_compressed"]) if best_dir else None}
     if summary["best_bytes"] and summary["baseline_bytes"]:
         summary["saving_pct"] = round(100 * (1 - summary["best_bytes"] / summary["baseline_bytes"]), 2)
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
@@ -234,6 +251,7 @@ def main(argv=None):
     o.add_argument("--opt-directive", default="")
     o.add_argument("--place-directive", default="Default")
     o.add_argument("--route-directive", default="Default")
+    o.add_argument("--baseline-directives", nargs="+", help="extra unconstrained runs with these place directives (comparison only)")
     o.add_argument("--phys-opt", default="")
     o.add_argument("--uncompressed", action="store_true", help="also write the uncompressed bitstream")
     o.add_argument("--keep-dcp", action="store_true")
