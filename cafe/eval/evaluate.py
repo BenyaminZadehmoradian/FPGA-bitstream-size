@@ -189,12 +189,12 @@ def report():
         L.append(f"| {lab} | {m:.1f} | {min(v):.1f} | {max(v):.1f} | {n} |" if v else f"| {lab} | - | - | - | 0 |")
     an = [r for r in recs if r["analytic_cid"]]
     L += ["", f"floorplan ارزان‌ترین (بدون Vivado) در {sum(r['analytic_feasible'] for r in an)} از {len(an)} جفت timing را حفظ کرد.", "",
-          "| طراحی | دیوایس | دوره (ns) | baseline (B) | WNS | بهترین directive (٪) | cafe (٪) | WNS cafe | oracle (٪) | r مدل | پراکندگی directiveها (٪) |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+          "| طراحی | دیوایس | دوره (ns) | baseline (B) | WNS | بهترین directive (٪) | cafe (٪) | WNS cafe | oracle (٪) | r مدل | پراکندگی directiveها (٪) | floorplan مجاز/کل |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in recs:
         g = lambda k: "" if r.get(k) is None else r[k]
         L.append(f"| {r['design']} | {r['device']} | {r['period_ns']} | {int(r['baseline_bytes']) if r['baseline_bytes'] else ''} | {g('baseline_wns')} | "
-                 f"{g('bestdir_saving_pct')} | **{g('cafe_saving_pct')}** | {g('cafe_wns')} | {g('oracle_saving_pct')} | {g('fit_r')} | {g('dir_spread_pct')} |")
+                 f"{g('bestdir_saving_pct')} | **{g('cafe_saving_pct')}** | {g('cafe_wns')} | {g('oracle_saving_pct')} | {g('fit_r')} | {g('dir_spread_pct')} | {r['n_feasible_floorplans']}/{r['n_floorplans']} |")
     (OUT / "report.md").write_text("\n".join(L) + "\n")
     print((OUT / "report.md").read_text())
 

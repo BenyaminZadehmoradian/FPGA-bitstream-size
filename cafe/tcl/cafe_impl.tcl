@@ -10,7 +10,8 @@
 #   contain_routing  1 = CONTAIN_ROUTING on the pblock
 #   io_near_cr       if set: every top-level port without a PACKAGE_PIN (except
 #                    clocks) is pinned in this clock region (or the nearest one)
-#   io_std           I/O standard for those pins (default LVCMOS33)
+#   io_std           I/O standard for those pins (default LVCMOS18: valid in 7-series
+#                    HR/HP and UltraScale+ HP/HD banks alike)
 #   opt_directive, place_directive, phys_opt, route_directive
 #   bit_props        dict PROPERTY value applied before write_bitstream
 #                    (COMPRESS is always TRUE for the measured bitstream)
@@ -64,7 +65,9 @@ proc pin_ports_near {cr0 std} {
             if {$p ne ""} { lappend clkports $p }
         }
     }
-    set sites [get_sites -quiet -filter {SITE_TYPE =~ IOB* && IS_BONDED}]
+    # 7-series: IOB33*/IOB18*; UltraScale+: HPIOB_*, HDIOB_*
+    set sites [get_sites -quiet -filter {(SITE_TYPE =~ IOB* || SITE_TYPE =~ HPIOB* || SITE_TYPE =~ HDIOB* || SITE_TYPE =~ HRIOB*) && IS_BONDED}]
+    if {[llength $sites] == 0} { r io_error "no bonded IOB sites found"; return }
     set bycr {}
     foreach st $sites c [get_property CLOCK_REGION $sites] { if {$c ne ""} { dict lappend bycr $c $st } }
     if {![dict exists $bycr $cr0]} {
@@ -111,7 +114,7 @@ set status [catch {
     r part [get_property PART [current_design]]
     r vivado_version [version -short]
     foreach chk {NSTD-1 UCIO-1} { catch {set_property SEVERITY {Warning} [get_drc_checks $chk]} }
-    if {[j io_near_cr] ne ""} { pin_ports_near [j io_near_cr] [j io_std LVCMOS33] }
+    if {[j io_near_cr] ne ""} { pin_ports_near [j io_near_cr] [j io_std LVCMOS18] }
     set oargs {}
     if {[j opt_directive] ne ""} { lappend oargs -directive [j opt_directive] }
     opt_design {*}$oargs
