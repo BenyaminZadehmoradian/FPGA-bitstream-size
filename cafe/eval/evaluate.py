@@ -93,6 +93,9 @@ def run_pair(name, dev, a):
     log = d / "eval.log"
     # 1. calibration
     cal = d / "calib"
+    shared = ROOT / "cafe_runs" / "eval" / f"{name}@{dev}" / "calib"      # one calibration for every set
+    if not (cal / "summary.json").exists() and (shared / "summary.json").exists() and not a.mock:
+        cal = shared
     if not (cal / "summary.json").exists():
         print(f"[eval] {name}@{dev}: calibration at {relaxed} ns", flush=True)
         cafe(common + ["--clock", f"clk={relaxed}", "-k", 0, "-o", cal], log)
@@ -101,11 +104,13 @@ def run_pair(name, dev, a):
     if wns is None:
         print(f"[eval] {name}@{dev}: calibration FAILED, see {log}", flush=True)
         return
-    period = round(max(1.0, (relaxed - wns) * 1.10), 2)
+    period = round(max(1.0, (relaxed - wns) * a.margin), 2)
     (d / "period.txt").write_text(f"{period}\n")
     # 2. cafe + directive baselines (--redo: re-run the selection; finished jobs are reused)
     if a.redo and (d / "cafe" / "summary.json").exists():
         (d / "cafe" / "summary.json").unlink()
+    if a.reprepare and (d / "cafe" / "prepare" / "DONE").exists():
+        (d / "cafe" / "prepare" / "DONE").unlink()          # re-synthesise: demand is measured again
     if not (d / "cafe" / "summary.json").exists():
         print(f"[eval] {name}@{dev}: cafe at {period} ns (calibration WNS {wns} at {relaxed} ns)", flush=True)
         cafe(common + ["--clock", f"clk={period}", "-k", a.k, "--baseline-directives", *DIRECTIVES,
@@ -199,6 +204,213 @@ def report():
     print((OUT / "report.md").read_text())
 
 
+# ----------------------------------------------------------------------------- follow-up studies
+def _pairs_done(only):
+    for d in sorted(OUT.glob("*@*")):
+        if not any(fnmatch.fnmatch(d.name, pat) for pat in only):
+            continue
+        res, summ = d / "cafe" / "results.csv", d / "cafe" / "summary.json"
+        if res.exists() and summ.exists():
+            rows = {r["cid"]: r for r in csv.DictReader(open(res))}
+            yield d, rows, json.loads(summ.read_text())
+
+
+def _run_jobs(jobs, a, tag):
+    from cafe import flow
+    viv = flow.Vivado(a.vivado or "vivado")
+    if not viv.available():
+        sys.exit("vivado not found - source settings64.sh first")
+
+    def one(item):
+        jd, job = item
+        text = "set JOB " + flow.tcl(job) + "\n"
+        if (jd / "DONE").exists() and (jd / "job.tcl").exists() and (jd / "job.tcl").read_text() == text:
+            return
+        for stale in ("DONE", "FAILED", "result.txt"):
+            (jd / stale).unlink(missing_ok=True)
+        okj, t = viv.run("cafe_impl.tcl", flow.write_job(jd, job), "impl.log")
+        print(f"[{tag}] {jd.parent.parent.name}/{jd.name}: {'ok' if okj else 'FAILED'} ({t:.0f} s)", flush=True)
+
+    print(f"[{tag}] {len(jobs)} jobs, {a.jobs} in parallel", flush=True)
+    flow.parallel(one, jobs, a.jobs)
+
+
+def _res(jd):
+    from cafe import flow
+    r = flow.read_kv(jd / "result.txt")
+    r["done"] = (jd / "DONE").exists()
+    return r
+
+
+def _tcdf(t, df):
+    """Student t CDF (regularised incomplete beta, continued fraction)."""
+    x = df / (df + t * t)
+    a_, b_ = df / 2.0, 0.5
+
+    def cf(x, a, b):
+        tiny = 1e-300
+        c, d = 1.0, 1.0 - (a + b) * x / (a + 1)
+        d = 1 / (d if abs(d) > tiny else tiny)
+        h = d
+        for m in range(1, 300):
+            for num in (m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
+                        -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))):
+                d = 1 + num * d
+                d = 1 / (d if abs(d) > tiny else tiny)
+                c = 1 + num / (c if abs(c) > tiny else tiny)
+                h *= d * c
+        return h
+
+    lb = math.lgamma(a_ + b_) - math.lgamma(a_) - math.lgamma(b_) + a_ * math.log(x) + b_ * math.log(1 - x) if 0 < x < 1 else None
+    if lb is None:
+        ib = 1.0 if x >= 1 else 0.0
+    elif x < (a_ + 1) / (a_ + b_ + 2):
+        ib = math.exp(lb) * cf(x, a_, b_) / a_
+    else:
+        ib = 1 - math.exp(lb) * cf(1 - x, b_, a_) / b_
+    return 1 - ib / 2 if t > 0 else ib / 2
+
+
+def welch(x, y):
+    """Two-sided Welch test; returns (t, df, p)."""
+    nx, ny = len(x), len(y)
+    if nx < 2 or ny < 2:
+        return None, None, None
+    mx, my = sum(x) / nx, sum(y) / ny
+    vx = sum((v - mx) ** 2 for v in x) / (nx - 1)
+    vy = sum((v - my) ** 2 for v in y) / (ny - 1)
+    se = math.sqrt(vx / nx + vy / ny)
+    if se == 0:
+        return None, None, None
+    t = (mx - my) / se
+    df = (vx / nx + vy / ny) ** 2 / ((vx / nx) ** 2 / (nx - 1) + (vy / ny) ** 2 / (ny - 1))
+    return t, df, 2 * (1 - _tcdf(abs(t), df))
+
+
+def cmd_noise(a):
+    """Replicates: the baseline and the cafe floorplan, each implemented N more times
+    with the clock period loosened by 0.2 % steps (Vivado has no placer seed; a tiny
+    change of the constraint gives an independent placement)."""
+    jobs, plan = [], []
+    for d, rows, summ in _pairs_done(a.only):
+        period = float((d / "period.txt").read_text())
+        dcp = str(d / "cafe" / "prepare" / "synth.dcp")
+        best = rows.get(summ.get("best") or "free", rows["free"])
+        plan.append((d, rows, best))
+        for i in range(1, a.n + 1):
+            p_i = round(period * (1 + 0.002 * i), 4)
+            jobs.append((d / "noise" / f"base_{i}", {"dcp": dcp, "ranges": [], "clock_period": p_i}))
+            if best["cid"] != "free":
+                jobs.append((d / "noise" / f"cafe_{i}", {"dcp": dcp, "ranges": best["ranges"].split(), "clock_period": p_i,
+                                                         "io_near_cr": (best.get("crs") or "").split()[0]}))
+    if not a.report_only:
+        _run_jobs(jobs, a, "noise")
+    recs = []
+    for d, rows, best in plan:
+        def grab(prefix, first):
+            rs = [first] + [_res(d / "noise" / f"{prefix}_{i}") for i in range(1, a.n + 1)]
+            rs = [r for r in rs if f(r.get("bytes_compressed")) is not None]
+            return [f(r["bytes_compressed"]) for r in rs], [f(r.get("wns")) for r in rs if f(r.get("wns")) is not None]
+        bb, bw = grab("base", rows["free"])
+        cb, cw = grab("cafe", best) if best["cid"] != "free" else (bb, bw)
+        if len(bb) < 2:
+            continue
+        sd = lambda v: math.sqrt(sum((x - sum(v) / len(v)) ** 2 for x in v) / (len(v) - 1)) if len(v) > 1 else 0.0
+        mb, mc = sum(bb) / len(bb), sum(cb) / len(cb)
+        t, df, pv = welch(bb, cb) if best["cid"] != "free" else (None, None, None)
+        name, dev = d.name.split("@")
+        recs.append({"design": name, "device": dev, "n_base": len(bb), "n_cafe": len(cb),
+                     "base_mean": round(mb), "base_cv_pct": round(100 * sd(bb) / mb, 1),
+                     "base_min": min(bb), "base_max": max(bb),
+                     "cafe_mean": round(mc), "cafe_cv_pct": round(100 * sd(cb) / mc, 1),
+                     "cafe_min": min(cb), "cafe_max": max(cb),
+                     "saving_of_means_pct": round(100 * (1 - mc / mb), 1),
+                     "worst_cafe_vs_best_base_pct": round(100 * (1 - max(cb) / min(bb)), 1),
+                     "welch_t": None if t is None else round(t, 2), "welch_p": None if pv is None else float(f"{pv:.2g}"),
+                     "base_wns_min": min(bw) if bw else None, "cafe_wns_min": min(cw) if cw else None,
+                     "cafe_timing_fail": sum(1 for w in cw if w < 0), "base_timing_fail": sum(1 for w in bw if w < 0)})
+    analysis.write_csv(OUT / "noise.csv", recs)
+    L = ["# تکرارها: معناداری آماری صرفه‌جویی cafe", "",
+         f"هر جفت: baseline و floorplan انتخابی cafe، هر کدام {a.n} بار دیگر با دوره‌ی کلاک ۰٫۲٪ تا {0.2 * a.n:.1f}٪ شل‌تر پیاده‌سازی شده‌اند.", "",
+         "| طراحی | دیوایس | n | baseline میانگین (B) | CV٪ | cafe میانگین (B) | CV٪ | صرفه‌جویی میانگین‌ها (٪) | بدترین cafe در برابر بهترین baseline (٪) | Welch p | کمینه‌ی WNS پایه/cafe |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in recs:
+        L.append(f"| {r['design']} | {r['device']} | {r['n_base']}/{r['n_cafe']} | {r['base_mean']} | {r['base_cv_pct']} | {r['cafe_mean']} | {r['cafe_cv_pct']} | "
+                 f"**{r['saving_of_means_pct']}** | {r['worst_cafe_vs_best_base_pct']} | {r['welch_p']} | {r['base_wns_min']} / {r['cafe_wns_min']} |")
+    if recs:
+        sv = [r["saving_of_means_pct"] for r in recs]
+        sig = sum(1 for r in recs if r["welch_p"] is not None and r["welch_p"] < 0.05 and r["saving_of_means_pct"] > 0)
+        L += ["", f"میانگین صرفه‌جویی میانگین‌ها: {sum(sv) / len(sv):.1f}٪؛ معنادار (p < 0.05) در {sig} از {len(recs)} جفت."]
+    (OUT / "noise.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+def cmd_ablate(a):
+    """What each ingredient of the cafe floorplan contributes (one implementation each):
+    io_only     no pblock, but pins fixed where cafe puts them
+    pb_only     the pblock, pins left to Vivado
+    misaligned  the same rectangle shifted by half a clock-region row
+    contain     the pblock with CONTAIN_ROUTING"""
+    from cafe import candidates as cg2, device as dv
+    from cafe.cli import SITES, cache_dir
+    jobs, plan = [], []
+    devs = {}
+    for d, rows, summ in _pairs_done(a.only):
+        best = rows.get(summ.get("best") or "free")
+        if best is None or best["cid"] == "free":
+            continue
+        dcp = str(d / "cafe" / "prepare" / "synth.dcp")
+        cr = (best.get("crs") or "").split()[0]
+        rng = best["ranges"].split()
+        v = {"io_only": {"dcp": dcp, "ranges": [], "io_near_cr": cr},
+             "pb_only": {"dcp": dcp, "ranges": rng},
+             "contain": {"dcp": dcp, "ranges": rng, "io_near_cr": cr, "contain_routing": 1}}
+        part = DEVICES[d.name.split("@")[1]][0]
+        sites = cache_dir(part) / SITES
+        if sites.exists():
+            dev = devs.setdefault(part, dv.load(sites, part))
+            x0, x1, y0, y1, k = (int(float(best[c])) for c in ("x0", "x1", "y0", "y1", "rows"))
+            h = (y1 - y0 + 1) // max(k, 1)
+            sh = h // 2 if y1 + h // 2 <= dev.ymax else (-(h // 2) if y0 - h // 2 >= 0 else 0)
+            if sh:
+                _, hd = dev.sites_in_box(x0, x1, y0 + sh, y1 + sh)
+                v["misaligned"] = {"dcp": dcp, "io_near_cr": cr,
+                                   "ranges": [f"SLICE_X{x0}Y{y0 + sh}:SLICE_X{x1}Y{y1 + sh}"] + cg2._hard_ranges(hd)}
+        plan.append((d, rows, best, list(v)))
+        jobs += [(d / "ablate" / name, job) for name, job in v.items()]
+    if not a.report_only:
+        _run_jobs(jobs, a, "ablate")
+    recs = []
+    for d, rows, best, names in plan:
+        b0 = f(rows["free"].get("bytes_compressed"))
+        if not b0:
+            continue
+        name, dev = d.name.split("@")
+        rec = {"design": name, "device": dev, "baseline_bytes": b0, "baseline_wns": f(rows["free"].get("wns")),
+               "cafe_pct": round(100 * (1 - f(best["bytes_compressed"]) / b0), 1), "cafe_wns": f(best.get("wns"))}
+        for n in ("io_only", "pb_only", "misaligned", "contain"):
+            r = _res(d / "ablate" / n) if n in names else {}
+            ok_ = r.get("done") and f(r.get("bytes_compressed")) is not None and int(f(r.get("route_errors")) or 0) == 0
+            rec[n + "_pct"] = round(100 * (1 - f(r["bytes_compressed"]) / b0), 1) if ok_ else None
+            rec[n + "_wns"] = f(r.get("wns")) if ok_ else None
+            rec[n + "_status"] = "ok" if ok_ else ("not run" if n not in names else (r.get("error", "failed")[:60]))
+        recs.append(rec)
+    analysis.write_csv(OUT / "ablate.csv", recs)
+    L = ["# حذف یک‌به‌یک اجزا (ablation)", "",
+         "درصدها صرفه‌جویی بیت‌استریم فشرده نسبت به baseline پیش‌فرض است (منفی یعنی بزرگ‌تر). داخل پرانتز WNS.", "",
+         "| طراحی | دیوایس | cafe کامل | فقط پایه‌ها (بدون pblock) | فقط pblock (پایه‌ها آزاد) | pblock ناهم‌تراز | CONTAIN_ROUTING |",
+         "|---|---|---|---|---|---|---|"]
+    cell = lambda r, n: f"{r[n + '_pct']} ({r[n + '_wns']})" if r.get(n + "_pct") is not None else r.get(n + "_status", "")
+    for r in recs:
+        L.append(f"| {r['design']} | {r['device']} | **{r['cafe_pct']}** ({r['cafe_wns']}) | {cell(r, 'io_only')} | {cell(r, 'pb_only')} | {cell(r, 'misaligned')} | {cell(r, 'contain')} |")
+    if recs:
+        L.append("| **میانگین** | | " + " | ".join(
+            (lambda v: f"{sum(v) / len(v):.1f} (n={len(v)})" if v else "-")([r[k] for r in recs if r.get(k) is not None])
+            for k in ("cafe_pct", "io_only_pct", "pb_only_pct", "misaligned_pct", "contain_pct")) + " |")
+    (OUT / "ablate.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -209,9 +421,25 @@ def main():
     r.add_argument("--vivado")
     r.add_argument("--mock", action="store_true")
     r.add_argument("--redo", action="store_true", help="re-run cafe for the selected pairs (finished jobs are reused)")
+    r.add_argument("--reprepare", action="store_true", help="also re-synthesise (demand is measured again)")
+    r.add_argument("--margin", type=float, default=1.10, help="clock period = Fmax period x margin (1.0 = no slack)")
+    for nm, hlp in (("noise", cmd_noise.__doc__), ("ablate", cmd_ablate.__doc__)):
+        q = sub.add_parser(nm, help=hlp)
+        q.add_argument("-j", "--jobs", type=int, default=6)
+        q.add_argument("--only", nargs="+", default=["*"])
+        q.add_argument("--vivado")
+        q.add_argument("-n", type=int, default=5, help="replicates (noise)")
+        q.add_argument("--report-only", action="store_true")
     sub.add_parser("report")
     sub.add_parser("list")
+    p.add_argument("--set", default="eval", help="result set = folder under cafe_runs/ (default eval)")
     a = p.parse_args()
+    global OUT
+    OUT = ROOT / "cafe_runs" / a.set
+    if a.cmd == "noise":
+        return cmd_noise(a)
+    if a.cmd == "ablate":
+        return cmd_ablate(a)
     pairs = [(n, d) for d in DEVICES for n in DESIGNS]
     if a.cmd == "list":
         for n, d in pairs:
@@ -219,9 +447,8 @@ def main():
         return
     if a.cmd == "report":
         return report()
-    global OUT
     if a.mock:
-        OUT = OUT.parent / "eval_mock"
+        OUT = OUT.parent / (a.set + "_mock")
     for n, d in pairs:
         if any(fnmatch.fnmatch(f"{n}@{d}", pat) for pat in a.only):
             run_pair(n, d, a)

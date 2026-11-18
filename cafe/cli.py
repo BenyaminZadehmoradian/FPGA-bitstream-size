@@ -20,7 +20,10 @@ def load_demand(path, ports_csv=None):
     kv = flow.read_kv(path)
     i = lambda k: int(float(kv.get(k, 0) or 0))
     nsl = max(i("slices"), 1)
-    d = cg.Demand(luts=i("luts") + 2 * i("lutram"), ffs=i("ffs"),
+    # lut_util / ff_util: Vivado's own post-synthesis utilisation (preferred);
+    # the cell-count fallback over-counts LUTRAM macros
+    luts = i("lut_util") or (i("luts") + 2 * i("lutram"))
+    d = cg.Demand(luts=luts, ffs=i("ff_util") or i("ffs"),
                   bram36=i("ramb36") + (i("ramb18") + 1) // 2, dsp=i("dsp"),
                   lut_per_slice=(i("lut_elements") / nsl) or 4.0,
                   ff_per_slice=(i("flipflops") / nsl) or 8.0)
@@ -143,8 +146,14 @@ def cmd_optimize(a):
     def one(c):
         cid = cid_of(c)
         jd = out / "jobs" / cid
-        if (jd / "DONE").exists() and not a.fresh:
+        # reuse a finished job only if it is the same job (a re-generated candidate
+        # list can give the same id to a different rectangle)
+        text = "set JOB " + flow.tcl(job_for(c)) + "\n"
+        if (jd / "DONE").exists() and not a.fresh and (jd / "job.tcl").exists() \
+                and (jd / "job.tcl").read_text() == text:
             return cid, True
+        for stale in ("DONE", "FAILED", "result.txt"):
+            (jd / stale).unlink(missing_ok=True)
         jf = flow.write_job(jd, job_for(c))
         if a.mock:
             okj, t = runner.implement(c if isinstance(c, cg.Candidate) else None, jd)

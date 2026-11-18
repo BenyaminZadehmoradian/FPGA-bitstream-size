@@ -16,6 +16,7 @@
 #   bit_props        dict PROPERTY value applied before write_bitstream
 #                    (COMPRESS is always TRUE for the measured bitstream)
 #   uncompressed     1 = also write the uncompressed bitstream
+#   clock_period     override the period of the primary clocks (ns)
 #   keep_dcp         1 = keep routed.dcp
 # Writes result.txt (key=value), cafe.bit/.bin, DONE / FAILED
 # -----------------------------------------------------------------------------
@@ -114,6 +115,17 @@ set status [catch {
     r part [get_property PART [current_design]]
     r vivado_version [version -short]
     foreach chk {NSTD-1 UCIO-1} { catch {set_property SEVERITY {Warning} [get_drc_checks $chk]} }
+    # clock_period: redefine every primary clock with this period (replicate runs
+    # perturb it by a fraction of a percent - Vivado has no placer seed)
+    if {[j clock_period] ne ""} {
+        foreach c [get_clocks -quiet] {
+            set src [get_property SOURCE_PINS $c]
+            if {[llength [get_ports -quiet $src]]} {
+                create_clock -name [get_property NAME $c] -period [j clock_period] [get_ports $src]
+            }
+        }
+        r clock_period [j clock_period]
+    }
     if {[j io_near_cr] ne ""} { pin_ports_near [j io_near_cr] [j io_std LVCMOS18] }
     set oargs {}
     if {[j opt_directive] ne ""} { lappend oargs -directive [j opt_directive] }

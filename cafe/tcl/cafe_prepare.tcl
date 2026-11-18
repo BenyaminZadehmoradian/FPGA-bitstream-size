@@ -88,6 +88,13 @@ set status [catch {
     # UltraScale+ expands every DSP48E2 into 9 INTERNAL sub-cells (DSP_ALU, DSP_M_DATA ...)
     puts $fh "dsp=[ncells {REF_NAME =~ DSP* && PRIMITIVE_LEVEL != INTERNAL}]"
     puts $fh "uram=[ncells {REF_NAME =~ URAM*}]"
+    # LUT / register demand as Vivado itself reports it (handles LUTRAM and SRL macros,
+    # whose sub-cells made the cell counts above over-estimate the demand by up to 56 %)
+    catch {
+        set u [report_utilization -return_string]
+        if {[regexp {\|\s*(?:Slice|CLB) LUTs\*?\s*\|\s*(\d+)} $u -> n]} { puts $fh "lut_util=$n" }
+        if {[regexp {\|\s*(?:Slice|CLB) Registers\s*\|\s*(\d+)} $u -> n]} { puts $fh "ff_util=$n" }
+    }
     puts $fh "clocks=[llength [get_clocks -quiet]]"
     set per ""
     catch {set per [get_property PERIOD [lindex [get_clocks -quiet] 0]]}
