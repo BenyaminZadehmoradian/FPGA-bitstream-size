@@ -85,7 +85,8 @@ set status [catch {
     puts $fh "ffs=[ncells {REF_NAME =~ FD*}]"
     puts $fh "ramb36=[ncells {REF_NAME =~ RAMB36*}]"
     puts $fh "ramb18=[ncells {REF_NAME =~ RAMB18*}]"
-    puts $fh "dsp=[ncells {REF_NAME =~ DSP*}]"
+    # UltraScale+ expands every DSP48E2 into 9 INTERNAL sub-cells (DSP_ALU, DSP_M_DATA ...)
+    puts $fh "dsp=[ncells {REF_NAME =~ DSP* && PRIMITIVE_LEVEL != INTERNAL}]"
     puts $fh "uram=[ncells {REF_NAME =~ URAM*}]"
     puts $fh "clocks=[llength [get_clocks -quiet]]"
     set per ""

@@ -1,0 +1,6 @@
+cid,part,vivado_version,t_opt,t_place,t_route,route_errors,wns,whs,tns,failing_endpoints,power_w,place_colcr,route_colcr,all_colcr,t_measure,bytes_compressed,bytes_uncompressed,t_bitstream,done,feasible,place_directive
+free,xczu3eg-sbva484-1-e,2025.2.1,52.1,198.0,40.3,0,0.836,0.013,0.836,0,0.707,64,131,131,11.4,2557748,5568668,81.3,True,True,
+free_Explore,xczu3eg-sbva484-1-e,2025.2.1,54.1,199.0,40.8,0,0.836,0.013,0.836,0,0.707,64,131,131,11.1,2557748,5568668,82.9,True,True,Explore
+free_ExtraNetDelay_high,xczu3eg-sbva484-1-e,2025.2.1,56.5,210.7,39.7,0,0.596,0.016,0.596,0,0.709,85,178,178,9.8,2930924,5568668,76.4,True,True,ExtraNetDelay_high
+free_AltSpreadLogic_high,xczu3eg-sbva484-1-e,2025.2.1,54.0,223.5,37.0,0,0.710,0.014,0.710,0,0.708,65,137,137,8.1,2614564,5568668,57.3,True,True,AltSpreadLogic_high
+free_ExtraTimingOpt,xczu3eg-sbva484-1-e,2025.2.1,54.9,207.3,45.2,0,0.829,0.014,0.829,0,0.708,66,142,142,10.1,2637344,5568668,65.3,True,True,ExtraTimingOpt

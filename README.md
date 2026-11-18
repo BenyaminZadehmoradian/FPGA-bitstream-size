@@ -271,6 +271,8 @@ python3 experiments/run.py summary
 
 [`cafe/`](cafe/README.md) نتایج مطالعه‌ها را به یک ابزار تبدیل می‌کند. ابزار از RTL یا checkpoint سنتز شروع می‌کند و floorplanهای هم‌تراز با clock region را با یک مدل هزینه‌ی تحلیلی رتبه‌بندی می‌کند. این مدل روی داده‌های S10، S23 و S24 همبستگی r = ۰٫۹۷ تا ۰٫۹۹ با اندازه‌ی واقعی دارد. بعد بهترین‌ها را موازی در Vivado پیاده‌سازی می‌کند و کوچک‌ترین بیت‌استریم را که timing را بدتر نکند انتخاب می‌کند. خروجی شامل گزارش زمان کانفیگ و `best_pblock.xdc` است.
 
+**ارزیابی (S28):** روی ۱۱ طراحی و ۳ دیوایس، میانگین **۲۱٪** کاهش بیت‌استریم فشرده بدون شکستن timing. بهترین directive خود Vivado به‌طور میانگین ۴٪ می‌دهد. جزئیات در [`results/S28_cafe_evaluation`](results/S28_cafe_evaluation/README.md).
+
 ```bash
 python3 -m cafe optimize --rtl top.v --top top --part xc7a100tcsg324-1 --clock clk=10 -k 6 -j 6 -o cafe_runs/x
 ```
