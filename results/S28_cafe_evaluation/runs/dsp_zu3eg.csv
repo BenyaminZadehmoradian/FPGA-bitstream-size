@@ -1,6 +1,12 @@
-cid,part,vivado_version,t_opt,t_place,t_route,route_errors,wns,whs,tns,failing_endpoints,power_w,place_colcr,route_colcr,all_colcr,t_measure,bytes_compressed,bytes_uncompressed,t_bitstream,done,feasible,place_directive
-free,xczu3eg-sbva484-1-e,2025.2.1,52.1,198.0,40.3,0,0.836,0.013,0.836,0,0.707,64,131,131,11.4,2557748,5568668,81.3,True,True,
-free_Explore,xczu3eg-sbva484-1-e,2025.2.1,54.1,199.0,40.8,0,0.836,0.013,0.836,0,0.707,64,131,131,11.1,2557748,5568668,82.9,True,True,Explore
-free_ExtraNetDelay_high,xczu3eg-sbva484-1-e,2025.2.1,56.5,210.7,39.7,0,0.596,0.016,0.596,0,0.709,85,178,178,9.8,2930924,5568668,76.4,True,True,ExtraNetDelay_high
-free_AltSpreadLogic_high,xczu3eg-sbva484-1-e,2025.2.1,54.0,223.5,37.0,0,0.710,0.014,0.710,0,0.708,65,137,137,8.1,2614564,5568668,57.3,True,True,AltSpreadLogic_high
-free_ExtraTimingOpt,xczu3eg-sbva484-1-e,2025.2.1,54.9,207.3,45.2,0,0.829,0.014,0.829,0,0.708,66,142,142,10.1,2637344,5568668,65.3,True,True,ExtraTimingOpt
+cid,part,vivado_version,t_opt,t_place,t_route,route_errors,wns,whs,tns,failing_endpoints,power_w,place_colcr,route_colcr,all_colcr,t_measure,bytes_compressed,bytes_uncompressed,t_bitstream,done,feasible,place_directive,fill_target,fill,rows,r0,x0,x1,y0,y1,slices,est_colcr,io_penalty,est_cost,ranges,crs,io_pinned,io_cr,pb_cells
+free,xczu3eg-sbva484-1-e,2025.2.1,52.1,198.0,40.3,0,0.836,0.013,0.836,0,0.707,64,131,131,11.4,2557748,5568668,81.3,True,True,,,,,,,,,,,,,,,,,,
+free_Explore,xczu3eg-sbva484-1-e,2025.2.1,54.1,199.0,40.8,0,0.836,0.013,0.836,0,0.707,64,131,131,11.1,2557748,5568668,82.9,True,True,Explore,,,,,,,,,,,,,,,,,
+free_ExtraNetDelay_high,xczu3eg-sbva484-1-e,2025.2.1,56.5,210.7,39.7,0,0.596,0.016,0.596,0,0.709,85,178,178,9.8,2930924,5568668,76.4,True,True,ExtraNetDelay_high,,,,,,,,,,,,,,,,,
+free_AltSpreadLogic_high,xczu3eg-sbva484-1-e,2025.2.1,54.0,223.5,37.0,0,0.710,0.014,0.710,0,0.708,65,137,137,8.1,2614564,5568668,57.3,True,True,AltSpreadLogic_high,,,,,,,,,,,,,,,,,
+free_ExtraTimingOpt,xczu3eg-sbva484-1-e,2025.2.1,54.9,207.3,45.2,0,0.829,0.014,0.829,0,0.708,66,142,142,10.1,2637344,5568668,65.3,True,True,ExtraTimingOpt,,,,,,,,,,,,,,,,,
+c000,xczu3eg-sbva484-1-e,2025.2.1,65.6,260.4,59.0,0,0.915,0.011,0.915,0,0.706,22,68,68,13.0,1877920,5568668,46.2,True,True,,0.85,0.79,1,0,18,29,0,59,720,14,0.0,14.0,SLICE_X18Y0:SLICE_X29Y59 DSP48E2_X1Y0:DSP48E2_X2Y23,X0Y0 X1Y0,2,X1Y1,11232
+c002,xczu3eg-sbva484-1-e,2025.2.1,66.0,264.6,46.2,0,0.884,0.011,0.884,0,0.704,25,66,66,13.5,1930192,5568668,49.6,True,True,,0.85,0.79,1,2,18,29,120,179,720,14,0.0,14.0,SLICE_X18Y120:SLICE_X29Y179 DSP48E2_X1Y48:DSP48E2_X2Y71,X0Y2 X1Y2,2,X0Y2,11232
+c003,xczu3eg-sbva484-1-e,2025.2.1,66.5,292.6,37.0,0,0.797,0.013,0.797,0,0.707,26,76,76,10.1,1945916,5568668,45.8,True,True,,0.85,0.79,2,0,4,9,0,119,720,14,0.0,14.0,SLICE_X4Y0:SLICE_X9Y119 DSP48E2_X0Y0:DSP48E2_X0Y47,X0Y0 X0Y1,2,X1Y1,11232
+c029,xczu3eg-sbva484-1-e,2025.2.1,65.7,214.0,53.3,0,0.938,0.012,0.938,0,0.709,30,88,88,13.6,2019052,5568668,54.0,True,True,,0.7,0.677,1,1,18,31,60,119,840,16,0.0,16.0,SLICE_X18Y60:SLICE_X31Y119 DSP48E2_X1Y24:DSP48E2_X2Y47,X0Y1 X1Y1,2,X1Y1,11232
+c099,xczu3eg-sbva484-1-e,2025.2.1,65.6,228.6,59.4,0,0.835,0.028,0.835,0,0.703,23,68,68,11.0,1842212,5568668,47.5,True,True,,0.55,0.527,1,0,18,35,0,59,1080,21,0.0,21.0,SLICE_X18Y0:SLICE_X35Y59 DSP48E2_X1Y0:DSP48E2_X2Y23 RAMB18_X3Y0:RAMB18_X3Y23 RAMB36_X3Y0:RAMB36_X3Y11,X0Y0 X1Y0,2,X1Y1,11232
+c170,xczu3eg-sbva484-1-e,2025.2.1,67.2,217.2,50.7,0,0.515,0.011,0.515,0,0.707,30,76,76,14.1,1965520,5568668,51.2,True,True,,0.4,0.395,2,0,20,31,0,119,1440,26,0.0,26.0,SLICE_X20Y0:SLICE_X31Y119 DSP48E2_X2Y0:DSP48E2_X2Y47,X0Y0 X0Y1 X1Y0 X1Y1,2,X1Y1,11232
