@@ -1,5 +1,4 @@
 """S21 - every BITSTREAM.* / CONFIG_* property and every legal value, enumerated by Vivado itself."""
-import json
 import lib
 from studylib import point2, header, failures, pick, resources, lanes_for, STD_VARIANTS, DEVUS
 

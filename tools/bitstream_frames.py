@@ -1,8 +1,16 @@
 """Read-only analysis of Xilinx bitstreams: split FDRI payload into frames,
 count zero / duplicate frames, and compare with general-purpose compressors.
-Usage: python3 -I frames.py <file> [frame_words]
+Usage: python3 -I tools/bitstream_frames.py <file> [frame_words]
+
+frame_words must be given (101 for 7-series, 93 for UltraScale+, 123 for
+UltraScale): the frame length is not stored in 7-series/UltraScale bitstreams.
 """
-import sys, struct, zlib, lzma, bz2, os
+import bz2
+import lzma
+import os
+import struct
+import sys
+import zlib
 
 SYNC = b"\xaa\x99\x55\x66"
 
@@ -79,15 +87,18 @@ def ratio(raw, fn):
     return len(fn(raw)) / len(raw)
 
 
-def analyse(path, frame_words=None):
+def analyse(path, frame_words=None, infer_flr=False):
     data = open(path, "rb").read()
     words = words_after_sync(data)
     if words is None:
         return None
     fdri, writes, mfwr = parse(words)
     out = {"file": os.path.basename(path), "bytes": len(data), "fdri_words": len(fdri), "mfwr": mfwr}
-    flr = [v for r, v in writes if r == 11]
-    if frame_words is None and flr:
+    # Register 11 is FLR (frame length - 1) on Virtex-II/Spartan-3/Virtex-4/5 only;
+    # on 7-series and UltraScale it is CBC. So it is read only when the caller
+    # says the bitstream is of an older family (review B16).
+    flr = [v for r, v in writes if r == 11 and v is not None]
+    if frame_words is None and infer_flr and flr:
         frame_words = flr[0] + 1
     out["frame_words"] = frame_words
     raw = b"".join(struct.pack(">I", w) for w in fdri)
@@ -106,6 +117,8 @@ def analyse(path, frame_words=None):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
     fw = int(sys.argv[2]) if len(sys.argv) > 2 else None
     print(analyse(sys.argv[1], fw))
 
@@ -130,13 +143,13 @@ def frame_diff(path_a, path_b, frame_words):
     runs = sum(1 for i, k in enumerate(diff) if i == 0 or diff[i - 1] != k - 1)
     return {"frames_a": len(a), "frames_b": len(b), "diff_frames": len(diff),
             "diff_frac": len(diff) / n if n else None, "diff_runs": runs,
-            # partial bitstream estimate: frame data + one FAR/command header (~8 words) per run
-            "diff_bytes_est": 4 * (len(diff) * frame_words + 8 * runs + 30)}
+            # partial bitstream estimate: frame data + one FAR/command header (~8 words)
+            # per run + ~30 words of start/end commands; nothing to load if nothing differs
+            "diff_bytes_est": 4 * (len(diff) * frame_words + 8 * runs + 30) if diff else 0}
 
 
 def compressor_sizes(path, frame_words):
     """Bytes of the FDRI payload under several compression schemes from the literature."""
-    import zlib, lzma, bz2
     frames = frames_of(path, frame_words)
     if not frames:
         return {}

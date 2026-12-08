@@ -1,6 +1,6 @@
 """S04 - effect of block-RAM initial content."""
 import lib
-from studylib import build_point, header, failures, by_point, verdict, pick, resources, lanes_for
+from studylib import build_point, header, failures, by_point, verdict, pick, resources
 
 META = {
     "id": "S04",

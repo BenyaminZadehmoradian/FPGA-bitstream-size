@@ -13,7 +13,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import analysis, candidates as cg, device as dv, flow
+from . import analysis, candidates as cg, device as dv, flow, pins as pinplan
 
 
 def load_demand(path, ports_csv=None):
@@ -24,7 +24,7 @@ def load_demand(path, ports_csv=None):
     # the cell-count fallback over-counts LUTRAM macros
     luts = i("lut_util") or (i("luts") + 2 * i("lutram"))
     d = cg.Demand(luts=luts, ffs=i("ff_util") or i("ffs"),
-                  bram36=i("ramb36") + (i("ramb18") + 1) // 2, dsp=i("dsp"),
+                  bram36=i("ramb36") + (i("ramb18") + 1) // 2, dsp=i("dsp"), lut_mem=i("lut_mem"),
                   lut_per_slice=(i("lut_elements") / nsl) or 4.0,
                   ff_per_slice=(i("flipflops") / nsl) or 8.0)
     if ports_csv and Path(ports_csv).exists():
@@ -52,16 +52,76 @@ def cmd_candidates(a):
         analysis.write_csv(a.csv, [c.row() for c in cs])
 
 
+OUTPUTS = ("best_pblock.xdc", "best.bit", "best.bin", "summary.json", "report.md", "results.csv",
+           "candidates.csv", "BOARD_SAFETY.txt")
+
+
+def parse_clocks(specs):
+    """--clock PORT=NS [PORT=NS ...] -> [(port, period)], validated (Q8)."""
+    out = []
+    for c in specs or []:
+        if "=" not in c:
+            sys.exit(f"cafe: --clock expects PORT=PERIOD_NS, got '{c}'")
+        port, per = c.split("=", 1)
+        try:
+            v = float(per)
+        except ValueError:
+            sys.exit(f"cafe: --clock {c}: period is not a number")
+        if not port or v <= 0:
+            sys.exit(f"cafe: --clock {c}: need a port name and a positive period")
+        out.append((port, v))
+    return out
+
+
+def family(part):
+    p = (part or "").lower()
+    if p.startswith(("xc7", "xa7", "xq7")):
+        return "7series"
+    if p.startswith(("xczu", "xcau", "xcku", "xcvu", "xcu", "xck2", "xcsu", "xqzu", "xazu")):
+        return "ultrascale"
+    return "unknown"
+
+
+# config modes a family supports (SPIx8 is UltraScale(+) only, review B19)
+FAMILY_MODES = {"7series": {"SPIx1", "SPIx2", "SPIx4", "BPI16", "SMAP32"},
+                "ultrascale": {"SPIx1", "SPIx2", "SPIx4", "SPIx8", "BPI16", "SMAP32"}}
+
+
+def validate(a):
+    if a.synthetic_pins and a.io == "near":
+        sys.exit("cafe: --synthetic-pins fixes the pins; use it with --io keep")
+    for f in a.fills:
+        if not 0 < f <= 1:
+            sys.exit(f"cafe: --fills values must be in (0, 1], got {f}")
+    if a.k < 0:
+        sys.exit("cafe: -k must be >= 0")
+    if a.jobs < 1:
+        sys.exit("cafe: -j must be >= 1")
+    for kv in a.bit_prop or []:
+        if "=" not in kv:
+            sys.exit(f"cafe: --bit-prop expects PROPERTY=VALUE, got '{kv}'")
+    for g in a.generic or []:
+        if "=" not in g:
+            sys.exit(f"cafe: --generic expects NAME=VALUE, got '{g}'")
+
+
 def cmd_optimize(a):
+    validate(a)
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    # outputs of an earlier run must never survive into this one (review B2)
+    for f in OUTPUTS:
+        (out / f).unlink(missing_ok=True)
     log = lambda m: print(f"[cafe] {m}", flush=True)
+    warnings = []
+    fixed_xdc = []          # constraints every run gets (synthetic pin plan)
     bit_props = {}
     if a.config_mode:
         bit_props.update(analysis.CONFIG_MODE_PROPS[a.config_mode])
     for kv in a.bit_prop or []:
         k, v = kv.split("=", 1)
         bit_props[k] = v
+    clocks = parse_clocks(a.clock)
 
     # ---------------------------------------------------------------- prepare
     if a.mock:
@@ -72,8 +132,10 @@ def cmd_optimize(a):
         runner = flow.Mock(dev, dem, seed=a.seed)
         synth_dcp = "mock.dcp"
         vivado_version = "mock"
+        prep_key = f"mock:{a.seed}:{a.mock_luts}:{a.mock_bram}:{a.mock_dsp}"
+        unconstrained_ports = 0 if a.io == "keep" else 3
     else:
-        viv = flow.Vivado(a.vivado, timeout=a.timeout)
+        viv = flow.Vivado(a.vivado, timeout=a.timeout or None)
         if not viv.available():
             sys.exit(f"cafe: '{a.vivado}' not found - source Vivado's settings64.sh first")
         pdir = out / "prepare"
@@ -87,23 +149,49 @@ def cmd_optimize(a):
             job.update(part=a.part, top=a.top, sources=[str(Path(f).resolve()) for f in a.rtl],
                        generics=dict(g.split("=", 1) for g in a.generic or []),
                        include_dirs=[str(Path(d).resolve()) for d in a.include_dir or []])
-        if a.clock:
-            port, per = a.clock.split("=")
+        if clocks:
             x = pdir / "cafe_clock.xdc"
             pdir.mkdir(parents=True, exist_ok=True)
-            x.write_text(f"create_clock -period {per} -name {port} [get_ports {port}]\n")
+            x.write_text("".join(f"create_clock -period {per} -name {port} [get_ports {{{port}}}]\n"
+                                 for port, per in clocks))
             job["xdc"].append(str(x))
+        # reuse the synthesis only if nothing it depends on changed: the job, the
+        # CONTENT of every source/constraint/checkpoint file, the prepare script
+        # and the Vivado installation (review B1)
+        inputs = list(job.get("sources", [])) + list(job["xdc"]) + ([job["dcp"]] if a.dcp else [])
+        prep_key = flow.content_key(job, inputs + [flow.TCL_DIR / "cafe_prepare.tcl"],
+                                    [flow.vivado_identity(a.vivado)])
+        key_file = pdir / "KEY"
         if (pdir / "DONE").exists() and (pdir / "synth.dcp").exists() and not a.fresh \
+                and key_file.exists() and key_file.read_text().strip() == prep_key \
                 and (Path(job["device_csv"]).exists() or (cache_dir(a.part or "unknown") / SITES).exists()):
-            log("prepare: reusing previous synthesis")
+            log("prepare: inputs unchanged, reusing the previous synthesis")
         else:
             log("prepare: synthesis and device export ...")
+            key_file.unlink(missing_ok=True)
             okp, t = viv.run("cafe_prepare.tcl", flow.write_job(pdir, job), "prepare.log")
             if not okp:
                 sys.exit(f"cafe: prepare failed, see {pdir}/FAILED and prepare.log")
+            key_file.write_text(prep_key + "\n")
             log(f"prepare: done in {t:.0f} s")
         dem, kv = load_demand(pdir / "demand.txt", pdir / "ports.csv")
         part = kv.get("part", a.part)
+        fam = family(part)
+        if a.config_mode and fam in FAMILY_MODES and a.config_mode not in FAMILY_MODES[fam]:
+            sys.exit(f"cafe: --config-mode {a.config_mode} is not supported by {part}")
+        with open(pdir / "ports.csv", newline="") as fh:
+            unconstrained_ports = sum(1 for r in csv.DictReader(fh) if not r.get("pin"))
+        if a.synthetic_pins:
+            iop = next((p / "iopins.csv" for p in (Path(job["device_csv"]).parent, cache_dir(part), pdir)
+                        if (p / "iopins.csv").exists()), None)
+            if iop is None:
+                sys.exit("cafe: --synthetic-pins needs iopins.csv from the prepare step (run once with --fresh)")
+            text, used = pinplan.plan(*pinplan.load(pdir / "ports.csv", iop), a.synthetic_pins)
+            (pdir / "synthetic_pins.xdc").write_text(text)
+            fixed_xdc.append(str(pdir / "synthetic_pins.xdc"))
+            dem.io_crs = used
+            unconstrained_ports = 0
+            log(f"synthetic pin plan '{a.synthetic_pins}': pins fixed in {', '.join(used)} for every run")
         sites = Path(job["device_csv"])
         if not sites.exists():
             sites = pdir / SITES
@@ -119,6 +207,15 @@ def cmd_optimize(a):
         vivado_version = ""
     if a.io == "near":
         dem.io_crs = []         # pins will follow the rectangle
+        warnings.append("--io near: cafe chose the pins of unconstrained ports itself (see pins in best_pblock.xdc). "
+                        "They are NOT your board's pins - use this only when the pinout is still free.")
+    if unconstrained_ports and a.allow_unplaced_io:
+        warnings.append(f"{unconstrained_ports} top-level port(s) have no pin constraint; DRC NSTD-1/UCIO-1 were "
+                        "downgraded (--allow-unplaced-io), so the bitstreams are for size measurement only and "
+                        "are NOT safe to load on a board.")
+    elif unconstrained_ports and not a.mock:
+        log(f"note: {unconstrained_ports} port(s) have no pin constraint - Vivado will refuse to write a bitstream "
+            "(DRC UCIO-1) unless you constrain them or pass --allow-unplaced-io (measurement only, not board-safe)")
 
     # ---------------------------------------------------------------- candidates
     cs = cg.generate(dev, dem, fills=a.fills, max_rows=a.max_rows, io_weight=a.io_weight)
@@ -133,28 +230,41 @@ def cmd_optimize(a):
     def cid_of(c):
         return "free" if c is None else ("free_" + c if isinstance(c, str) else c.cid)
 
-    def job_for(c):
+    impl_sha = flow.content_key({}, [flow.TCL_DIR / "cafe_impl.tcl"])
+
+    def job_for(c, jd):
+        """The job of one item; the floorplan is written to <jd>/pblock.xdc with
+        the same text that best_pblock.xdc will contain."""
         cand = c if isinstance(c, cg.Candidate) else None
-        j = {"dcp": synth_dcp, "ranges": cand.ranges if cand else [], "contain_routing": int(a.contain_routing),
+        xdc = cg.pblock_xdc(cand.ranges, a.contain_routing) if cand else ""
+        j = {"dcp": synth_dcp, "xdc_files": list(fixed_xdc) + ([str(jd / "pblock.xdc")] if xdc else []),
              "place_directive": c if isinstance(c, str) else a.place_directive, "route_directive": a.route_directive,
              "opt_directive": a.opt_directive, "phys_opt": a.phys_opt, "bit_props": bit_props,
-             "uncompressed": int(a.uncompressed), "keep_dcp": int(a.keep_dcp)}
+             "uncompressed": int(a.uncompressed), "keep_dcp": int(a.keep_dcp),
+             "allow_unplaced_io": int(a.allow_unplaced_io),
+             # not used by Tcl - they make a finished job stale when the synthesis,
+             # the floorplan text or the implementation script change
+             "prepare_key": prep_key, "impl_sha": impl_sha,
+             "xdc_sha": flow.content_key({"xdc": xdc}, fixed_xdc)}
         if cand is not None and a.io == "near":
             j["io_near_cr"] = cand.crs[0] if cand.crs else ""
-        return j
+        return j, xdc
 
     def one(c):
         cid = cid_of(c)
         jd = out / "jobs" / cid
-        # reuse a finished job only if it is the same job (a re-generated candidate
-        # list can give the same id to a different rectangle)
-        text = "set JOB " + flow.tcl(job_for(c)) + "\n"
+        job, xdc = job_for(c, jd)
+        # reuse a finished job only if it is exactly the same job
+        text = "set JOB " + flow.tcl(job) + "\n"
         if (jd / "DONE").exists() and not a.fresh and (jd / "job.tcl").exists() \
                 and (jd / "job.tcl").read_text() == text:
             return cid, True
-        for stale in ("DONE", "FAILED", "result.txt"):
+        for stale in ("DONE", "FAILED", "result.txt", "pins.xdc", "cafe.bit", "cafe.bin"):
             (jd / stale).unlink(missing_ok=True)
-        jf = flow.write_job(jd, job_for(c))
+        jd.mkdir(parents=True, exist_ok=True)
+        if xdc:
+            (jd / "pblock.xdc").write_text(xdc)
+        jf = flow.write_job(jd, job)
         if a.mock:
             okj, t = runner.implement(c if isinstance(c, cg.Candidate) else None, jd)
         else:
@@ -178,25 +288,33 @@ def cmd_optimize(a):
         r.update(res)
         r["done"] = (jd / "DONE").exists()
         if not r["done"] and (jd / "FAILED").exists():
-            r["error"] = (jd / "FAILED").read_text(errors="replace").splitlines()[0][:200]
+            lines = (jd / "FAILED").read_text(errors="replace").splitlines()
+            r["error"] = (lines[0] if lines else "failed (empty FAILED file)")[:200]
         vivado_version = vivado_version or res.get("vivado_version", "")
         rows.append(r)
 
     # cafe chooses among its floorplans and the default baseline; the directive
     # baselines are only for comparison (best-of-N of the default tool)
     own = [r for r in rows if not r["cid"].startswith("free_")]
-    best, floor = analysis.select(own, a.wns_tol)
+    best, floor = analysis.select(own, a.wns_tol, a.timing)
+    hfloor = analysis.hold_floor(own, a.wns_tol)
     for r in rows:
         if r["cid"].startswith("free_"):
-            r["feasible"] = analysis.ok(r) and analysis.fnum(r.get("wns"), 0.0) >= floor
+            r["feasible"] = analysis.feasible(r, floor, hfloor)
     dirs = [r for r in rows if r["cid"].startswith("free") and r.get("feasible")]
     best_dir = min(dirs, key=lambda r: analysis.fnum(r["bytes_compressed"])) if dirs else None
     fit_ = analysis.fit(rows)
     best_xdc = ""
+    verify = None
     if best is not None and best["cid"] != "free":
         cb = next(c for c in chosen if c.cid == best["cid"])
-        best_xdc = cb.xdc()
+        best_xdc = deliverable_xdc(cb, out / "jobs" / cb.cid, a, bit_props, meta_part=kv.get("part", ""))
         (out / "best_pblock.xdc").write_text(best_xdc)
+        if not a.no_verify:
+            verify = run_verify(a, out, runner, synth_dcp, prep_key, impl_sha, best, floor, hfloor, log, fixed_xdc)
+            if verify and not verify.get("ok"):
+                warnings.append("the verification run of best_pblock.xdc did not reproduce a valid result: "
+                                + verify.get("reason", ""))
     if best is not None:
         src = out / "jobs" / best["cid"] / "cafe.bin"
         if src.exists():
@@ -204,11 +322,17 @@ def cmd_optimize(a):
         if (out / "jobs" / best["cid"] / "cafe.bit").exists():
             shutil.copy(out / "jobs" / best["cid"] / "cafe.bit", out / "best.bit")
     analysis.write_csv(out / "results.csv", rows)
+    if unconstrained_ports and a.allow_unplaced_io and best is not None:
+        (out / "BOARD_SAFETY.txt").write_text(
+            "best.bit was written with DRC NSTD-1/UCIO-1 downgraded: some top-level ports have no pin\n"
+            "constraint. It is for size measurement only. Do NOT load it on a board.\n")
     meta = {"design": a.top or (Path(a.dcp).stem if a.dcp else "mock"), "part": kv.get("part", ""),
-            "vivado": vivado_version, "best_xdc": best_xdc,
+            "vivado": vivado_version, "best_xdc": best_xdc, "warnings": warnings, "verify": verify,
+            "timing_mode": a.timing,
             "demand": {"luts": dem.luts, "ffs": dem.ffs, "bram36": dem.bram36, "dsp": dem.dsp, "io_crs": dem.io_crs}}
-    analysis.report(out / "report.md", meta, rows, best, floor, cs, fit_)
     base = next(r for r in rows if r["cid"] == "free")
+    if verify and verify.get("ok") and analysis.fnum(base.get("bytes_compressed")):
+        verify["saving_pct"] = round(100 * (1 - verify["bytes"] / analysis.fnum(base["bytes_compressed"])), 2)
     summary = {"best": best["cid"] if best else None,
                "best_bytes": analysis.fnum(best["bytes_compressed"]) if best else None,
                "baseline_bytes": analysis.fnum(base.get("bytes_compressed")),
@@ -216,12 +340,61 @@ def cmd_optimize(a):
                "best_wns": analysis.fnum(best.get("wns")) if best else None,
                "n_candidates": len(cs), "n_evaluated": len(chosen), "fit": fit_,
                "best_directive_baseline": best_dir["cid"] if best_dir else None,
-               "best_directive_bytes": analysis.fnum(best_dir["bytes_compressed"]) if best_dir else None}
+               "best_directive_bytes": analysis.fnum(best_dir["bytes_compressed"]) if best_dir else None,
+               "verify": verify, "timing_mode": a.timing, "warnings": warnings,
+               "board_safe": not (unconstrained_ports and a.allow_unplaced_io) and a.io != "near"}
     if summary["best_bytes"] and summary["baseline_bytes"]:
         summary["saving_pct"] = round(100 * (1 - summary["best_bytes"] / summary["baseline_bytes"]), 2)
+    analysis.report(out / "report.md", meta, rows, best, floor, cs, fit_)
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     log(f"best: {summary['best']}  saving: {summary.get('saving_pct', '?')} %  -> {out / 'report.md'}")
     return summary
+
+
+def deliverable_xdc(cand, jd, a, bit_props, meta_part=""):
+    """best_pblock.xdc: everything that defined the measured configuration -
+    pins chosen with --io near, the floorplan (incl. CONTAIN_ROUTING) and the
+    bitstream properties (COMPRESS, CONFIG_MODE ...) - review B3/B6."""
+    parts = [f"# cafe best floorplan for {meta_part}: rows={cand.rows} fill={cand.fill:.2f} "
+             f"est_colcr={cand.colcr}\n"]
+    pins = jd / "pins.xdc"
+    if pins.exists():
+        parts.append(pins.read_text())
+    parts.append(cg.pblock_xdc(cand.ranges, a.contain_routing))
+    props = {"BITSTREAM.GENERAL.COMPRESS": "TRUE"}
+    props.update(bit_props)
+    parts.append("".join(f"set_property {k} {v} [current_design]\n" for k, v in props.items()))
+    return "".join(parts)
+
+
+def run_verify(a, out, runner, synth_dcp, prep_key, impl_sha, best, floor, hfloor, log, fixed_xdc=()):
+    """Implement the delivered best_pblock.xdc on its own (no io_near, no ranges):
+    the number in the report is then the one the user gets."""
+    jd = out / "jobs" / "verify"
+    xdc_path = out / "best_pblock.xdc"
+    job = {"dcp": synth_dcp, "xdc_files": list(fixed_xdc) + [str(xdc_path)], "place_directive": a.place_directive,
+           "route_directive": a.route_directive, "opt_directive": a.opt_directive, "phys_opt": a.phys_opt,
+           "allow_unplaced_io": int(a.allow_unplaced_io), "prepare_key": prep_key, "impl_sha": impl_sha,
+           "xdc_sha": flow.content_key({}, [xdc_path] + list(fixed_xdc))}
+    text = "set JOB " + flow.tcl(job) + "\n"
+    if not ((jd / "DONE").exists() and (jd / "job.tcl").exists() and (jd / "job.tcl").read_text() == text):
+        for stale in ("DONE", "FAILED", "result.txt"):
+            (jd / stale).unlink(missing_ok=True)
+        jf = flow.write_job(jd, job)
+        if a.mock:
+            okj, t = True, 0.0
+            (jd / "result.txt").write_text((out / "jobs" / best["cid"] / "result.txt").read_text())
+            (jd / "DONE").write_text("")
+        else:
+            okj, t = runner.run("cafe_impl.tcl", jf, "impl.log")
+        log(f"verify: {'ok' if okj else 'FAILED'} ({t:.0f} s)")
+    r = {"cid": "verify", **flow.read_kv(jd / "result.txt"), "done": (jd / "DONE").exists()}
+    if not analysis.feasible(r, floor, hfloor):
+        reason = "no valid result" if not analysis.ok(r) else f"timing (WNS {r.get('wns')}, WHS {r.get('whs')})"
+        return {"ok": False, "reason": reason}
+    b = analysis.fnum(r["bytes_compressed"])
+    return {"ok": True, "bytes": b, "wns": r.get("wns"), "whs": r.get("whs"),
+            "saving_pct": None, "selection_bytes": analysis.fnum(best["bytes_compressed"])}
 
 
 def main(argv=None):
@@ -248,7 +421,7 @@ def main(argv=None):
     src.add_argument("--top")
     src.add_argument("--part")
     src.add_argument("--xdc", nargs="+")
-    src.add_argument("--clock", help="PORT=PERIOD_NS: add a create_clock")
+    src.add_argument("--clock", nargs="+", help="PORT=PERIOD_NS [PORT=PERIOD_NS ...]: add create_clock constraints")
     src.add_argument("--generic", nargs="+", help="NAME=VALUE")
     src.add_argument("--include-dir", nargs="+")
     o.add_argument("-o", "--out", default="cafe_out")
@@ -257,8 +430,17 @@ def main(argv=None):
     o.add_argument("--io", choices=["keep", "near"], default="keep",
                    help="keep: leave pins as constrained; near: pin unconstrained ports next to the rectangle")
     o.add_argument("--io-weight", type=float, default=0.5)
+    o.add_argument("--synthetic-pins", choices=["scatter", "far", "near"],
+                   help="evaluation only: fix the pins of all unconstrained ports with a generated plan for every run")
     o.add_argument("--contain-routing", action="store_true")
     o.add_argument("--wns-tol", type=float, default=0.0, help="accepted negative slack (ns)")
+    o.add_argument("--timing", choices=["met", "no-worse"], default="met",
+                   help="met: WNS >= 0 (or >= the baseline's if it fails); no-worse: WNS >= baseline WNS")
+    o.add_argument("--allow-unplaced-io", action="store_true",
+                   help="downgrade DRC NSTD-1/UCIO-1 so designs without pin constraints get a bitstream "
+                        "(size measurement only - NOT safe for a board)")
+    o.add_argument("--no-verify", action="store_true",
+                   help="skip the final run that implements the delivered best_pblock.xdc on its own")
     o.add_argument("--config-mode", choices=sorted(analysis.CONFIG_MODE_PROPS))
     o.add_argument("--bit-prop", nargs="+", help="PROPERTY=VALUE for write_bitstream")
     o.add_argument("--opt-directive", default="")
@@ -269,7 +451,7 @@ def main(argv=None):
     o.add_argument("--uncompressed", action="store_true", help="also write the uncompressed bitstream")
     o.add_argument("--keep-dcp", action="store_true")
     o.add_argument("--vivado", default="vivado")
-    o.add_argument("--timeout", type=float, default=None, help="seconds per Vivado job")
+    o.add_argument("--timeout", type=float, default=6 * 3600, help="seconds per Vivado job (default 6 h; 0 = none)")
     o.add_argument("--fresh", action="store_true", help="ignore finished jobs in --out")
     o.add_argument("--mock", action="store_true", help="offline self-test without Vivado")
     o.add_argument("--mock-luts", type=int, default=6000)

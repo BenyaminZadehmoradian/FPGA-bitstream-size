@@ -4,7 +4,7 @@ Adaptive study: the runner calls propose(ctx, history, round) once per round,
 runs the proposed points, and passes their result rows back in the next round.
 Objective: minimise the compressed bitstream size (= configuration time) of a
 FIXED RTL subject to timing closure (WNS >= 0 at 8 ns)."""
-import json, math, os, random
+import json, math, random
 import lib
 from studylib import (point2, header, failures, pick, resources, mixed_generics, MEM_RANDOM, DEV7_SMALL)
 
@@ -153,7 +153,7 @@ json.dump([list(per.mean(0)), list(per.std(0))], sys.stdout)
 
 
 def _rf_subprocess(X, y, Xc):
-    import shutil, subprocess, sys
+    import shutil, subprocess
     # NOTE: a virtualenv's python is often a symlink to /usr/bin/python3, so the
     # same binary must still be tried: outside the venv it sees the system packages.
     for py in ("/usr/bin/python3", shutil.which("python3")):

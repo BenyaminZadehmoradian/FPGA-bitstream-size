@@ -6,18 +6,20 @@
 
 همه‌ی اعداد مستندات رسمی با نسخه‌ی PDF محلی تطبیق داده شده‌اند: UG470 v1.17، UG570 v1.20.1، DS180 v2.6.1، Cyclone V Datasheet 2023.05.23، Cyclone 10 GX Datasheet 2022.02.14، Agilex 7 Datasheet 2023.04.19، Agilex 7 Configuration UG 2025.12.23 و Lattice TN-02039 / DS-02012 / DS-02014. هیچ اختلافی پیدا نشد.
 
-**تحلیل عمیق، مدل‌های کمّی و تحلیل frame روی بیت‌استریم‌های واقعی بنچمارک عمومی:** [`docs/analysis.md`](docs/analysis.md)
+**نتایج نهایی در یک صفحه:** [`docs/findings.md`](docs/findings.md) · **تحلیل عمیق و سیر کار:** [`docs/analysis.md`](docs/analysis.md) · **پاسخ به بازبینی مستقل:** [`docs/review_response.md`](docs/review_response.md)
 
-**نتایج تجربی Vivado 2025.2.1 (S01 تا S08، ۸۸ پیاده‌سازی، ۴۰ دیوایس):** [`results/SUMMARY.md`](results/SUMMARY.md) و جمع‌بندی در [`docs/analysis.md` بخش ۱۴](docs/analysis.md):
+**English summary:** [`README.en.md`](README.en.md)
+
+**نتایج تجربی Vivado 2025.2.1 (مطالعه‌های S01 تا S28):** جمع‌بندی همه‌ی مطالعه‌ها در [`results/SUMMARY.md`](results/SUMMARY.md) و تحلیل در [`docs/analysis.md`](docs/analysis.md):
 
 - **روی یک FPGA:** بدون compression اندازه برای هر RTL **دقیقاً ثابت** است (برابر UG470).
 - **با compression:** اندازه ۶٫۷ برابر تغییر می‌کند (r = 1.00 با تعداد frameهای لمس‌شده)، از کف ۹٫۵٪ تا اشباع حدود ۷۳٪.
 - **بین FPGAها:** اندازه با **دای** مقیاس می‌خورد، نه با منابع؛ ۱۳ گروه هم‌دای با منابع تا ۳ برابر متفاوت، اندازه‌ی یکسان دارند.
 - **زمان کانفیگ:** `calc_config_time` دقیقاً برابر `TPL + bits/(width·f)` است.
 - **عامل اصلی اندازه‌ی فشرده:** تعداد (ستون × clock region) لمس‌شده است (r ≈ ۰٫۹۷ تا ۰٫۹۹۸)، نه utilization.
-  - جایابی پیش‌فرض Vivado این عدد را کنترل نمی‌کند: همان پیکربندی با seed دیگر تا ۶۸٪ فرق می‌کند.
-  - **یک pblock هم‌تراز با ردیف‌های clock region** بیت‌استریم فشرده و زمان کانفیگ را **۱۲ تا ۴۰٪** کم می‌کند، بدون نقض timing (S10؛ [`docs/analysis.md` بخش‌های ۱۵ و ۱۷](docs/analysis.md)).
-- **یادگیری ماشین:** با ویژگی‌های جای‌پا، اندازه‌ی فشرده با R² = ۰٫۹۶ پیش‌بینی می‌شود (فقط utilization: ۰٫۷۸).
+  - جایابی پیش‌فرض Vivado این عدد را کنترل نمی‌کند. در S18، تکرارهایی که فقط پارامتر `SEED` در RTL را عوض می‌کنند تا ۶۸٪ (CV = ۱۸٫۶٪) فرق دارند؛ این تکرارها netlist متفاوتی می‌سازند، پس این عدد نویز طراحی و جایابی با هم است. با netlist ثابت (تکرارهای S28) CV اندازه بدون floorplan به‌طور میانگین ۴٫۲٪ و حداکثر ۱۴٪ است.
+  - **یک pblock هم‌تراز با ردیف‌های clock region** بیت‌استریم فشرده را **۱۲ تا ۴۰٪** کم می‌کند، بدون نقض timing (S10؛ [`docs/analysis.md` بخش‌های ۱۵ و ۱۷](docs/analysis.md)). زمان کانفیگ از روی اندازه و فرمول S08 حساب شده است؛ اندازه‌گیری روی برد (S09) هنوز انجام نشده است.
+- **یادگیری ماشین (توضیح، نه پیش‌بینی):** ویژگی‌های جای‌پا (تعداد (ستون، CR) پس از place و route) اندازه‌ی فشرده را با R² = ۰٫۹۶ توضیح می‌دهند (با اعتبارسنجی گروهی بر اساس طراحی ۰٫۸۸ تا ۰٫۹۱؛ فقط utilization: ۰٫۷۸). این ویژگی‌ها از همان پیاده‌سازی اندازه‌گیری می‌شوند، پس این عدد قدرت پیش‌بینی پیش از اجرا نیست ([`docs/analysis.md` بخش‌های ۱۷٫۵ و ۲۰٫۵](docs/analysis.md)).
   - جست‌وجوی هوشمند (AI) با بودجه‌ی ۴۸ اجرا از جست‌وجوی تصادفی بهتر نبود (۱ از ۳ تکرار).
 
 ## سؤال‌ها
@@ -67,7 +69,7 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | Dandalis & Prasanna, FPGA 2001 | Virtex | FFT-1024، 4×FIR-256، FIR-1024 | هر سه ۱,۷۵۱,۸۴۰ بیت |
 | Wang et al., ISPA 2021 | XCZU9EG (ZCU102) | ۸ پارتیشن CNN | هر هشت ۲۵.۲ MB (فشرده: ۵.۵۳ تا ۵.۹۲ MB) |
 | Wang et al., ISPA 2021 | Alveo U280 | ۸ پارتیشن CNN | هر هشت ۴۴.۳ MB (فشرده: ۱۰.۲۷ تا ۱۱.۱۴ MB) |
-| Duhem et al., IET CDT 2012 | Virtex-5 (partial، ۵۹۰ frame) | AES encoder، AES decoder، ناحیه‌ی خالی | هر سه ۹۷,۶۷۶ بایت (با O-RLE: ۷۵، ۶۷ و **۹** KB) |
+| Duhem et al., IET CDT 2012 | Virtex-5 (partial، ۵۹۰ frame) | AES encoder، AES decoder، ناحیه‌ی خالی | هر سه ۹۷,۶۷۶ بایت (با O-RLE: ۶۷، ۷۵ و **۹** KB) |
 | **[تحلیل] مخزن VERSATILE (Vivado)** | XC7Z020 | ۵ پیکربندی کامل با ماژول‌های متفاوت | هر پنج **۴,۰۴۵,۵۶۴ بایت** (= ۳۲,۳۶۴,۵۱۲ بیت UG585)؛ md5 همه متفاوت |
 | Vipin & Fahmy, ESL 2014 (ZyCAP) | XC7Z020 | طراحی ۲۰۱۴ با PlanAhead 14.6 | همان **۴,۰۴۵,۵۶۴ بایت**؛ یعنی ۱۱ سال و دو ابزار متفاوت، اندازه عوض نشده |
 
@@ -103,7 +105,7 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | 4.45 / 5.42 Mb | ECP5-12، ECP5-25 (نصف LUT، همان اندازه) |
 | 293 Mbit (فشرده، بدترین حالت) | Agilex 7 AGF006، AGF008 |
 
-دلیل: این پارت‌ها **دای فیزیکی مشترک** دارند و محدودیت منابع پارت کوچک‌تر توسط ابزار اعمال می‌شود. بیت‌استریم همیشه کل دای را کانفیگ می‌کند. فهرست کامل: [`results/analysis.txt`](results/analysis.txt)، بخش ۲.
+دلیل: این پارت‌ها **دای فیزیکی مشترک** دارند و محدودیت منابع پارت کوچک‌تر توسط ابزار اعمال می‌شود. بیت‌استریم همیشه کل دای را کانفیگ می‌کند. فهرست کامل: [`literature_analysis/results/analysis.txt`](literature_analysis/results/analysis.txt)، بخش ۲.
 
 ### نسبت منابع در برابر نسبت بیت‌استریم (AMD 7-series)
 
@@ -230,9 +232,9 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 - **بخش ثابت رسمی AMD:** `TPL` (پاک کردن حافظه) ۴ تا ۵ ms در Spartan-6 و 7-series، ۷.۵ تا ۱۲ ms در UltraScale+؛ `TPOR` تا ۴۰ تا ۶۵ ms. برازش Meyer (۲۰ تا ۳۱ ms) در این بازه است.
 - **UG909 (پهنای باند حداکثر پورت):** 7-series: ICAP و SelectMAP ۳.۲ Gb/s، JTAG ۶۶ Mb/s. UltraScale+: ICAP ۶.۴ Gb/s، QSPI ۵۰۰ Mb/s.
 
-## ۵. آزمایش‌های Vivado (مطالعه‌های مستقل S01 تا S09)
+## ۵. آزمایش‌های Vivado (مطالعه‌های S01 تا S28)
 
-برای آزمودن همه‌ی ادعاهای بالا روی Vivado خودتان، ۲۱ مطالعه‌ی **مستقل** در [`experiments/`](experiments/README.md) تعریف شده است. هر مطالعه سؤال، فرضیه، متغیر مستقل و کنترل مشخص دارد؛ هر نقطه در یک فرایند Vivado جدا اجرا می‌شود؛ و بعد از اجرا `results.csv` و یک گزارش کامل `report.md` همان مطالعه ساخته می‌شود.
+برای آزمودن همه‌ی ادعاهای بالا روی Vivado خودتان، ۲۸ مطالعه‌ی **مستقل** در [`experiments/`](experiments/README.md) تعریف شده است. هر مطالعه سؤال، فرضیه، متغیر مستقل و کنترل مشخص دارد؛ هر نقطه در یک فرایند Vivado جدا اجرا می‌شود؛ و بعد از اجرا `results.csv` و یک گزارش کامل `report.md` ساخته می‌شود. نتایج منتشرشده در [`results/`](results/) هستند (S09 هنوز اجرا نشده است، چون برد لازم دارد).
 
 | مطالعه | سؤال |
 |---|---|
@@ -244,7 +246,7 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 | [S06](experiments/S06_implementation_noise/README.md) | نویز پیاده‌سازی (directiveهای placer) |
 | [S07](experiments/S07_partial_reconfiguration/README.md) | DFX: اندازه‌ی partial در برابر RM و اندازه‌ی pblock |
 | [S08](experiments/S08_configuration_time/README.md) | زمان کانفیگ: مدل datasheet + `calc_config_time` |
-| [S09](experiments/S09_hardware_programming_time/README.md) | (اختیاری، با برد) زمان واقعی برنامه‌ریزی JTAG |
+| [S09](experiments/S09_hardware_programming_time/README.md) | (با برد، هنوز اجرا نشده) زمان واقعی برنامه‌ریزی JTAG |
 | [S10](experiments/S10_floorplan_compaction/README.md) | floorplan آگاه از پیکربندی: مساحت، شکل، هم‌ترازی و محل pblock |
 | [S11](experiments/S11_synthesis_options/README.md) | همه‌ی گزینه‌های سنتز |
 | [S12](experiments/S12_implementation_options/README.md) | همه‌ی گزینه‌های opt/power_opt/place/phys_opt/route (+ `Auto_n` مبتنی بر ML) |
@@ -257,6 +259,13 @@ Intel توضیح می‌دهد: «Regardless of the configuration file size, the
 | [S19](experiments/S19_ai_guided_optimization/README.md) | **هوش مصنوعی**: مدل جانشین در برابر جست‌وجوی تصادفی |
 | [S20](experiments/S20_dfx_alignment/README.md) | partial: ارتفاع و هم‌ترازی pblock، compression، reset |
 | [S21](experiments/S21_all_bitstream_properties/README.md) | همه‌ی خواص bitstream با همه‌ی مقادیر مجاز |
+| [S22](experiments/S22_ai_search_replicated/README.md) | جست‌وجوی هوشمند در برابر تصادفی، با ۳ تکرار مستقل |
+| [S23](experiments/S23_floorplan_utilization/README.md) | floorplan در برابر utilization و دیوایس |
+| [S24](experiments/S24_noise_under_floorplan/README.md) | نویز جایابی با و بدون floorplan |
+| [S25](experiments/S25_design_revisions/README.md) | دو نسخه‌ی یک طراحی: چند frame عوض می‌شود؟ |
+| [S26](experiments/S26_io_placement/README.md) | محل پایه‌های I/O نسبت به منطق |
+| [S27](results/S27_compressors/report.md) | فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده (`run.py compressors`، بدون Vivado) |
+| [S28](results/S28_cafe_evaluation/README.md) | ارزیابی فریم‌ورک cafe روی ۱۱ طراحی و ۳ دیوایس (`cafe/eval/evaluate.py`) |
 
 نقشه‌ی همه‌ی عوامل و این‌که هوش مصنوعی کجا کمک می‌کند: [`docs/factors_and_ai.md`](docs/factors_and_ai.md). تحلیل ML روی همه‌ی نتایج: `python3 experiments/run.py ml`.
 
@@ -265,13 +274,15 @@ source /tools/Xilinx/Vivado/<version>/settings64.sh
 python3 experiments/run.py preflight
 python3 experiments/run.py run all -j 2
 python3 experiments/run.py summary
+# انتشار نتایج: work/SNN_*/results/ -> results/SNN_*/ (همان کاری که برای این مخزن انجام شده)
+python3 experiments/run.py publish all
 ```
 
 ## فریم‌ورک cafe
 
-[`cafe/`](cafe/README.md) نتایج مطالعه‌ها را به یک ابزار تبدیل می‌کند. ابزار از RTL یا checkpoint سنتز شروع می‌کند و floorplanهای هم‌تراز با clock region را با یک مدل هزینه‌ی تحلیلی رتبه‌بندی می‌کند. این مدل روی داده‌های S10، S23 و S24 همبستگی r = ۰٫۹۷ تا ۰٫۹۹ با اندازه‌ی واقعی دارد. بعد بهترین‌ها را موازی در Vivado پیاده‌سازی می‌کند و کوچک‌ترین بیت‌استریم را که timing را بدتر نکند انتخاب می‌کند. خروجی شامل گزارش زمان کانفیگ و `best_pblock.xdc` است.
+[`cafe/`](cafe/README.md) نتایج مطالعه‌ها را به یک ابزار تبدیل می‌کند. ابزار از RTL یا checkpoint سنتز شروع می‌کند و floorplanهای هم‌تراز با clock region را با یک مدل هزینه‌ی تحلیلی رتبه‌بندی می‌کند. این مدل بین طراحی‌ها و اندازه‌های مختلف pblock همبستگی بالایی با اندازه‌ی واقعی دارد، ولی **درون یک طراحی** فقط رتبه‌بندی تقریبی می‌دهد (Spearman میانه ۰٫۵۸ روی ۳۳ جفت S28؛ ارزان‌ترین تخمین فقط در ۶ از ۳۳ جفت واقعاً کوچک‌ترین بود). برای همین cafe چند کاندید را واقعاً در Vivado پیاده‌سازی می‌کند و کوچک‌ترین بیت‌استریم **بدون نقض timing** (WNS و WHS ≥ ۰؛ با `--timing no-worse` نه بدتر از baseline) را انتخاب می‌کند. خروجی شامل `best_pblock.xdc` کامل (pblock، پایه‌ها، IOSTANDARD و گزینه‌های bitstream)، یک اجرای تأیید روی همان فایل و تخمین زمان کانفیگ است.
 
-**ارزیابی (S28):** روی ۱۱ طراحی و ۳ دیوایس، میانگین **۲۲٫۸٪** کاهش بیت‌استریم فشرده بدون شکستن timing. بهترین directive خود Vivado به‌طور میانگین ۴٫۱٪ می‌دهد. با ۶ تکرار، تفاوت در ۳۲ از ۳۳ جفت معنادار است. سود از pblock هم‌تراز می‌آید، نه از محل پایه‌ها. جزئیات در [`results/S28_cafe_evaluation`](results/S28_cafe_evaluation/README.md).
+**ارزیابی (S28):** روی ۱۱ طراحی و ۳ دیوایس، کاهش بیت‌استریم فشرده بدون نقض timing **حدود ۲۱٪** است (میانگین ۵ تکرار تازه؛ اجرای انتخاب‌شده‌ی تکی ۲۲٫۸٪ است ولی کمینه‌ی ۷ اجراست و کمی خوش‌بینانه است). بهترین directive خود Vivado به‌طور میانگین ۴٫۱٪ می‌دهد. پس از تصحیح Holm تفاوت در ۳۲ از ۳۳ جفت معنادار است (با Bonferroni ۲۵ از ۳۳؛ Wilcoxon جفتی روی جفت‌ها p ≈ 6e-7). در ۱۸ از ۳۳ جفت WNS انتخاب cafe از baseline کمتر است ولی هیچ‌جا منفی نیست. سود از pblock هم‌تراز می‌آید، نه از محل پایه‌ها. در این ارزیابی cafe خودش پایه‌ها را کنار pblock گذاشته است؛ حالت پایه‌های ثابت و پراکنده‌ی یک PCB واقعی هنوز روی Vivado اجرا نشده است (`cafe/eval/run_all2.sh`). زمان کانفیگ از اندازه حساب شده، نه روی برد. جزئیات: [`results/S28_cafe_evaluation`](results/S28_cafe_evaluation/README.md) و [بازتحلیل](results/S28_cafe_evaluation/reanalysis.md).
 
 ```bash
 python3 -m cafe optimize --rtl top.v --top top --part xc7a100tcsg324-1 --clock clk=10 -k 6 -j 6 -o cafe_runs/x
@@ -295,12 +306,15 @@ tools/
   bitstream_frames.py           parser فقط‌خواندنی بیت‌استریم Xilinx (FDRI، frame صفر/یکتا، gzip/xz)
 experiments/                    آزمایش‌های Vivado
   README.md                     راهنمای اجرا
-  run.py                        اجراکننده (preflight / run / report / summary / ml / hw)
+  run.py                        اجراکننده (preflight / run / report / summary / publish / ml / hw / compressors)
   summary.py                    جمع‌بندی بین‌مطالعه‌ای -> SUMMARY.md
   common/                       build.tcl، dfx.tcl، preflight.tcl، hw_program.tcl، lib.py، studylib.py
   rtl/                          top.v، top2.v، lane.v، real_top.v، dfx_*.v، hw_top.v، third_party/ (PicoRV32، SHA-256، AES)
   ml/analyze.py                 تحلیل یادگیری ماشین روی همه‌ی نتایج -> ml/results/
-  S01_…/ … S21_…/               هر مطالعه: README.md (تعریف)، study.py، results/ (CSV + گزارش)
+  S01_…/ … S26_…/               هر مطالعه: README.md (تعریف) و study.py
+results/                        نتایج منتشرشده‌ی هر مطالعه (S01 تا S28، به‌جز S09) و SUMMARY.md
+cafe/                           فریم‌ورک floorplan آگاه از پیکربندی (cafe/README.md)
+tests/، cafe/tests/             تست‌ها (pytest؛ Vivado جعلی برای تست end-to-end)
 work/                           (git نمی‌شود) خروجی خام Vivado هر نقطه
 ```
 
@@ -313,7 +327,6 @@ python3 literature_analysis/analyze.py
 ## محدودیت‌ها
 
 - اندازه‌های 7z007S و 7z035 از u-boot آمده‌اند (هم‌دای 7z010 و 7z045 در UG585 جدول ۲۱-۲)؛ بقیه‌ی Zynq از UG585 v1.7.
-- مقاله‌ی Duhem و همکاران (IET CDT 2012) در دسترس نبود.
 - اعداد Koch و همکاران (gzip و دستگاه‌های vendor) از روی نمودار خوانده شده‌اند و تقریبی‌اند.
 - مقاله‌ای پیدا نشد که رابطه‌ی «منابع ↔ اندازه‌ی بیت‌استریم کامل» را مستقیماً مدل کرده باشد. مرجع قطعی جدول‌های vendor و ساختار frame است.
 
@@ -321,4 +334,8 @@ python3 literature_analysis/analyze.py
 
 فهرست کامل، با DOI، نام فایل محلی و وضعیت دسترسی: [`docs/references.md`](docs/references.md)
 
-فایل‌های PDF در این مخزن قرار داده **نشده‌اند**. مستندات vendor و مقالات IEEE و ACM حق نشر دارند (چند نسخه‌ی IEEE هم با لایسنس دانشگاهی دانلود شده‌اند). نسخه‌ی محلی در پوشه‌ی `~/FPGA_Bitstream_Size` نگه‌داری می‌شود.
+فایل‌های PDF در این مخزن قرار داده **نشده‌اند**. مستندات vendor و مقالات IEEE و ACM حق نشر دارند (چند نسخه‌ی IEEE هم با لایسنس دانشگاهی دانلود شده‌اند). نام فایل محلی هر منبع در `docs/references.md` آمده است.
+
+## مجوز
+
+کد تحت [MIT](LICENSE) و داده و متن تحت [CC BY 4.0](LICENSE-data) منتشر می‌شوند. برای ارجاع: [`CITATION.cff`](CITATION.cff).

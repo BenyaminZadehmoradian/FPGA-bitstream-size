@@ -12,18 +12,54 @@ Questions it answers:
   2. Which factors matter most (permutation importance of the best model)?
   3. Does a model trained on some studies generalise to others
      (leave-one-study-out cross-validation)?
+  4. Does it generalise to a design it has not seen (group k-fold by design:
+     every replicate, seed and tool setting of one design is in the same
+     fold, so near-identical noise replicates of S18/S24 cannot sit on both
+     sides of the split - review M6)?
+
+Feature set C uses m_* facts measured AFTER place and route of the very
+implementation whose size is predicted. Its R² therefore explains the size
+(the mechanism); it is not a prediction before implementation. Only A
+(post-synthesis) is a real early estimate.
 
 Uses scikit-learn + numpy when installed (random forest, gradient boosting);
 otherwise falls back to a pure-Python ridge regression so it always runs.
 Writes experiments/ml/results/{report.md, metrics.csv, importance.csv, dataset.csv}.
 """
-import json, math, os, random, sys
+import os, random, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "common"))
 import lib  # noqa: E402
 
 OUT = os.path.join(HERE, "results")
+PUB = os.path.join(os.path.dirname(os.path.dirname(HERE)), "results")
+
+
+def results_csv(study):
+    """Local run folder first, otherwise the published copy in results/."""
+    local = os.path.join(study.DIR, "results", "results.csv")
+    if os.path.isfile(local):
+        return local
+    return os.path.join(PUB, os.path.basename(study.DIR), "results.csv")
+
+
+def fix_us_dsp(u):
+    """Rows written before the US+ DSP fix counted the DSP48E2 internal
+    sub-cells (9 per DSP). Detect it from Vivado's own DSP count and correct."""
+    d = lib.to_float(u.get("dsp_used"))
+    out = {}
+    for k in ("s_dsp", "m_dsp"):
+        v = lib.to_float(u.get(k))
+        if v is not None and d and abs(v - 9 * d) < 0.5 and lib.frame_words(u.get("part", "")) == 93:
+            out[k] = v / 9
+    return out
+
+
+def design_key(rec, u):
+    """Identity of the RTL design: part, top and generics except the seed."""
+    gens = sorted((k, v) for k, v in u.items() if k.startswith("g_") and k != "g_SEED" and v not in ("", None))
+    return "%s|%s|%s" % (rec["part"], u.get("k_top") or u.get("design") or rec["study"], gens)
 SKIP_STUDIES = {"S07", "S09", "S20"}            # partial / hardware flows: other targets
 
 RES = ["lut_pct", "ff_pct", "bram_pct", "dsp_pct"]
@@ -44,7 +80,8 @@ def load(studies):
         sid = s.META["id"]
         if sid in SKIP_STUDIES or s.META.get("flow", "build") != "build":
             continue
-        rows = lib.read_csv(os.path.join(s.DIR, "results", "results.csv"))
+        path = results_csv(s)
+        rows = lib.read_csv(path) if os.path.isfile(path) else []
         by = {}
         for r in rows:
             if r.get("status") == "OK" and r.get("variant") in ("u", "c") and r.get("kind", "full") == "full":
@@ -66,8 +103,9 @@ def load(studies):
                 rec[k] = lib.to_float(u.get(k))
             norm = {"s_lut": "lut", "s_ff": "ff", "s_carry": "lut", "s_srl": "lut", "s_lutram": "lut",
                     "s_bram": "bram", "s_dsp": "dsp"}
+            fixed = fix_us_dsp(u)
             for k in SYN:
-                v = lib.to_float(u.get(k))
+                v = fixed.get(k, lib.to_float(u.get(k)))
                 rec[k] = 100.0 * v / cap[norm[k]] if v is not None and cap[norm[k]] else None
             for k in FOOT:
                 rec[k] = lib.to_float(u.get(k))
@@ -76,6 +114,7 @@ def load(studies):
             for k in KNOB_CAT:
                 rec[k] = (u.get(k) or "").strip() or "default"
             rec["family"] = "US+" if lib.frame_words(rec["part"]) == 93 else "7"
+            rec["design"] = design_key(rec, u)
             recs.append(rec)
     return recs
 
@@ -166,6 +205,22 @@ def folds_group(groups):
     return [[i for i, g in enumerate(groups) if g == x] for x in gs], gs
 
 
+def folds_group_k(groups, k, seed=0):
+    """Group k-fold: whole groups are assigned to folds (shuffled, balanced by size)."""
+    gs = sorted(set(groups))
+    random.Random(seed).shuffle(gs)
+    size = {g: 0 for g in gs}
+    for g in groups:
+        size[g] += 1
+    bins = [[] for _ in range(min(k, len(gs)))]
+    load_ = [0] * len(bins)
+    for g in sorted(gs, key=lambda g: -size[g]):
+        i = load_.index(min(load_))
+        bins[i].append(g)
+        load_[i] += size[g]
+    return [[i for i, g in enumerate(groups) if g in set(b)] for b in bins]
+
+
 def score(y, p, ub):
     my = lib.mean(y)
     ss = sum((a - my) ** 2 for a in y) or 1e-12
@@ -254,12 +309,16 @@ def main(studies, args):
             continue
         y = [r[target] for r in rows]
         groups = [r["study"] for r in rows]
+        dgroups = [r["design"] for r in rows]
         for mn, fac in M.items():
             r2, mae, _ = cv(mn, fac, X, y, folds_random(len(y), k))
             gf, gs = folds_group(groups)
             r2g, maeg, _ = cv(mn, fac, X, y, gf) if len(gs) >= 3 else (None, None, None)
-            m = {"features": fs, "model": mn, "n": len(rows), "n_features": len(names),
-                 "r2_kfold": r2, "mae_kfold": mae, "r2_leave_study_out": r2g, "mae_leave_study_out": maeg}
+            df = folds_group_k(dgroups, k)
+            r2d, maed, _ = cv(mn, fac, X, y, df) if len(set(dgroups)) >= k else (None, None, None)
+            m = {"features": fs, "model": mn, "n": len(rows), "n_features": len(names), "n_designs": len(set(dgroups)),
+                 "r2_kfold": r2, "mae_kfold": mae, "r2_group_design": r2d, "mae_group_design": maed,
+                 "r2_leave_study_out": r2g, "mae_leave_study_out": maeg}
             metrics.append(m)
             if r2 is not None:
                 bs = best_by.get(fs)
@@ -268,15 +327,21 @@ def main(studies, args):
     lib.write_csv(os.path.join(OUT, "metrics.csv"), metrics)
     fmt = lambda v, d=3: ("%.*f" % (d, v)) if isinstance(v, float) else "—"
     L += ["## ۱. دقت پیش‌بینی", "",
-          "`kfold` = اعتبارسنجی متقاطع %d-تایی تصادفی؛ `leave-study-out` = مدل روی بقیه‌ی مطالعه‌ها آموزش می‌بیند و روی مطالعه‌ی کنار گذاشته‌شده آزموده می‌شود (تعمیم واقعی)." % k, "",
-          lib.md_table(["ویژگی‌ها", "مدل", "n", "تعداد ویژگی", "R² kfold", "MAE kfold", "R² leave-study-out", "MAE leave-study-out"],
-                       [[m["features"], m["model"], m["n"], m.get("n_features", "—"), fmt(m.get("r2_kfold")),
-                         fmt(m.get("mae_kfold"), 4), fmt(m.get("r2_leave_study_out")), fmt(m.get("mae_leave_study_out"), 4)]
+          "`kfold` = اعتبارسنجی متقاطع %d-تایی تصادفی (تکرارهای نزدیک‌به‌هم یک طراحی ممکن است در هر دو طرف باشند)؛ "
+          "`group-design` = %d-تایی گروهی: همه‌ی نقاط یک طراحی (همان part، top و generics به‌جز SEED) در یک fold؛ "
+          "`leave-study-out` = مدل روی بقیه‌ی مطالعه‌ها آموزش می‌بیند و روی مطالعه‌ی کنار گذاشته‌شده آزموده می‌شود." % (k, k), "",
+          lib.md_table(["ویژگی‌ها", "مدل", "n", "طراحی‌ها", "تعداد ویژگی", "R² kfold", "R² group-design", "MAE group-design",
+                        "R² leave-study-out", "MAE leave-study-out"],
+                       [[m["features"], m["model"], m["n"], m.get("n_designs", "—"), m.get("n_features", "—"), fmt(m.get("r2_kfold")),
+                         fmt(m.get("r2_group_design")), fmt(m.get("mae_group_design"), 4),
+                         fmt(m.get("r2_leave_study_out")), fmt(m.get("mae_leave_study_out"), 4)]
                         for m in metrics]), ""]
     L += ["تفسیر:", "",
           "- **A_synthesis** خوب باشد ⇒ می‌شود زمان کانفیگ را قبل از place & route تخمین زد (برای DSE زودهنگام).",
           "- فاصله‌ی **B@C_rows** تا **C** (روی همان سطرها) ⇒ سهم «جای‌پای فیزیکی» (جایابی و مسیریابی) که utilization نمی‌بیند؛ این همان چیزی است که floorplanning (S10) و AI (S19) از آن استفاده می‌کنند.",
-          "- **D** ⇒ آیا دانستن تنظیمات ابزار، چیزی فراتر از جای‌پا اضافه می‌کند.", ""]
+          "- **D** ⇒ آیا دانستن تنظیمات ابزار، چیزی فراتر از جای‌پا اضافه می‌کند.",
+          "- ویژگی‌های `m_*` در C و D بعد از place و route **همان** پیاده‌سازی اندازه‌گیری می‌شوند و مستقیماً frameهای لمس‌شده را توصیف می‌کنند. "
+          "پس R² آن‌ها **توضیح** سازوکار است، نه پیش‌بینی پیش از اجرا. فقط A یک تخمین واقعی پیش از place و route است.", ""]
     best = best_by.get("D_all") or (max(best_by.values(), key=lambda b: b[0]["r2_kfold"]) if best_by else None)
     if best:
         m, mn, fac, X, y, names = best

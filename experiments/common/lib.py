@@ -1,5 +1,5 @@
 """Shared helpers for the bitstream-size experiments (standard library only)."""
-import csv, glob, hashlib, json, math, os, platform, re, shutil, subprocess, sys
+import csv, glob, hashlib, math, os, platform, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(HERE)
@@ -11,6 +11,8 @@ PREFLIGHT = os.path.join(WORK, "preflight")
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import bitstream_frames as bf  # noqa: E402
+sys.path.insert(0, ROOT)
+from cafe.flow import tcl as _cafe_tcl  # noqa: E402
 
 
 # --------------------------------------------------------------------------- Vivado
@@ -48,18 +50,11 @@ def run_vivado(vivado, tcl, cfg_path, cwd, timeout, log="vivado.log"):
 
 # --------------------------------------------------------------------------- Tcl config
 def tcl_quote(v):
-    if isinstance(v, bool):
-        return "1" if v else "0"
-    if isinstance(v, (int, float)):
+    """One Tcl list element - the same function cafe uses (review B15/Q1):
+    numbers as numbers, everything else safely braced or backslash-escaped."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
         return str(v)
-    if isinstance(v, dict):
-        return "{" + " ".join(tcl_quote(k) + " " + tcl_quote(x) for k, x in v.items()) + "}"
-    if isinstance(v, (list, tuple)):
-        return "{" + " ".join(tcl_quote(x) for x in v) + "}"
-    s = str(v)
-    if s.count("{") != s.count("}"):
-        raise ValueError("unbalanced braces in Tcl value: %r" % s)
-    return "{" + s + "}"
+    return _cafe_tcl(v)
 
 
 def write_point_tcl(path, cfg):
@@ -118,7 +113,8 @@ def frame_words(part):
     p = re.sub(r"^x[acq]", "xc", part.lower())
     if p.startswith("xc7"):
         return 101
-    if p.startswith(("xczu", "xcau", "xcsu", "xck2", "xcu2", "xcu3")) or re.match(r"xc(ku|vu)\d+p", p):
+    # UltraScale+: Zynq/Artix/Spartan US+, Kria, Alveo U2x/U3x/U5x (U50, U55C) and xcku/xcvu ...p
+    if p.startswith(("xczu", "xcau", "xcsu", "xck2", "xcu2", "xcu3", "xcu5")) or re.match(r"xc(ku|vu)\d+p", p):
         return 93
     if re.match(r"xc(ku|vu)\d+", p):
         return 123

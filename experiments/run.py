@@ -102,7 +102,15 @@ def prepare(study, pt, force):
     if _running_elsewhere(rundir):
         return rundir, None          # another runner owns this point right now
     if os.path.isfile(os.path.join(rundir, "DONE")) and not force:
-        return rundir, False
+        # a finished point is reused only if its definition is unchanged (review B12)
+        try:
+            with open(os.path.join(rundir, "point.json")) as f:
+                same = json.load(f) == json.loads(json.dumps(pt))
+        except (OSError, ValueError):
+            same = False
+        if same:
+            return rundir, False
+        print("[rerun] %s/%s: definition changed since the last run" % (study.META["id"], pt["id"]), flush=True)
     if os.path.isdir(rundir):
         shutil.rmtree(rundir)
     os.makedirs(rundir)
@@ -190,13 +198,17 @@ def collect(study, pt, rundir):
                     props["BITSTREAM.GENERAL.COMPRESS"] = "TRUE"
                 row.update(auto_property=a["property"], auto_value=a["value"], auto_default=a["default"],
                            auto_compressed=int(comp), variant_props=json.dumps(props))
+            compressed = str(json.loads(row["variant_props"]).get("BITSTREAM.GENERAL.COMPRESS", "")).upper() == "TRUE"
+            row["compressed"] = int(compressed)
             if kind == "full":
                 row["doc_bits"] = expected or ""
                 row["doc_source"] = src
             if o["ok"] == "1" and os.path.isfile(path):
                 row.update(lib.analyse_bin(path, row["part"]))
                 row["bin_file"] = os.path.relpath(path, lib.WORK)
-                if kind == "full" and expected:
+                # the vendor figure is the UNCOMPRESSED size; a compressed bitstream is
+                # not "inconsistent" with it (review B14)
+                if kind == "full" and expected and not compressed:
                     row["match_doc"] = int(row["bin_bytes"] * 8 == expected)
             elif o["ok"] == "1":
                 row["status"] = "MISSING_BIN"
@@ -372,11 +384,51 @@ def cmd_run(args):
                     if pt["id"] not in rows_by_point:
                         rows_by_point[pt["id"]] = collect(study, pt, os.path.join(lib.WORK, study.META["id"], pt["id"]))
         env["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+        env.update(point_span(study, pts))
         with open(os.path.join(rd, "environment.json"), "w") as f:
             json.dump(env, f, indent=1)
         ordered = [r for p in pts for r in rows_by_point.get(p["id"], [])]
         lib.write_csv(os.path.join(rd, "results.csv"), ordered)
         write_report(study, ordered)
+
+
+def point_span(study, pts):
+    """Real time span of the Vivado runs behind the results (review D11).
+
+    started/finished above belong to this invocation; reused points were run
+    earlier, so the span is taken from the facts.txt of every point."""
+    stamps = []
+    for pt in pts:
+        f = os.path.join(lib.WORK, study.META["id"], pt["id"], "facts.txt")
+        if os.path.isfile(f):
+            stamps.append(os.path.getmtime(f))
+    if not stamps:
+        return {}
+    fmt = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t))
+    return {"points_with_facts": len(stamps), "first_point_finished": fmt(min(stamps)),
+            "last_point_finished": fmt(max(stamps))}
+
+
+def cmd_publish(args):
+    """Copy the local results of each study (experiments/SNN_*/results/) to the
+    published folder results/SNN_*/ (review D3). Raw Vivado output stays in work/."""
+    import shutil
+    ids = [os.path.basename(d).split("_")[0] for d in study_dirs()] if args.studies == ["all"] else args.studies
+    for sid in ids:
+        s = load_study(sid)
+        src = results_dir(s)
+        if not os.path.isfile(os.path.join(src, "results.csv")):
+            print("[skip] %s: no results" % sid)
+            continue
+        dst = os.path.join(lib.ROOT, "results", os.path.basename(s.DIR))
+        os.makedirs(dst, exist_ok=True)
+        n = 0
+        for name in sorted(os.listdir(src)):
+            path = os.path.join(src, name)
+            if os.path.isfile(path) and not name.endswith((".bit", ".bin", ".dcp")):
+                shutil.copy2(path, os.path.join(dst, name))
+                n += 1
+        print("[publish] %s: %d files -> %s" % (sid, n, os.path.relpath(dst, lib.ROOT)))
 
 
 def cmd_preflight(args):
@@ -478,6 +530,8 @@ def main():
     rp = sub.add_parser("report")
     rp.add_argument("studies", nargs="+")
     sub.add_parser("summary")
+    pb = sub.add_parser("publish", help="copy experiments/SNN_*/results/ to results/SNN_*/")
+    pb.add_argument("studies", nargs="+")
     sub.add_parser("describe")
     m = sub.add_parser("ml", help="machine-learning analysis over all results (experiments/ml)")
     m.add_argument("--target", default="c_ratio", help="c_ratio | nonzero_frac | c_bytes")
@@ -497,7 +551,7 @@ def main():
     args = ap.parse_args()
     {"preflight": cmd_preflight, "list": cmd_list, "run": cmd_run, "report": cmd_report,
      "summary": cmd_summary, "hw": cmd_hw, "describe": cmd_describe, "ml": cmd_ml,
-     "compressors": cmd_compressors}[args.cmd](args)
+     "compressors": cmd_compressors, "publish": cmd_publish}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from bitstream_frames import analyse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if len(sys.argv) < 2 or not os.path.isdir(sys.argv[1]):
+    sys.exit(__doc__)
 base = sys.argv[1]
 
 # Koch et al. ICFPT 2007, Table I (device, LUT %, RAM %).
@@ -50,7 +52,8 @@ with open(os.path.join(ROOT, "literature_analysis", "results", "benchmark_full_f
                         round(100 * len(zlib.compress(raw, 9)) / len(raw), 1),
                         round(100 * len(lzma.compress(raw, preset=9)) / len(raw), 1)])
             continue
-        d = analyse(path, 41 if fam == "v5" else None)
+        # v2/s3/v4: the frame length is in register 11 (FLR) of these older families
+        d = analyse(path, 41 if fam == "v5" else None, infer_flr=fam in ("v2", "s3", "v4"))
         w.writerow([fam, des, dev, lut, ram, d["bytes"], d["fdri_words"] * 4, d["frame_words"], d["frames"],
                     round(100 * d["zero_frames"] / d["frames"], 1), round(100 * d["unique_frac"], 1),
                     round(100 * d["zero_word_frac"], 1), round(100 * d["gzip"], 1), round(100 * d["xz"], 1)])
@@ -60,7 +63,10 @@ with open(os.path.join(ROOT, "literature_analysis", "results", "benchmark_partia
     w.writerow(["module", "slice_distribution_pct", "lut_pct", "default_bytes", "frames", "zero_frames",
                 "unique_frames", "unique_frame_pct", "xilinx_compressed_bytes", "xilinx_pct", "mfwr_commands",
                 "crc_per_frame_bytes", "gzip_pct", "xz_pct"])
-    part = glob.glob(os.path.join(base, "**", "Bitsreams"), recursive=True)[0]
+    found = glob.glob(os.path.join(base, "**", "Bitsreams"), recursive=True)
+    if not found:
+        sys.exit(f"no 'Bitsreams' folder (partial bitstreams) under {base}")
+    part = found[0]
     for m, (sd, lut) in sorted(YAN.items(), key=lambda x: x[1][0]):
         d = analyse(os.path.join(part, "Default", "source_bin", m + ".bin"), 101)
         x = analyse(os.path.join(part, "Xilinx Compression", "source_bin", m + ".bin"), 101)

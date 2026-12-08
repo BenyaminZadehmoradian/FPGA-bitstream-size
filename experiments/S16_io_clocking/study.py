@@ -1,6 +1,6 @@
 """S16 - I/O count, I/O standard, clocking resources and unused-pin settings."""
 import lib
-from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat_table, correlations,
+from studylib import (point2, header, failures, resources, ofat_rows, ofat_table, correlations,
                       generic_checks, lanes_for, STD_VARIANTS, COMPRESS)
 
 META = {

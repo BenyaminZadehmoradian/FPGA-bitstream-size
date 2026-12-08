@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite it as below."
+title: "FPGA bitstream size: studies and the cafe configuration-aware floorplanning framework"
+authors:
+  - family-names: Zadehmoradian
+    given-names: Benyamin
+version: 0.2.0
+date-released: 2026-12-08
+license: MIT
+repository-code: "https://github.com/BenyaminZadehmoradian/FPGA-bitstream-size"
+keywords:
+  - FPGA
+  - bitstream compression
+  - configuration time
+  - floorplanning
+  - Vivado

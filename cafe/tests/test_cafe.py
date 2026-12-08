@@ -34,7 +34,7 @@ def test_candidates_feasible():
         assert sum(h.prefix.startswith("DSP") for h in hd) >= dem.dsp
         # aligned to whole clock-region rows and whole CLBs
         assert (c.y0, c.y1) == (d.cr_rows[c.r0][0], d.cr_rows[c.r0 + c.rows - 1][1])
-        assert c.x0 % 2 == 0 and c.x1 % 2 == 1
+        assert d.tile_first[c.x0] and d.tile_last[c.x1]
     costs = [c.cost for c in cs]
     assert costs == sorted(costs)
 
@@ -66,9 +66,9 @@ def test_tcl_quote():
 
 def test_select_respects_baseline_timing():
     rows = [
-        {"cid": "free", "done": True, "bytes_compressed": "1000", "wns": "-0.2"},
-        {"cid": "c0", "done": True, "bytes_compressed": "500", "wns": "-0.5"},
-        {"cid": "c1", "done": True, "bytes_compressed": "600", "wns": "-0.1"},
+        {"cid": "free", "done": True, "bytes_compressed": "1000", "wns": "-0.2", "route_errors": "0"},
+        {"cid": "c0", "done": True, "bytes_compressed": "500", "wns": "-0.5", "route_errors": "0"},
+        {"cid": "c1", "done": True, "bytes_compressed": "600", "wns": "-0.1", "route_errors": "0"},
         {"cid": "c2", "done": True, "bytes_compressed": "400", "wns": "0.3", "route_errors": "3"},
     ]
     best, floor = analysis.select(rows, 0.0)
@@ -90,3 +90,65 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+# ----------------------------------------------------------------------------- review regressions
+def test_tcl_quote_round_trip():
+    """B15: every string survives a trip through a Tcl list (needs tclsh)."""
+    import shutil
+    import subprocess
+    if shutil.which("tclsh") is None:
+        return
+    vals = ["abc", "a b", "}{", "a}b{c", "x\\", "{a b}", "a$b[c]", "", " ", "new\nline", "a;b", '"q"',
+            "{", "}", "a{b}c", "a\\{b", "tab\there", "{}{}", "\\\\", 'x"y{', "end\\"]
+    script = "set L " + flow.tcl(vals) + '\nforeach e $L { puts [string map {"\\n" "<NL>" "\\t" "<TAB>"} $e] }\n'
+    got = subprocess.run(["tclsh"], input=script, capture_output=True, text=True).stdout.splitlines()
+    assert got == [v.replace("\n", "<NL>").replace("\t", "<TAB>") for v in vals]
+
+
+def test_mock_is_deterministic_across_parallelism():
+    """B13: the result must not depend on -j / thread scheduling."""
+    with tempfile.TemporaryDirectory() as t1, tempfile.TemporaryDirectory() as t2:
+        a = main(["optimize", "--mock", "-o", t1, "-j", "1", "--seed", "7"])
+        b = main(["optimize", "--mock", "-o", t2, "-j", "6", "--seed", "7"])
+        assert (a["best"], a["best_bytes"]) == (b["best"], b["best_bytes"])
+
+
+def test_ultrascale_single_slice_tiles():
+    """B10: with one SLICE column per CLB tile every column may start and end a rectangle."""
+    d = dv.Device(part="us")
+    for x in range(8):
+        for y in range(120):
+            d.slices.append(dv.Site(f"SLICE_X{x}Y{y}", "SLICEL", x, y, x, y, 10 + 2 * x, f"X0Y{y // 60}"))
+    d.build()
+    assert all(d.tile_first[x] and d.tile_last[x] for x in d.xs)
+    cs = cg.generate(d, cg.Demand(luts=40, ffs=40, lut_per_slice=8, ff_per_slice=16))
+    assert any(c.x0 % 2 for c in cs) and any(c.x1 % 2 == 0 for c in cs)   # impossible with the old parity rule
+
+
+def test_slicem_capacity():
+    """B9: LUTs used as memory need SLICEM sites."""
+    d = dev()
+    for s in d.slices:
+        s.type = "SLICEM" if s.x % 4 == 1 else "SLICEL"
+    d.build()
+    base = cg.Demand(luts=2000, ffs=2000)
+    mem = cg.Demand(luts=2000, ffs=2000, lut_mem=1800)
+    w0 = min(c.x1 - c.x0 for c in cg.generate(d, base) if c.rows == 1)
+    w1 = min(c.x1 - c.x0 for c in cg.generate(d, mem) if c.rows == 1)
+    assert w1 > w0
+    for c in cg.generate(d, mem):
+        sl, _ = d.sites_in_box(c.x0, c.x1, c.y0, c.y1)
+        assert sum(s.is_slicem for s in sl) >= mem.slicems(c.fill_target)
+
+
+def test_pin_plans():
+    from cafe import pins
+    ports = [{"port": "clk", "direction": "IN", "pin": "", "is_clock": "1"}] + \
+            [{"port": f"d[{i}]", "direction": "IN", "pin": "", "is_clock": "0"} for i in range(6)]
+    io = [{"pin": f"P{b}_{k}", "bank": str(b), "cr": cr, "clock_capable": "1" if k == 0 else "0"}
+          for b, cr in ((14, "X0Y0"), (15, "X0Y3"), (34, "X1Y1")) for k in range(5)]
+    x, crs = pins.plan(ports, io, "scatter")
+    assert len(crs) == 3 and x.count("PACKAGE_PIN") == 7
+    x, crs = pins.plan(ports, io, "far")
+    assert x.count("PACKAGE_PIN") == 7

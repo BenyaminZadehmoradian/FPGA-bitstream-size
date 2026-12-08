@@ -1,9 +1,11 @@
 # آزمایش‌های Vivado: اندازه‌ی بیت‌استریم و زمان کانفیگ
 
-این پوشه ۲۷ مطالعه‌ی **مستقل** دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند.
+این پوشه ۲۶ مطالعه‌ی **مستقل** (S01 تا S26) دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند. S27 (`run.py compressors`) بدون Vivado روی بیت‌استریم‌های تولیدشده اجرا می‌شود و S28 ارزیابی فریم‌ورک cafe است (`cafe/eval/evaluate.py`).
 
 - S01 تا S09: پرسش‌های اصلی.
-- S10 تا S21: همه‌ی عوامل پیاده‌سازی، به‌علاوه‌ی دو مطالعه‌ی هوش مصنوعی.
+- S10 تا S21: همه‌ی عوامل پیاده‌سازی، به‌علاوه‌ی یک مطالعه‌ی هوش مصنوعی (S19).
+- S22 تا S26: تکرار مطالعه‌ی AI، floorplan در برابر utilization، نویز با floorplan، نسخه‌های طراحی و محل پایه‌ها.
+- نتایج منتشرشده در [`results/`](../results/) هستند و جمع‌بندی همه در [`results/SUMMARY.md`](../results/SUMMARY.md).
 - نقشه‌ی کامل عوامل و نقش AI: [`docs/factors_and_ai.md`](../docs/factors_and_ai.md).
 
 ## اصول طراحی آزمایش
@@ -105,9 +107,11 @@ python3 experiments/run.py hw --part xc7a35tcpg236-1 --repeats 5
 ```
 SNN_*/results/results.csv        یک سطر برای هر (نقطه، variant)
 SNN_*/results/report.md          گزارش کامل: تعریف، محیط، جدول‌ها، بررسی فرضیه‌ها، جمع‌بندی، خطاها
-SNN_*/results/environment.json   نسخه‌ی Vivado، سیستم‌عامل، CPU، RAM، commit
+SNN_*/results/environment.json   نسخه‌ی Vivado، سیستم‌عامل، CPU، RAM، commit، بازه‌ی واقعی اجرای نقاط
 work/SNN/<point>/                خروجی خام: vivado.log، util.rpt، v_<variant>.bin، facts.txt، stages.csv
 ```
+
+`SNN_*/results/` محلی است و در git نمی‌آید. برای انتشار، `python3 experiments/run.py publish all` فایل‌های آن را (بدون بیت‌استریم) در `results/SNN_*/` کپی می‌کند و `python3 experiments/run.py summary` فایل `results/SUMMARY.md` را می‌سازد.
 
 ستون‌های اصلی `results.csv`: `point`، `variant`، `part`، `status`، `bin_bytes`، `bin_md5`، `doc_bits`، `match_doc`، `frames`، `nonzero_frac`، `unique_frac`، `gzip`، `xz`، `mfwr`، `lut_used/pct`، `ff_used`، `bram_used`، `dsp_used`، `run_seconds` و برچسب‌های هر مطالعه.
 
@@ -117,7 +121,7 @@ work/SNN/<point>/                خروجی خام: vivado.log، util.rpt، v_<v
 
 | پارامتر | اثر |
 |---|---|
-| `LANES` | تعداد lane (هر lane: LFSR ۳۲ بیتی + انباشتگر ۳۲ بیتی، حدود ۷۵ LUT و ۶۴ FF) |
+| `LANES` | تعداد lane (هر lane: LFSR ۳۲ بیتی + انباشتگر ۳۲ بیتی، حدود ۶۳ LUT در Vivado (عددی که S23 استفاده می‌کند) و حدود ۷۵ LUT در Yosys، و ۶۴ FF) |
 | `HETERO` | ۰: laneها هم‌منطق (فقط seed متفاوت)؛ ۱: tap، چرخش و ثابت هر lane متفاوت |
 | `MULT_LANES` | laneهای ضرب‌کننده (DSP) |
 | `NBRAM` | تعداد بانک BRAM ۱۰۲۴×۳۲ با محتوای `bram_init.mem` (برای هر نقطه تولید می‌شود) |
@@ -125,7 +129,7 @@ work/SNN/<point>/                خروجی خام: vivado.log، util.rpt، v_<v
 
 ## اعتبارسنجی بدون Vivado
 
-کل زنجیره (runner، Tcl، تحلیل bin، گزارش‌ها) با یک Vivado شبیه‌سازی‌شده (stub در tclsh) آزموده شده است. RTL با Yosys (`synth_xilinx -family xc7`) سنتز شد: هر lane حدود ۷۵ LUT است، BRAM به RAMB36E1 و ضرب به DSP48E1 نگاشت می‌شود. اعداد واقعی فقط از اجرای Vivado شما به دست می‌آیند.
+کل زنجیره (runner، Tcl، تحلیل bin، گزارش‌ها) با یک Vivado شبیه‌سازی‌شده (stub در tclsh) آزموده شده است. RTL با Yosys (`synth_xilinx -family xc7`) سنتز شد: هر lane حدود ۷۵ LUT است (در Vivado حدود ۶۳)، BRAM به RAMB36E1 و ضرب به DSP48E1 نگاشت می‌شود. اعداد واقعی فقط از اجرای Vivado شما به دست می‌آیند.
 
 ## عیب‌یابی
 

@@ -1,14 +1,35 @@
 """Cross-study summary: reads every study's results.csv (read-only) and writes
-experiments/SUMMARY.md. Studies stay independent; this file only juxtaposes them."""
-import os, sys
+results/SUMMARY.md. Studies stay independent; this file only juxtaposes them.
+
+Each study is read from its local run folder (experiments/SNN_*/results/) when
+that exists, otherwise from the published copy (results/SNN_*/)."""
+import csv, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "common"))
 import lib  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+PUB = os.path.join(os.path.dirname(HERE), "results")
+
+
+def res_dir(study):
+    local = os.path.join(study.DIR, "results")
+    if os.path.isfile(os.path.join(local, "results.csv")):
+        return local
+    return os.path.join(PUB, os.path.basename(study.DIR))
+
+
 def rows_of(study):
-    return lib.read_csv(os.path.join(study.DIR, "results", "results.csv"))
+    p = os.path.join(res_dir(study), "results.csv")
+    return lib.read_csv(p) if os.path.isfile(p) else []
+
+
+def _csv(path):
+    if not os.path.isfile(path):
+        return []
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
 
 
 def ok(rows, variant=None):
@@ -27,9 +48,19 @@ def main(studies):
     for k, s in sorted(S.items()):
         rows = R[k]
         n = len({r.get("point") for r in rows}); n_ok = len({r.get("point") for r in rows if r.get("status") == "OK"})
-        rep = os.path.relpath(os.path.join(s.DIR, "results", "report.md"), HERE)
+        rp = os.path.join(res_dir(s), "report.md")
+        rep = os.path.relpath(rp, PUB)
         st.append([k, s.META["title"], "%d/%d" % (n_ok, n) if rows else "اجرا نشده",
-                   "[report](%s)" % rep if os.path.isfile(os.path.join(s.DIR, "results", "report.md")) else "—"])
+                   "[report](%s)" % rep if os.path.isfile(rp) else "—"])
+    # studies that are not run.py study modules
+    if os.path.isfile(os.path.join(PUB, "S27_compressors", "report.md")):
+        n27 = len(_csv(os.path.join(PUB, "S27_compressors", "compressors.csv")))
+        st.append(["S27", "فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده (`run.py compressors`)",
+                   "%d بیت‌استریم" % n27, "[report](S27_compressors/report.md)"])
+    ev = _csv(os.path.join(PUB, "S28_cafe_evaluation", "eval.csv"))
+    if ev:
+        st.append(["S28", "ارزیابی فریم‌ورک cafe (`cafe/eval/evaluate.py`)", "%d جفت" % len(ev),
+                   "[README](S28_cafe_evaluation/README.md)"])
     L += [lib.md_table(["مطالعه", "عنوان", "نقاط موفق", "گزارش"], st), ""]
 
     L += ["## سؤال ۱: یک FPGA، RTL متفاوت → اندازه و زمان عوض می‌شود؟", ""]
@@ -64,10 +95,13 @@ def main(studies):
     if u2:
         groups = {}
         for r in u2:
-            groups.setdefault(r["bin_bytes"], []).append(r.get("device") or r["point"])
+            dev = r.get("device") or r["point"]
+            g = groups.setdefault(r["bin_bytes"], [])
+            if dev not in g:   # one device in two packages appears once (review D4)
+                g.append(dev)
         multi = [", ".join(v) for v in groups.values() if len(v) > 1]
-        L.append("- S02: %d دیوایس، %d اندازه‌ی متمایز؛ گروه‌های هم‌دای: %s" % (
-            len(u2), len(groups), "؛ ".join(multi) if multi else "—"))
+        L.append("- S02: %d پارت (%d دیوایس)، %d اندازه‌ی متمایز؛ گروه‌های هم‌دای: %s" % (
+            len(u2), len({r.get("device") for r in u2}), len(groups), "؛ ".join(multi) if multi else "—"))
         match = [r for r in u2 if r.get("match_doc") not in ("", None)]
         L.append("- برابری با سند: %d از %d" % (sum(1 for r in match if r["match_doc"] == "1"), len(match)))
     L.append("")
@@ -85,6 +119,22 @@ def main(studies):
         L.append("- S07 (DFX): اندازه‌ی partial در هر pblock: %s" % "؛ ".join(
             "%s: %s" % (k, ", ".join(lib.fnum(x) for x in sorted(v, key=int))) for k, v in sorted(byp.items())))
     L.append("")
-    with open(os.path.join(HERE, "SUMMARY.md"), "w") as f:
+
+    L += ["## floorplan آگاه از پیکربندی (S10، S23، S24، S28)", ""]
+    for sid, lbl in (("S10", "S10"), ("S23", "S23"), ("S24", "S24")):
+        if R.get(sid):
+            L.append("- %s: %d نقطه؛ جزئیات در گزارش همان مطالعه." % (lbl, len({r.get("point") for r in R[sid]})))
+    if ev:
+        sv = [lib.to_float(r["cafe_saving_pct"]) for r in ev]
+        bd = [lib.to_float(r["bestdir_saving_pct"]) for r in ev]
+        L.append("- S28 (cafe): %d جفت؛ صرفه‌جویی اجرای انتخابی %s٪ (بهترین directive خود Vivado %s٪)." % (
+            len(ev), "%.1f" % lib.mean(sv), "%.1f" % lib.mean(bd)))
+        rea = os.path.join(PUB, "S28_cafe_evaluation", "reanalysis.md")
+        if os.path.isfile(rea):
+            L.append("  میانگین تکرارهای تازه (بدون اثر انتخاب)، آزمون‌های چندگانه و قدرت مدل تحلیلی درون هر طراحی: "
+                     "[`S28_cafe_evaluation/reanalysis.md`](S28_cafe_evaluation/reanalysis.md).")
+    L.append("")
+    os.makedirs(PUB, exist_ok=True)
+    with open(os.path.join(PUB, "SUMMARY.md"), "w") as f:
         f.write("\n".join(L))
-    print("[summary] experiments/SUMMARY.md")
+    print("[summary] results/SUMMARY.md")

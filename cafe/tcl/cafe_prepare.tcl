@@ -83,8 +83,9 @@ set status [catch {
     puts $fh "lutram=[ncells {REF_NAME =~ RAM* && REF_NAME !~ RAMB*}]"
     puts $fh "srl=[ncells {REF_NAME =~ SRL*}]"
     puts $fh "ffs=[ncells {REF_NAME =~ FD*}]"
-    puts $fh "ramb36=[ncells {REF_NAME =~ RAMB36*}]"
-    puts $fh "ramb18=[ncells {REF_NAME =~ RAMB18*}]"
+    # FIFO18/36 primitives occupy block-RAM sites too (review B9)
+    puts $fh "ramb36=[ncells {(REF_NAME =~ RAMB36* || REF_NAME =~ FIFO36*) && PRIMITIVE_LEVEL != INTERNAL}]"
+    puts $fh "ramb18=[ncells {(REF_NAME =~ RAMB18* || REF_NAME =~ FIFO18*) && PRIMITIVE_LEVEL != INTERNAL}]"
     # UltraScale+ expands every DSP48E2 into 9 INTERNAL sub-cells (DSP_ALU, DSP_M_DATA ...)
     puts $fh "dsp=[ncells {REF_NAME =~ DSP* && PRIMITIVE_LEVEL != INTERNAL}]"
     puts $fh "uram=[ncells {REF_NAME =~ URAM*}]"
@@ -94,6 +95,8 @@ set status [catch {
         set u [report_utilization -return_string]
         if {[regexp {\|\s*(?:Slice|CLB) LUTs\*?\s*\|\s*(\d+)} $u -> n]} { puts $fh "lut_util=$n" }
         if {[regexp {\|\s*(?:Slice|CLB) Registers\s*\|\s*(\d+)} $u -> n]} { puts $fh "ff_util=$n" }
+        # LUTs used as memory (LUTRAM + SRL) can only go into SLICEM
+        if {[regexp {\|\s*LUT as Memory\s*\|\s*(\d+)} $u -> n]} { puts $fh "lut_mem=$n" }
     }
     puts $fh "clocks=[llength [get_clocks -quiet]]"
     set per ""
@@ -101,21 +104,43 @@ set status [catch {
     puts $fh "clock_period=$per"
     close $fh
     # top-level ports and, if already fixed, their clock region
+    set clkports {}
+    foreach c [get_clocks -quiet] {
+        foreach sp [get_property SOURCE_PINS $c] { if {[llength [get_ports -quiet $sp]]} { lappend clkports $sp } }
+    }
     set fh [open ports.csv w]
-    puts $fh "port,direction,pin,cr"
+    puts $fh "port,direction,pin,cr,is_clock"
     foreach pt [get_ports -quiet] {
         set pin [get_property PACKAGE_PIN $pt]
         set cr ""
         if {$pin ne ""} {
             catch {set cr [get_property CLOCK_REGION [get_sites -of_objects [get_package_pins $pin]]]}
         }
-        puts $fh "$pt,[get_property DIRECTION $pt],$pin,$cr"
+        puts $fh "$pt,[get_property DIRECTION $pt],$pin,$cr,[expr {[lsearch -exact $clkports $pt] >= 0}]"
     }
     close $fh
     set dcsv [j device_csv sites.csv]
     if {![file exists $dcsv]} {
         file mkdir [file dirname $dcsv]
         export_sites $dcsv
+    }
+    # bonded general-purpose I/O pins of the package (for --synthetic-pins)
+    set pcsv [file join [file dirname $dcsv] iopins.csv]
+    if {![file exists $pcsv]} {
+        set fh [open $pcsv.tmp w]
+        puts $fh "pin,site,bank,cr,clock_capable"
+        set sites [get_sites -quiet -filter {(SITE_TYPE =~ IOB* || SITE_TYPE =~ HPIOB* || SITE_TYPE =~ HDIOB* || SITE_TYPE =~ HRIOB*) && IS_BONDED}]
+        foreach st $sites {
+            set pin [get_package_pins -quiet -of_objects $st]
+            if {$pin eq ""} { continue }
+            set bank ""; set cr ""; set cc 0
+            catch {set bank [get_property BANK $pin]}
+            catch {set cr [get_property CLOCK_REGION $st]}
+            catch {set cc [get_property IS_CLK_CAPABLE $pin]}
+            puts $fh "$pin,$st,$bank,$cr,[expr {$cc eq "1" ? 1 : 0}]"
+        }
+        close $fh
+        file rename -force $pcsv.tmp $pcsv
     }
 } msg]
 if {$status} {

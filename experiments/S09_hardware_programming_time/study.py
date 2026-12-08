@@ -1,5 +1,5 @@
 """S09 (optional, needs a board) - measured JTAG programming time vs bitstream size."""
-import csv, json, os, time
+import json, os, time
 import lib
 from studylib import build_point, header, failures, verdict, lanes_for, resources
 

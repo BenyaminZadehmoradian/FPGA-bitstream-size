@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # S28 final campaign: everything measured with ONE code version, nothing estimated.
-#   source /mnt/data/Apps/2025.2.1/Vivado/settings64.sh
+#   VIVADO_SETTINGS=/path/to/Vivado/<ver>/settings64.sh  (or vivado already on PATH)
 #   nohup bash cafe/eval/run_all.sh > campaign.log 2>&1 &
 # Resumable: finished jobs are skipped. Stages (about 1.5-2 days with -j 6):
 #   1  re-run cafe for all 33 pairs (re-synthesis -> measured demand; baselines reused)
@@ -9,7 +9,8 @@
 #   4  tight timing: the whole evaluation again with 0 % clock margin
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-command -v vivado >/dev/null || { echo "vivado not found: source settings64.sh first"; exit 1; }
+if ! command -v vivado >/dev/null && [ -n "${VIVADO_SETTINGS:-}" ]; then set +u; source "$VIVADO_SETTINGS"; set -u; fi
+command -v vivado >/dev/null || { echo "vivado not found: set VIVADO_SETTINGS=/path/to/settings64.sh or source it first"; exit 1; }
 PY=${PYTHON:-python3}; J=${JOBS:-6}; E=cafe/eval/evaluate.py
 echo "== stage 1: $(date)"; $PY $E run -j $J --redo --reprepare
 echo "== stage 2: $(date)"; $PY $E noise -j $J -n 5

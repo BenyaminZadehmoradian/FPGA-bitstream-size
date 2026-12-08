@@ -86,7 +86,6 @@ def report(rows, env):
             top["lut"] or 0, lib.pct(top["cb"] / top["ub"]), "اشباع" if top["cb"] / top["ub"] > 0.9 else "هنوز اشباع نشده"))
         L.append("")
     # H4 - matched points
-    homo = {round(x["lut"] or 0): x for x in recs if x["style"] == "homo" and x["cb"]}
     het = {round(x["lut"] or 0): x for x in recs if x["style"] == "hetero" and x["cb"]}
     pairs = []
     for x in [r for r in recs if r["style"] == "homo" and r["cb"] and (r["lut"] or 0) > 1]:
@@ -96,8 +95,10 @@ def report(rows, env):
     if pairs:
         diff = [(h["cb"] / h["ub"]) - (o["cb"] / o["ub"]) for o, h in pairs]
         gdiff = [h["gz"] - o["gz"] for o, h in pairs]
-        h4 = sum(1 for d in gdiff if d > 0) > len(gdiff) / 2
-        L.append("**H4 – همگن فشرده‌تر از ناهمگن:** %s" % verdict(h4))
+        # verdict on the bitstream's own compressor (MFW); gzip shown as a second view (review Q9)
+        h4 = sum(1 for d in diff if d > 0) > len(diff) / 2
+        h4g = sum(1 for d in gdiff if d > 0) > len(gdiff) / 2
+        L.append("**H4 – همگن فشرده‌تر از ناهمگن:** با MFW (فشرده‌ساز خود بیت‌استریم) %s؛ با gzip %s" % (verdict(h4), verdict(h4g)))
         L += ["", lib.md_table(["LUT٪ همگن", "LUT٪ ناهمگن", "MFW همگن", "MFW ناهمگن", "gzip همگن", "gzip ناهمگن"],
                                [[lib.fnum(o["lut"], 1), lib.fnum(h["lut"], 1), lib.pct(o["cb"] / o["ub"]),
                                  lib.pct(h["cb"] / h["ub"]), lib.pct(o["gz"]), lib.pct(h["gz"])] for o, h in pairs]),

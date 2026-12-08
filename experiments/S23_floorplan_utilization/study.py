@@ -1,7 +1,7 @@
 """S23 - does configuration-aware floorplanning still help when the design is large, and on other devices?"""
 import math
 import lib
-from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat_table, correlations, lanes_for)
+from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat_table, lanes_for)
 
 META = {
     "id": "S23",

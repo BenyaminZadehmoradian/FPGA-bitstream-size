@@ -1,5 +1,4 @@
 """S26 - pin placement relative to the logic (Tan & DeMara 2006: put the signals on one edge, near the logic)."""
-import lib
 from studylib import (point2, header, failures, ofat_rows, ofat_table, correlations, resources, lanes_for)
 
 META = {

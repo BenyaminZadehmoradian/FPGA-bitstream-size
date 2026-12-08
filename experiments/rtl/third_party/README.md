@@ -1,4 +1,4 @@
-# Third-party RTL (used only by S11, S13, S14 through rtl/real_top.v)
+# Third-party RTL (used by S11, S13, S14 through rtl/real_top.v, and by the S28 cafe evaluation through cafe/eval/evaluate.py)
 
 | Core | Source | Licence | Commit |
 |---|---|---|---|

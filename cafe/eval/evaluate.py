@@ -18,7 +18,6 @@ import argparse
 import csv
 import fnmatch
 import json
-import math
 import random
 import subprocess
 import sys
@@ -26,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from cafe import analysis  # noqa: E402
+from cafe import analysis, candidates as CG, stats as S  # noqa: E402
 
 R = ROOT / "experiments" / "rtl"
 TP = R / "third_party"
@@ -85,7 +84,9 @@ def run_pair(name, dev, a):
             write_mem(mf)
         srcs.append(str(mf))
     common = ["--rtl", *srcs, "--top", top, "--part", part, "--generic", *[f"{k}={v}" for k, v in gen.items()],
-              "--io", "near", "-j", a.jobs]
+              "--io", "keep" if a.pins else "near", "--allow-unplaced-io", "-j", a.jobs]
+    if a.pins:
+        common += ["--synthetic-pins", a.pins]
     if a.vivado:
         common += ["--vivado", a.vivado]
     if a.mock:
@@ -94,7 +95,8 @@ def run_pair(name, dev, a):
     # 1. calibration
     cal = d / "calib"
     shared = ROOT / "cafe_runs" / "eval" / f"{name}@{dev}" / "calib"      # one calibration for every set
-    if not (cal / "summary.json").exists() and (shared / "summary.json").exists() and not a.mock:
+    # (not with fixed pins: the pins change the achievable clock)
+    if not (cal / "summary.json").exists() and (shared / "summary.json").exists() and not a.mock and not a.pins:
         cal = shared
     if not (cal / "summary.json").exists():
         print(f"[eval] {name}@{dev}: calibration at {relaxed} ns", flush=True)
@@ -221,13 +223,25 @@ def _run_jobs(jobs, a, tag):
     if not viv.available():
         sys.exit("vivado not found - source settings64.sh first")
 
+    impl_sha = flow.content_key({}, [flow.TCL_DIR / "cafe_impl.tcl"])
+
     def one(item):
         jd, job = item
+        job = dict(job)
+        # floorplans go through the same XDC text as cafe's own jobs (review B3)
+        xdc = CG.pblock_xdc(job.pop("ranges", []), bool(job.pop("contain_routing", 0)))
+        job["xdc_files"] = [str(jd / "pblock.xdc")] if xdc else []
+        job["allow_unplaced_io"] = 1          # evaluation designs have no board pinout
+        job["impl_sha"] = impl_sha
+        job["xdc_sha"] = flow.content_key({"xdc": xdc})
         text = "set JOB " + flow.tcl(job) + "\n"
         if (jd / "DONE").exists() and (jd / "job.tcl").exists() and (jd / "job.tcl").read_text() == text:
             return
-        for stale in ("DONE", "FAILED", "result.txt"):
+        for stale in ("DONE", "FAILED", "result.txt", "pins.xdc"):
             (jd / stale).unlink(missing_ok=True)
+        jd.mkdir(parents=True, exist_ok=True)
+        if xdc:
+            (jd / "pblock.xdc").write_text(xdc)
         okj, t = viv.run("cafe_impl.tcl", flow.write_job(jd, job), "impl.log")
         print(f"[{tag}] {jd.parent.parent.name}/{jd.name}: {'ok' if okj else 'FAILED'} ({t:.0f} s)", flush=True)
 
@@ -242,49 +256,7 @@ def _res(jd):
     return r
 
 
-def _tcdf(t, df):
-    """Student t CDF (regularised incomplete beta, continued fraction)."""
-    x = df / (df + t * t)
-    a_, b_ = df / 2.0, 0.5
-
-    def cf(x, a, b):
-        tiny = 1e-300
-        c, d = 1.0, 1.0 - (a + b) * x / (a + 1)
-        d = 1 / (d if abs(d) > tiny else tiny)
-        h = d
-        for m in range(1, 300):
-            for num in (m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
-                        -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))):
-                d = 1 + num * d
-                d = 1 / (d if abs(d) > tiny else tiny)
-                c = 1 + num / (c if abs(c) > tiny else tiny)
-                h *= d * c
-        return h
-
-    lb = math.lgamma(a_ + b_) - math.lgamma(a_) - math.lgamma(b_) + a_ * math.log(x) + b_ * math.log(1 - x) if 0 < x < 1 else None
-    if lb is None:
-        ib = 1.0 if x >= 1 else 0.0
-    elif x < (a_ + 1) / (a_ + b_ + 2):
-        ib = math.exp(lb) * cf(x, a_, b_) / a_
-    else:
-        ib = 1 - math.exp(lb) * cf(1 - x, b_, a_) / b_
-    return 1 - ib / 2 if t > 0 else ib / 2
-
-
-def welch(x, y):
-    """Two-sided Welch test; returns (t, df, p)."""
-    nx, ny = len(x), len(y)
-    if nx < 2 or ny < 2:
-        return None, None, None
-    mx, my = sum(x) / nx, sum(y) / ny
-    vx = sum((v - mx) ** 2 for v in x) / (nx - 1)
-    vy = sum((v - my) ** 2 for v in y) / (ny - 1)
-    se = math.sqrt(vx / nx + vy / ny)
-    if se == 0:
-        return None, None, None
-    t = (mx - my) / se
-    df = (vx / nx + vy / ny) ** 2 / ((vx / nx) ** 2 / (nx - 1) + (vy / ny) ** 2 / (ny - 1))
-    return t, df, 2 * (1 - _tcdf(abs(t), df))
+welch = S.welch
 
 
 def cmd_noise(a):
@@ -305,42 +277,78 @@ def cmd_noise(a):
                                                          "io_near_cr": (best.get("crs") or "").split()[0]}))
     if not a.report_only:
         _run_jobs(jobs, a, "noise")
-    recs = []
+    recs, raw = [], []
     for d, rows, best in plan:
-        def grab(prefix, first):
-            rs = [first] + [_res(d / "noise" / f"{prefix}_{i}") for i in range(1, a.n + 1)]
-            rs = [r for r in rs if f(r.get("bytes_compressed")) is not None]
-            return [f(r["bytes_compressed"]) for r in rs], [f(r.get("wns")) for r in rs if f(r.get("wns")) is not None]
-        bb, bw = grab("base", rows["free"])
-        cb, cw = grab("cafe", best) if best["cid"] != "free" else (bb, bw)
-        if len(bb) < 2:
-            continue
-        sd = lambda v: math.sqrt(sum((x - sum(v) / len(v)) ** 2 for x in v) / (len(v) - 1)) if len(v) > 1 else 0.0
-        mb, mc = sum(bb) / len(bb), sum(cb) / len(cb)
-        t, df, pv = welch(bb, cb) if best["cid"] != "free" else (None, None, None)
         name, dev = d.name.split("@")
+
+        def grab(prefix):
+            out_ = []
+            for i in range(1, a.n + 1):
+                r = _res(d / "noise" / f"{prefix}_{i}")
+                if analysis.ok(r):
+                    out_.append((i, f(r["bytes_compressed"]), f(r.get("wns")), f(r.get("whs"))))
+            return out_
+        fb = grab("base")
+        fc = grab("cafe") if best["cid"] != "free" else fb
+        b0, c0 = f(rows["free"].get("bytes_compressed")), f(best.get("bytes_compressed"))
+        for i, b_, w_, h_ in fb:
+            raw.append({"design": name, "device": dev, "group": "base", "replicate": i, "bytes": b_, "wns": w_, "whs": h_})
+        if best["cid"] != "free":
+            for i, b_, w_, h_ in fc:
+                raw.append({"design": name, "device": dev, "group": "cafe", "replicate": i, "bytes": b_, "wns": w_, "whs": h_})
+        bb, cb = [x[1] for x in fb], [x[1] for x in fc]
+        if len(bb) < 2 or len(cb) < 2:
+            continue
+        mb, mc = S.mean(bb), S.mean(cb)
+        # FRESH replicates only: the original cafe run was the minimum of 7 and is
+        # left out of every statistic below (review M3)
+        diff = best["cid"] != "free"
+        t, df, pw = S.welch(bb, cb) if diff else (None, None, None)
+        pp = S.permutation_test(bb, cb) if diff else None
         recs.append({"design": name, "device": dev, "n_base": len(bb), "n_cafe": len(cb),
-                     "base_mean": round(mb), "base_cv_pct": round(100 * sd(bb) / mb, 1),
+                     "base_mean": round(mb), "base_cv_pct": round(100 * S.sd(bb) / mb, 1),
                      "base_min": min(bb), "base_max": max(bb),
-                     "cafe_mean": round(mc), "cafe_cv_pct": round(100 * sd(cb) / mc, 1),
+                     "cafe_mean": round(mc), "cafe_cv_pct": round(100 * S.sd(cb) / mc, 1),
                      "cafe_min": min(cb), "cafe_max": max(cb),
-                     "saving_of_means_pct": round(100 * (1 - mc / mb), 1),
+                     "saving_of_means_pct": round(100 * (1 - mc / mb), 2),
+                     "single_run_saving_pct": round(100 * (1 - c0 / b0), 2) if b0 and c0 else None,
                      "worst_cafe_vs_best_base_pct": round(100 * (1 - max(cb) / min(bb)), 1),
-                     "welch_t": None if t is None else round(t, 2), "welch_p": None if pv is None else float(f"{pv:.2g}"),
-                     "base_wns_min": min(bw) if bw else None, "cafe_wns_min": min(cw) if cw else None,
-                     "cafe_timing_fail": sum(1 for w in cw if w < 0), "base_timing_fail": sum(1 for w in bw if w < 0)})
+                     "welch_t": None if t is None else round(t, 2), "welch_p": pw, "perm_p": pp,
+                     "base_wns_min": min(x[2] for x in fb), "cafe_wns_min": min(x[2] for x in fc),
+                     "cafe_timing_fail": sum(1 for x in fc if x[2] < 0 or (x[3] is not None and x[3] < 0)),
+                     "base_timing_fail": sum(1 for x in fb if x[2] < 0 or (x[3] is not None and x[3] < 0))})
+    for key in ("welch_p", "perm_p"):
+        adj = S.holm([r[key] for r in recs])
+        for r, p_ in zip(recs, adj):
+            r[key + "_holm"] = p_
+    for r in recs:
+        for key in ("welch_p", "perm_p", "welch_p_holm", "perm_p_holm"):
+            if r[key] is not None:
+                r[key] = float(f"{r[key]:.3g}")
     analysis.write_csv(OUT / "noise.csv", recs)
+    analysis.write_csv(OUT / "noise_runs.csv", raw)
+    # campaign level: is the saving consistent across the pairs? (paired over pairs)
+    _, p_pairs = S.wilcoxon_signed_rank([r["base_mean"] - r["cafe_mean"] for r in recs]) if recs else (None, None)
     L = ["# تکرارها: معناداری آماری صرفه‌جویی cafe", "",
-         f"هر جفت: baseline و floorplan انتخابی cafe، هر کدام {a.n} بار دیگر با دوره‌ی کلاک ۰٫۲٪ تا {0.2 * a.n:.1f}٪ شل‌تر پیاده‌سازی شده‌اند.", "",
-         "| طراحی | دیوایس | n | baseline میانگین (B) | CV٪ | cafe میانگین (B) | CV٪ | صرفه‌جویی میانگین‌ها (٪) | بدترین cafe در برابر بهترین baseline (٪) | Welch p | کمینه‌ی WNS پایه/cafe |",
-         "|---|---|---|---|---|---|---|---|---|---|---|"]
+         f"برای هر جفت، baseline و floorplan انتخابی cafe هر کدام {a.n} بار دیگر پیاده‌سازی شده‌اند؛ "
+         f"دوره‌ی کلاک در هر تکرار ۰٫۲٪ شل‌تر است (۰٫۲٪ تا {0.2 * a.n:.1f}٪). "
+         "اجرای اصلی cafe در هیچ آماری نیامده، چون کمینه‌ی ۷ اجرا بوده و سوگیری انتخاب دارد. "
+         "آزمون‌ها: Welch و جایگشت دقیق (دوطرفه). p-ها با روش Holm روی همه‌ی جفت‌ها تصحیح شده‌اند. داده‌ی خام: `noise_runs.csv`.", "",
+         "| طراحی | دیوایس | n | baseline میانگین (B) | CV٪ | cafe میانگین (B) | CV٪ | صرفه‌جویی میانگین‌ها (٪) | تک‌اجرا (٪) | بدترین cafe / بهترین baseline (٪) | Welch p (Holm) | جایگشت p (Holm) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in recs:
         L.append(f"| {r['design']} | {r['device']} | {r['n_base']}/{r['n_cafe']} | {r['base_mean']} | {r['base_cv_pct']} | {r['cafe_mean']} | {r['cafe_cv_pct']} | "
-                 f"**{r['saving_of_means_pct']}** | {r['worst_cafe_vs_best_base_pct']} | {r['welch_p']} | {r['base_wns_min']} / {r['cafe_wns_min']} |")
+                 f"**{r['saving_of_means_pct']}** | {r['single_run_saving_pct']} | {r['worst_cafe_vs_best_base_pct']} | "
+                 f"{r['welch_p']} ({r['welch_p_holm']}) | {r['perm_p']} ({r['perm_p_holm']}) |")
     if recs:
         sv = [r["saving_of_means_pct"] for r in recs]
-        sig = sum(1 for r in recs if r["welch_p"] is not None and r["welch_p"] < 0.05 and r["saving_of_means_pct"] > 0)
-        L += ["", f"میانگین صرفه‌جویی میانگین‌ها: {sum(sv) / len(sv):.1f}٪؛ معنادار (p < 0.05) در {sig} از {len(recs)} جفت."]
+        cnt = lambda k: sum(1 for r in recs if r[k] is not None and r[k] < 0.05 and r["saving_of_means_pct"] > 0)
+        L += ["", f"- میانگین صرفه‌جویی (تکرارهای تازه): **{S.mean(sv):.1f}٪** (میانه {sorted(sv)[len(sv) // 2]:.1f}٪).",
+              f"- معنادار با Welch (p < 0.05): {cnt('welch_p')} از {len(recs)}؛ پس از تصحیح Holm: {cnt('welch_p_holm')}.",
+              f"- معنادار با آزمون جایگشت دقیق: {cnt('perm_p')}؛ پس از Holm: {cnt('perm_p_holm')}. "
+              f"(با ۵ در برابر ۵ اجرا کوچک‌ترین p ممکن ۰٫۰۰۷۹ است.)",
+              f"- در سطح کارزار (Wilcoxon علامت‌رتبه روی میانگین‌های {len(recs)} جفت): p = {p_pairs:.2g}.",
+              "- تکرارها مستقل و تصادفی نیستند (گام‌های منظم کلاک)؛ این آزمون‌ها پراکندگی جایابی را می‌سنجند، نه نمونه‌ی تصادفی از همه‌ی محیط‌ها."]
     (OUT / "noise.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -423,6 +431,8 @@ def main():
     r.add_argument("--redo", action="store_true", help="re-run cafe for the selected pairs (finished jobs are reused)")
     r.add_argument("--reprepare", action="store_true", help="also re-synthesise (demand is measured again)")
     r.add_argument("--margin", type=float, default=1.10, help="clock period = Fmax period x margin (1.0 = no slack)")
+    r.add_argument("--pins", choices=["scatter", "far", "near"],
+                   help="fixed synthetic pin plan for every run (cafe --io keep); default: cafe places pins (--io near)")
     for nm, hlp in (("noise", cmd_noise.__doc__), ("ablate", cmd_ablate.__doc__)):
         q = sub.add_parser(nm, help=hlp)
         q.add_argument("-j", "--jobs", type=int, default=6)

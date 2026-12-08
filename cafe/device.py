@@ -34,14 +34,23 @@ class Site:
     tile_col: int
     cr: str
 
+    def __post_init__(self):
+        # parsed once: generate() used to run this regex ~10^7 times (review Q3)
+        m = CR_RE.search(self.cr or "")
+        self._cr_xy = (int(m.group(1)), int(m.group(2))) if m else (-1, -1)
+        self._prefix = self.name.split("_X")[0]
+
     @property
     def prefix(self):
-        return self.name.split("_X")[0]
+        return self._prefix
 
     @property
     def cr_xy(self):
-        m = CR_RE.search(self.cr or "")
-        return (int(m.group(1)), int(m.group(2))) if m else (-1, -1)
+        return self._cr_xy
+
+    @property
+    def is_slicem(self):
+        return self.type.upper().startswith("SLICEM")
 
 
 @dataclass
@@ -58,6 +67,7 @@ class Device:
         for x in self.cols:
             self.cols[x].sort(key=lambda s: s.y)
         self.col_ys = {x: [s.y for s in v] for x, v in self.cols.items()}
+        self.col_mys = {x: [s.y for s in v if s.is_slicem] for x, v in self.cols.items()}
         self.xs = sorted(self.cols)
         self.ymax = max(s.y for s in self.slices)
         # clock-region rows: slice-y range of every CR row (Y index of the CR)
@@ -87,6 +97,17 @@ class Device:
         self.row_of_y = {}
         for s in self.slices:
             self.row_of_y[s.y] = s.cr_xy[1]
+        # whole CLB tiles: a rectangle starts at the first and ends at the last
+        # SLICE column of a tile. 7-series has two SLICE columns per CLB tile,
+        # UltraScale(+) one - so this replaces the old "x0 even, x1 odd" rule,
+        # which wrongly removed half the start/end columns on UltraScale+ (B10).
+        tile_of = {x: max(set(s.tile_col for s in v), key=[s.tile_col for s in v].count)
+                   for x, v in self.cols.items()}
+        by_tile = defaultdict(list)
+        for x, t in tile_of.items():
+            by_tile[t].append(x)
+        self.tile_first = {x: x == min(by_tile[tile_of[x]]) for x in self.xs}
+        self.tile_last = {x: x == max(by_tile[tile_of[x]]) for x in self.xs}
         self.hard_by_prefix = defaultdict(list)
         for h in self.hard:
             self.hard_by_prefix[h.prefix].append(h)
@@ -99,6 +120,10 @@ class Device:
 
     def slices_in(self, x, y0, y1):
         ys = self.col_ys.get(x, [])
+        return bisect_right(ys, y1) - bisect_left(ys, y0)
+
+    def slicem_in(self, x, y0, y1):
+        ys = self.col_mys.get(x, [])
         return bisect_right(ys, y1) - bisect_left(ys, y0)
 
     def sites_in_box(self, x0, x1, y0, y1):

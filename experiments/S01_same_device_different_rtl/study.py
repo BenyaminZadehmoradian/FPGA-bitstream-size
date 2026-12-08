@@ -1,7 +1,7 @@
 """S01 - same FPGA, different RTL: does the bitstream size change?"""
 import lib
-from studylib import (build_point, header, failures, ok_rows, by_point, verdict, pick,
-                      resources, lanes_for, kb)
+from studylib import (build_point, header, failures, by_point, verdict, pick,
+                      resources, lanes_for)
 
 META = {
     "id": "S01",

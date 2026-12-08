@@ -14,3 +14,9 @@ experiments/analysis/results/
 
 # cafe runs
 cafe_runs/
+
+# packaging
+*.egg-info/
+.pytest_cache/
+build/
+dist/

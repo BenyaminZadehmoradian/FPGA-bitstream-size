@@ -1,0 +1,14 @@
+Data, results and documentation of this repository (data/, results/,
+literature_analysis/results/, docs/, README files) are licensed under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0).
+
+You may share and adapt the material for any purpose, provided you give
+appropriate credit, link to the licence and indicate if changes were made.
+
+Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Numbers quoted from vendor documents and published papers remain the work of
+their authors; this repository only cites them (see docs/references.md).
+No vendor document or paper PDF is included.
+
+Copyright (c) 2026 Benyamin Zadehmoradian

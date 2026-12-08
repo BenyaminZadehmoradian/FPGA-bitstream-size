@@ -8,5 +8,6 @@
  "git_commit": "71b4377",
  "vivado": "/mnt/data/Apps/2025.2.1/Vivado/bin/vivado",
  "started": "2026-10-27T16:11:24",
- "finished": "2026-10-27T16:14:51"
+ "finished": "2026-10-27T16:14:51",
+ "span_note": "started/finished are the times of the last run.py invocation that collected these results; points finished earlier were reused, so this is not the duration of the Vivado runs (review D11). Newer runs record first_point_finished/last_point_finished from each point's facts.txt."
 }

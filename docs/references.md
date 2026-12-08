@@ -2,7 +2,7 @@
 
 همه‌ی منابعی که در این مطالعه بررسی شد، با لینک، نام فایل محلی، وضعیت دسترسی و داده‌ای که از هر کدام استخراج شد.
 
-**فایل‌های PDF در مخزن نیستند.** مستندات AMD، Intel و Lattice و مقالات IEEE و ACM حق نشر دارند. چند نسخه‌ی IEEE هم با لایسنس دانشگاهی (University of Gent) از IEEE Xplore دانلود شده‌اند و انتشار مجددشان مجاز نیست. نسخه‌ی محلی در پوشه‌ی `~/FPGA_Bitstream_Size` نگه‌داری می‌شود. ستون «فایل محلی» نام فایل در آن پوشه است.
+**فایل‌های PDF در مخزن نیستند.** مستندات AMD، Intel و Lattice و مقالات IEEE و ACM حق نشر دارند. چند نسخه‌ی IEEE هم با لایسنس دانشگاهی (University of Gent) از IEEE Xplore دانلود شده‌اند و انتشار مجددشان مجاز نیست. ستون «فایل محلی» نام فایل PDF در آرشیو محلی نویسنده است (خارج از مخزن).
 
 راهنمای وضعیت:
 - ✅ متن کامل خوانده شد و داده با PDF تطبیق داده شد
@@ -75,7 +75,7 @@
 | P12 | **D. Koch, C. Beckhoff, J. Teich**, *Hardware Decompression Techniques for FPGA-based Embedded Systems*, ACM TRETS 2(2), 2009. DOI: 10.1145/1534916.1534919 | `1534916.1534919.pdf` | ✅ | Fig. 10: روی بیت‌استریم‌های ≥۹۰٪ LUT، gzip حدود ۳۰–۴۵٪ (تقریبی، از نمودار) |
 | P13 | **D. Koch, C. Beckhoff, J. Teich**, *Bitstream Decompression for High Speed FPGA Configuration from Slow Memories*, ICFPT 2007. DOI: 10.1109/FPT.2007.4439245 | `Bitstream_Decompression_for_High_Speed_FPGA_Configuration_from_Slow_Memories.pdf` | ✅ | جدول I (بنچمارک و utilization)؛ preload RAM حدود ۱۴٪؛ با حافظه‌ی سریع، compression سودی در زمان ندارد |
 | P14 | **R. Stefan, S. D. Cotofana**, *Bitstream Compression Techniques for Virtex 4 FPGAs*, FPL 2008, pp. 323–328 | `Bitstream_compression_techniques_for_Virtex_4_FPGAs.pdf` | ✅ | جدول ۲: ۸ طراحی روی XC4VLX25، از ۱۲.۱ تا ۵۰.۵٪ (frameهای خالی حذف‌شده) |
-| P15 | **F. Duhem, F. Müller, P. Lorenzini**, *Reconfiguration Time Overhead on FPGAs: Reduction and Cost Model*, IET CDT 6(2), 2012 | — | ❌ | دسترسی ممکن نشد (از طریق دانشگاه هم نه) |
+| P15 | **F. Duhem, F. Müller, P. Lorenzini**, *Reconfiguration Time Overhead on FPGAs: Reduction and Cost Model*, IET CDT 6(2), 2012 | `Reconfiguration_time_overhead_.pdf` | ✅ | در دور بعد به دست آمد؛ جدول‌های ۲ و ۳ در `data/` (جزئیات در بخش P15 پایین‌تر) |
 | P16 | **C. Claus, B. Zhang, W. Stechele, L. Braun, M. Hübner, J. Becker**, *A Multi-Platform Controller Allowing for Maximum Dynamic Partial Reconfiguration Throughput*, FPL 2008 | `A_multi-platform_controller_allowing_for_maximum_Dynamic_Partial_Reconfiguration_throughput.pdf` | ✅ | PLB ICAP: ۸۹.۹ و ۲۹۵.۴ MB/s؛ OPB HWICAP: ۴.۸ تا ۵.۱ MB/s |
 | P17 | **S. Liu, R. N. Pittman, A. Forin**, *Minimizing Partial Reconfiguration Overhead with Fully Streaming DMA Engines and Intelligent ICAP Controller*, Microsoft Research **MSR-TR-2009-150** (Sept. 2009) | `Minimizing20Partial20…ICAP20Controller.pdf` (عنوان metadata فایل اشتباه است، ولی محتوا درست است) | ✅ | جدول ۱: دو طراحی کامل هم‌اندازه با ضریب ۱.۶۸ و ۳.۹۳؛ throughput حدود ۳۹۹ MB/s |
 | P18 | **M. Martina, G. Masera, A. Molino, F. Vacca, L. Sterpone, M. Violante**, *A New Approach to Compress the Configuration Information of Programmable Devices*, DATE 2006 (Designers' Forum) | `A_new_approach_to_compress_the_configuration_information_of_programmable_devices.pdf` | ✅ | **جدول‌های ۱ و ۲: شش طراحی روی XCV300، همه ۲۱۹,۰۵۲ بایت؛ ابزار Xilinx ۵۷.۹ تا ۹۹.۹۷٪** |

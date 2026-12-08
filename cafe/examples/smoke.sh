@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # First real run of cafe: two designs, two devices (7-series and UltraScale+).
-# Needs Vivado on PATH:  source /mnt/data/Apps/2025.2.1/Vivado/settings64.sh
+# Needs Vivado on PATH, or VIVADO_SETTINGS=/path/to/Vivado/<ver>/settings64.sh
 #   bash cafe/examples/smoke.sh            (from the repository root; ~20-40 min with -j 6)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-command -v vivado >/dev/null || { echo "vivado not found: source settings64.sh first"; exit 1; }
+if ! command -v vivado >/dev/null && [ -n "${VIVADO_SETTINGS:-}" ]; then set +u; source "$VIVADO_SETTINGS"; set -u; fi
+command -v vivado >/dev/null || { echo "vivado not found: set VIVADO_SETTINGS=/path/to/settings64.sh or source it first"; exit 1; }
 PY=${PYTHON:-python3}
 J=${JOBS:-6}
 R=experiments/rtl

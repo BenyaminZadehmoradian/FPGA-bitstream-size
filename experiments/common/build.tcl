@@ -120,13 +120,21 @@ proc make_pblock {spec facts} {
         set nsl [get_property SLICES $p]
         set lut_cap [expr {double([get_property LUT_ELEMENTS $p]) / $nsl}]
         set ff_cap  [expr {double([get_property FLIPFLOPS $p]) / $nsl}]
+        # LUT / FF demand as Vivado reports it: counting cells double-counted the
+        # sub-cells of LUTRAM macros (review B11; same fix as cafe_prepare.tcl)
         set nl [count_cells {REF_NAME =~ LUT*}]
         set nf [count_cells {REF_NAME =~ FD*}]
         set nm [count_cells {REF_NAME =~ RAM* && REF_NAME !~ RAMB*}]
         set nl [expr {$nl + 2 * $nm}]
+        catch {
+            set u [report_utilization -return_string]
+            if {[regexp {\|\s*(?:Slice|CLB) LUTs\*?\s*\|\s*(\d+)} $u -> n]} { set nl $n }
+            if {[regexp {\|\s*(?:Slice|CLB) Registers\s*\|\s*(\d+)} $u -> n]} { set nf $n }
+        }
         set need_s [expr {int(ceil(max($nl / $lut_cap, $nf / $ff_cap) / $fill)) + 1}]
-        set need_b36 [expr {[count_cells {REF_NAME =~ RAMB36*}] + ([count_cells {REF_NAME =~ RAMB18*}] + 1) / 2}]
-        set need_dsp [count_cells {REF_NAME =~ DSP*}]
+        # FIFOs use block-RAM sites; UltraScale+ DSP48E2 has 9 INTERNAL sub-cells each
+        set need_b36 [expr {[count_cells {(REF_NAME =~ RAMB36* || REF_NAME =~ FIFO36*) && PRIMITIVE_LEVEL != INTERNAL}] + ([count_cells {(REF_NAME =~ RAMB18* || REF_NAME =~ FIFO18*) && PRIMITIVE_LEVEL != INTERNAL}] + 1) / 2}]
+        set need_dsp [count_cells {REF_NAME =~ DSP* && PRIMITIVE_LEVEL != INTERNAL}]
         fact $facts pb_need_slices $need_s
         fact $facts pb_need_bram36 $need_b36
         fact $facts pb_need_dsp $need_dsp
@@ -156,7 +164,10 @@ proc make_pblock {spec facts} {
             }
             set crh [expr {[tcl::mathfunc::max {*}$yy] - [tcl::mathfunc::min {*}$yy] + 1}]
         }
-        if {$crh <= 0} { set crh 50 }
+        if {$crh <= 0} {
+            # fallback: 50 SLICE rows per clock region on 7-series, 60 on UltraScale(+)
+            set crh [expr {[string match -nocase "*ULTRASCALE*" [get_property ARCHITECTURE [get_parts [cfg part]]]] ? 60 : 50}]
+        }
         fact $facts pb_cr_height $crh
         if {$rows_cr <= 0} {
             set y0 0; set y1 $ymax
@@ -174,10 +185,21 @@ proc make_pblock {spec facts} {
         }
         set cols [lsort -integer [array names colcnt]]
         set x0 [expr {int(floor($x0_frac * $xmax))}]
-        if {$x0 % 2} { incr x0 -1 }
+        # whole CLB tiles: a SLICE column starts a tile if the column left of it
+        # lies in another tile (7-series: 2 SLICE columns per CLB, UltraScale+: 1).
+        # Replaces "x0 even / x1 odd", which was wrong on UltraScale+ (review B10).
+        array unset ::tcol
+        array set ::tcol {}
+        foreach st [get_sites -quiet -filter {SITE_TYPE =~ SLICE* && NAME =~ SLICE_X*Y0}] {
+            if {[regexp {^SLICE_X(\d+)Y0$} $st -> xx]} { set ::tcol($xx) [get_property COLUMN [get_tiles -of_objects [get_sites $st]]] }
+        }
+        proc ::tile_start {x} { upvar #0 tcol t; return [expr {![info exists t($x)] || ![info exists t([expr {$x - 1}])] || $t($x) != $t([expr {$x - 1}])}] }
+        proc ::tile_end {x}   { upvar #0 tcol t; return [expr {![info exists t($x)] || ![info exists t([expr {$x + 1}])] || $t($x) != $t([expr {$x + 1}])}] }
+        while {$x0 > 0 && ![::tile_start $x0]} { incr x0 -1 }
         # hard blocks with their RPM coordinates
         set hard {}
-        foreach s [get_sites -quiet -filter {SITE_TYPE =~ RAMB* || SITE_TYPE =~ DSP*}] {
+        # by NAME: the upper RAMB18 of a 7-series tile is a FIFO18E1 site (review B11)
+        foreach s [get_sites -quiet -filter {NAME =~ RAMB36_X* || NAME =~ RAMB18_X* || NAME =~ DSP*}] {
             lappend hard $s
         }
         set hrx {}; set hry {}
@@ -195,7 +217,7 @@ proc make_pblock {spec facts} {
             incr got $colcnt($x)
             set x1 $x
             if {$got < $need_s} { continue }
-            if {$x1 % 2 == 0 && [lsearch -exact $cols [expr {$x1 + 1}]] >= 0} { continue }   ;# end on a whole CLB
+            if {![::tile_end $x1] && [lsearch -exact $cols [expr {$x1 + 1}]] >= 0} { continue }   ;# end on a whole CLB tile
             set bx1 $cmaxx($x1)
             # hard blocks inside the RPM box of the slice rectangle
             set inside {}
@@ -312,7 +334,7 @@ proc metrics {facts} {
         m_lut4 {REF_NAME == LUT4} m_lut5 {REF_NAME == LUT5} m_lut6 {REF_NAME =~ LUT6*}
         m_ff {REF_NAME =~ FD*} m_carry {REF_NAME =~ CARRY*} m_muxf {REF_NAME =~ MUXF*}
         m_srl {REF_NAME =~ SRL*} m_lutram {REF_NAME =~ RAM* && REF_NAME !~ RAMB*}
-        m_ramb36 {REF_NAME =~ RAMB36*} m_ramb18 {REF_NAME =~ RAMB18*} m_dsp {REF_NAME =~ DSP*}
+        m_ramb36 {REF_NAME =~ RAMB36*} m_ramb18 {REF_NAME =~ RAMB18*} m_dsp {REF_NAME =~ DSP* && PRIMITIVE_LEVEL != INTERNAL}
         m_bufg {REF_NAME =~ BUFG*} m_mmcm {REF_NAME =~ MMCM* || REF_NAME =~ PLL*}
         m_ibuf {REF_NAME =~ IBUF*} m_obuf {REF_NAME =~ OBUF*}
     } {
@@ -489,7 +511,7 @@ proc implement {generics facts tag incremental} {
     fact $facts s_srl  [count_cells {REF_NAME =~ SRL*}]
     fact $facts s_lutram [count_cells {REF_NAME =~ RAM* && REF_NAME !~ RAMB*}]
     fact $facts s_bram [count_cells {REF_NAME =~ RAMB*}]
-    fact $facts s_dsp  [count_cells {REF_NAME =~ DSP*}]
+    fact $facts s_dsp  [count_cells {REF_NAME =~ DSP* && PRIMITIVE_LEVEL != INTERNAL}]
 
     downgrade_drcs
     if {![cfg opt_skip 0]} {

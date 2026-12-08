@@ -1,0 +1,29 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.8", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install tclsh (Tcl script tests and the fake Vivado)
+        run: sudo apt-get update && sudo apt-get install -y tcl
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: python -m pyflakes cafe tools experiments literature_analysis tests
+      - name: Tests
+        run: python -m pytest -q
+      - name: Mock end-to-end run
+        run: cafe optimize --mock -o /tmp/cafe_mock
+      - name: Re-analysis of the published S28 data
+        run: python -m cafe.eval.reanalyze
+      - name: Published data unchanged by the re-analysis
+        run: git diff --exit-code -- results/S28_cafe_evaluation/reanalysis.md

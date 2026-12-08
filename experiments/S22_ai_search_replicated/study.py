@@ -10,7 +10,7 @@ Lessons from S19 (first run):
   * one run is an anecdote - now 3 independent replications (different seeds)
     of 6 rounds x (4 AI + 4 random), same budget for both arms.
 """
-import importlib.util, json, math, os, random
+import importlib.util, json, os, random
 import lib
 from studylib import point2, header, failures, pick, resources, mixed_generics, MEM_RANDOM, DEV7_SMALL, lanes_for
 
