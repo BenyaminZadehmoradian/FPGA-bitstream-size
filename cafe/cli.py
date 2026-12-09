@@ -33,7 +33,8 @@ def load_demand(path, ports_csv=None):
     return d, kv
 
 
-SITES = "sites_v2.csv"   # v2: block RAM selected by site name (v1 missed RAMB36 on 7-series)
+SITES = "sites_v2.csv"
+IOPINS = "iopins_v2.csv"  # v2: clock-capable pins also found from PIN_FUNC (v1 found none on US+)   # v2: block RAM selected by site name (v1 missed RAMB36 on 7-series)
 
 
 def cache_dir(part):
@@ -182,10 +183,10 @@ def cmd_optimize(a):
         with open(pdir / "ports.csv", newline="") as fh:
             unconstrained_ports = sum(1 for r in csv.DictReader(fh) if not r.get("pin"))
         if a.synthetic_pins:
-            iop = next((p / "iopins.csv" for p in (Path(job["device_csv"]).parent, cache_dir(part), pdir)
-                        if (p / "iopins.csv").exists()), None)
+            iop = next((p / IOPINS for p in (Path(job["device_csv"]).parent, cache_dir(part), pdir)
+                        if (p / IOPINS).exists()), None)
             if iop is None:
-                sys.exit("cafe: --synthetic-pins needs iopins.csv from the prepare step (run once with --fresh)")
+                sys.exit(f"cafe: --synthetic-pins needs {IOPINS} from the prepare step (run once with --fresh)")
             text, used = pinplan.plan(*pinplan.load(pdir / "ports.csv", iop), a.synthetic_pins)
             (pdir / "synthetic_pins.xdc").write_text(text)
             fixed_xdc.append(str(pdir / "synthetic_pins.xdc"))

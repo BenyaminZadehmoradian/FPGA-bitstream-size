@@ -125,19 +125,25 @@ set status [catch {
         export_sites $dcsv
     }
     # bonded general-purpose I/O pins of the package (for --synthetic-pins)
-    set pcsv [file join [file dirname $dcsv] iopins.csv]
+    # v2: clock-capable detection also from the pin function; IS_CLK_CAPABLE
+    # is empty on UltraScale+ package pins, so v1 marked no pin there (GC/HDGC)
+    set pcsv [file join [file dirname $dcsv] iopins_v2.csv]
     if {![file exists $pcsv]} {
         set fh [open $pcsv.tmp w]
-        puts $fh "pin,site,bank,cr,clock_capable"
+        puts $fh "pin,site,bank,cr,clock_capable,func"
         set sites [get_sites -quiet -filter {(SITE_TYPE =~ IOB* || SITE_TYPE =~ HPIOB* || SITE_TYPE =~ HDIOB* || SITE_TYPE =~ HRIOB*) && IS_BONDED}]
         foreach st $sites {
             set pin [get_package_pins -quiet -of_objects $st]
             if {$pin eq ""} { continue }
-            set bank ""; set cr ""; set cc 0
+            set bank ""; set cr ""; set cc 0; set gc 0; set fn ""
             catch {set bank [get_property BANK $pin]}
             catch {set cr [get_property CLOCK_REGION $st]}
             catch {set cc [get_property IS_CLK_CAPABLE $pin]}
-            puts $fh "$pin,$st,$bank,$cr,[expr {$cc eq "1" ? 1 : 0}]"
+            catch {set gc [get_property IS_GLOBAL_CLK $pin]}
+            catch {set fn [get_property PIN_FUNC $pin]}
+            set iscc [expr {[string tolower $cc] in {1 true} || [string tolower $gc] in {1 true}
+                            || [regexp {_(GC|HDGC|MRCC|SRCC|CC)(_|$)} $fn]}]
+            puts $fh "$pin,$st,$bank,$cr,$iscc,$fn"
         }
         close $fh
         file rename -force $pcsv.tmp $pcsv

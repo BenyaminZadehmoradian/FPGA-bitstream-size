@@ -116,14 +116,14 @@ def test_reanalysis_reproduces_review_numbers(tmp_path):
     src = ROOT / "results" / "S28_cafe_evaluation"
     dst = tmp_path / "s28"
     dst.mkdir()
-    for name in ("eval.csv", "noise.csv", "ablate.csv"):
+    for name in ("eval.csv", "noise_runs.csv", "noise_v1.csv", "ablate.csv"):
         shutil.copy(src / name, dst / name)
     shutil.copytree(src / "runs", dst / "runs")
     reanalyze.main(str(dst))
     text = (dst / "reanalysis.md").read_text()
     assert "**6 از 33**" in text            # cheapest estimate = smallest result
     assert "**18 از 33**" in text           # WNS below baseline
-    assert "**25 از 33**" in text           # Bonferroni
+    assert "**26 از 33**" in text and "**21 از 33**" in text   # Holm, Bonferroni on raw replicates
     assert "**21.25٪**" in text             # fresh replicates only
 
 

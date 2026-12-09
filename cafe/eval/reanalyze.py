@@ -118,52 +118,77 @@ def main(folder="results/S28_cafe_evaluation"):
               "برای حالت دوم اکنون `--timing no-worse` (و `--wns-tol`) وجود دارد.", ""]
 
     # ---- M3 + M4 ----
-    npath = os.path.join(folder, "noise.csv")
-    if os.path.exists(npath):
-        nz = {(r["design"], r["device"]): r for r in rd(npath)}
-        recs = []
-        for e in ev:
-            r = nz.get((e["design"], e["device"]))
-            if not r:
+    # Preferred: the raw replicates (noise_runs.csv, fresh runs only). Fallback:
+    # back out the fresh means from the first-campaign summary (noise_v1.csv,
+    # 6 runs per group including the selected one).
+    raw = os.path.join(folder, "noise_runs.csv")
+    v1 = os.path.join(folder, "noise_v1.csv")
+    approx = {}
+    if os.path.exists(v1):
+        for r in rd(v1):
+            e = next((x for x in ev if (x["design"], x["device"]) == (r["design"], r["device"])), None)
+            if not e:
                 continue
             nb, nc = int(r["n_base"]), int(r["n_cafe"])
             b0 = fl(e["baseline_bytes"])
             c0 = b0 * (1 - fl(e["cafe_saving_pct"]) / 100)
-            bm, cm = fl(r["base_mean"]), fl(r["cafe_mean"])
-            fb = (nb * bm - b0) / (nb - 1)  # fresh replicates only
-            fc = (nc * cm - c0) / (nc - 1)
-            recs.append(dict(design=e["design"], device=e["device"], fresh_base=fb, fresh_cafe=fc,
-                             fresh_saving=100 * (1 - fc / fb), mean6_saving=fl(r["saving_of_means_pct"]),
-                             single_saving=fl(e["cafe_saving_pct"]),
+            fb = (nb * fl(r["base_mean"]) - b0) / (nb - 1)
+            fc = (nc * fl(r["cafe_mean"]) - c0) / (nc - 1)
+            approx[(r["design"], r["device"])] = dict(saving=100 * (1 - fc / fb), mean6=fl(r["saving_of_means_pct"]),
+                                                     welch6=fl(r["welch_p"]))
+    recs = []
+    if os.path.exists(raw):
+        grp = {}
+        for r in rd(raw):
+            grp.setdefault((r["design"], r["device"]), {}).setdefault(r["group"], []).append(fl(r["bytes"]))
+        for e in ev:
+            g = grp.get((e["design"], e["device"]))
+            if not g or len(g.get("base", [])) < 2 or len(g.get("cafe", [])) < 2:
+                continue
+            base, caf = g["base"], g["cafe"]
+            b0 = fl(e["baseline_bytes"])
+            c0 = b0 * (1 - fl(e["cafe_saving_pct"]) / 100)
+            fb, fc = S.mean(base), S.mean(caf)
+            pw = S.welch(base, caf)[2]
+            pp = S.permutation_test(base, caf)
+            recs.append(dict(design=e["design"], device=e["device"], n=len(base), fresh_base=fb, fresh_cafe=fc,
+                             fresh_saving=100 * (1 - fc / fb), single_saving=fl(e["cafe_saving_pct"]),
                              sel_gap_cafe=100 * (fc - c0) / fc, sel_gap_base=100 * (fb - b0) / fb,
-                             welch_p=fl(r["welch_p"])))
+                             welch_p=pw, perm_p=pp[1] if isinstance(pp, tuple) else pp,
+                             approx=approx.get((e["design"], e["device"]))))
+        source = "داده‌ی خام تکرارهای تازه (`noise_runs.csv`)"
+    if recs:
         holm = S.holm([x["welch_p"] for x in recs])
+        holm_perm = S.holm([x["perm_p"] for x in recs])
         m = len(recs)
-        bonf = sum(1 for x in recs if x["welch_p"] is not None and x["welch_p"] < 0.05 / m)
+        bonf = sum(1 for x in recs if x["welch_p"] < 0.05 / m)
         _, p_w = S.wilcoxon_signed_rank([x["fresh_base"] - x["fresh_cafe"] for x in recs])
         low = min(recs, key=lambda x: x["fresh_saving"])
+        ap = [x["approx"]["saving"] for x in recs if x["approx"]]
         L += ["## M3. صرفه‌جویی از تکرارهای تازه", "",
-              "اجرای انتخاب‌شده کمینه‌ی ۷ اجرا (۶ floorplan و baseline) است و میانگین تکرارها را به نفع cafe کج می‌کند. "
-              "میانگین ۵ تکرار تازه از (۶ × میانگین − اجرای اصلی) / ۵ به دست می‌آید:", "",
+              f"منبع: {source}. اجرای انتخاب‌شده کمینه‌ی ۷ اجرا (۶ floorplan و baseline) است و در هیچ آماری نیامده. "
+              f"هر گروه {recs[0]['n']} تکرار تازه دارد (کلاک در گام‌های ۰٫۲٪ شل‌تر).", "",
               "| معیار | مقدار |", "|---|---|",
-              f"| صرفه‌جویی تک‌اجرا (میانگین ۳۳ جفت) | {fmt(S.mean([x['single_saving'] for x in recs]))}٪ |",
-              f"| صرفه‌جویی میانگین‌های ۶ اجرا (گزارش قبلی) | {fmt(S.mean([x['mean6_saving'] for x in recs]))}٪ |",
-              f"| **صرفه‌جویی میانگین‌های ۵ تکرار تازه** | **{fmt(S.mean([x['fresh_saving'] for x in recs]))}٪** (میانه {fmt(median([x['fresh_saving'] for x in recs]))}٪) |",
+              f"| صرفه‌جویی تک‌اجرا (میانگین {m} جفت) | {fmt(S.mean([x['single_saving'] for x in recs]))}٪ |",
+              f"| **صرفه‌جویی میانگین تکرارهای تازه** | **{fmt(S.mean([x['fresh_saving'] for x in recs]))}٪** (میانه {fmt(median([x['fresh_saving'] for x in recs]))}٪) |",
+              f"| همان، تخمین‌زده از خلاصه‌ی کارزار اول (پیش از داده‌ی خام) | {fmt(S.mean(ap)) if ap else '—'}٪ |",
               f"| اجرای انتخابی cafe نسبت به میانگین تکرارهای تازه‌ی خودش | {fmt(S.mean([x['sel_gap_cafe'] for x in recs]))}٪ کوچک‌تر (تا {fmt(max(x['sel_gap_cafe'] for x in recs), 1)}٪) |",
               f"| همین فاصله برای baseline | {fmt(S.mean([x['sel_gap_base'] for x in recs]))}٪ |",
               f"| کمترین صرفه‌جویی تازه | {low['design']}@{low['device']}: {fmt(low['fresh_saving'])}٪ |", "",
               "## M4. آزمون‌های چندگانه", "",
-              f"- Welch بدون تصحیح: {sum(1 for x in recs if x['welch_p'] is not None and x['welch_p'] < 0.05)} از {m} معنادار.",
-              f"- پس از Bonferroni (p < 0.05/{m}): **{bonf} از {m}**؛ پس از Holm: **{sum(1 for p in holm if p is not None and p < 0.05)} از {m}**.",
-              f"- آزمون جفتی Wilcoxon روی ۳۳ جفت (میانگین تازه‌ی baseline در برابر cafe): p = {p_w:.2g}.",
-              "- این p-ها از ۶ اجرا (شامل اجرای انتخابی) حساب شده‌اند. نسخه‌ی تازه‌ی `evaluate.py noise` فقط تکرارهای تازه را می‌آزماید، "
-              "آزمون جایگشت دقیق را هم می‌دهد و داده‌ی خام را در `noise_runs.csv` می‌نویسد؛ با "
-              "`python3 cafe/eval/evaluate.py noise --report-only` روی همان پوشه‌ی کار دوباره ساخته می‌شود.", ""]
-        for x, ph in zip(recs, holm):
+              f"- Welch روی تکرارهای تازه، بدون تصحیح: {sum(1 for x in recs if x['welch_p'] < 0.05)} از {m} معنادار.",
+              f"- پس از Holm: **{sum(1 for p in holm if p < 0.05)} از {m}**؛ پس از Bonferroni (p < 0.05/{m}): **{bonf} از {m}**.",
+              f"- آزمون جایگشت دقیق: {sum(1 for x in recs if x['perm_p'] < 0.05)} از {m} بدون تصحیح، "
+              f"{sum(1 for p in holm_perm if p < 0.05)} از {m} پس از Holm. با {recs[0]['n']} در برابر {recs[0]['n']} اجرا "
+              "کوچک‌ترین p ممکن ۰٫۰۰۷۹ است، پس این آزمون در سطح هر جفت پس از تصحیح نمی‌تواند معنادار شود.",
+              f"- آزمون جفتی Wilcoxon روی {m} جفت (میانگین تازه‌ی baseline در برابر cafe): **p = {p_w:.2g}**. این آزمون اصلی در سطح کارزار است.",
+              "- تخمین پیشین (۶ اجرا، شامل اجرای انتخابی) Holm را ۳۲ از ۳۳ نشان می‌داد؛ با داده‌ی خام عدد درست بالاست.",
+              "- تکرارها نمونه‌ی تصادفی مستقل نیستند (گام‌های منظم کلاک)؛ این آزمون‌ها پراکندگی جایابی را می‌سنجند.", ""]
+        for x, ph, pp in zip(recs, holm, holm_perm):
             csv_rows.append(dict(item="M3/M4", design=x["design"], device=x["device"],
-                                 fresh_saving=round(x["fresh_saving"], 2), mean6_saving=x["mean6_saving"],
-                                 single_saving=x["single_saving"], welch_p=x["welch_p"],
-                                 welch_p_holm=None if ph is None else round(ph, 4)))
+                                 fresh_saving=round(x["fresh_saving"], 2), single_saving=x["single_saving"],
+                                 welch_p=round(x["welch_p"], 6), welch_p_holm=round(ph, 4),
+                                 perm_p=round(x["perm_p"], 4), perm_p_holm=round(pp, 4)))
 
     # ---- M7 ----
     apath = os.path.join(folder, "ablate.csv")

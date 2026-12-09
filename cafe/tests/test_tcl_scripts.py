@@ -100,5 +100,5 @@ def test_prepare_script_runs(tmp_path):
     assert "EXIT=0" in out, out
     d = dict(line.split("=", 1) for line in (tmp_path / "demand.txt").read_text().splitlines())
     assert d["lut_util"] == "6246" and d["lut_mem"] == "408"
-    assert (tmp_path / "dev" / "iopins.csv").exists()
+    assert (tmp_path / "dev" / "iopins_v2.csv").exists()
     assert "is_clock" in (tmp_path / "ports.csv").read_text()

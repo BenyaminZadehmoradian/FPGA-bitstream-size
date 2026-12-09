@@ -28,6 +28,13 @@ def _bus_key(port):
     return (m.group(1), int(m.group(2))) if m else (port, -1)
 
 
+CC_FUNC = re.compile(r"_(GC|HDGC|MRCC|SRCC|CC)(_|$)")
+
+
+def is_cc(pin):
+    return str(pin.get("clock_capable")) == "1" or bool(CC_FUNC.search(pin.get("func") or ""))
+
+
 def load(ports_csv, iopins_csv):
     with open(ports_csv, newline="") as fh:
         ports = list(csv.DictReader(fh))
@@ -68,7 +75,7 @@ def plan(ports, pins, mode):
     chosen = {}
     used_pins = set()
     if mode == "scatter":
-        pools = [[p for p in banks[b] if p["clock_capable"] != "1"] for b in sorted(banks)]
+        pools = [[p for p in banks[b] if not is_cc(p)] for b in sorted(banks)]
         i = 0
         for port in data:
             for _ in range(len(pools)):
@@ -82,7 +89,7 @@ def plan(ports, pins, mode):
     else:
         pool = []
         for b in order:
-            pool += [p for p in banks[b] if p["clock_capable"] != "1"]
+            pool += [p for p in banks[b] if not is_cc(p)]
         for port, pin in zip(data, pool):
             chosen[port["port"]] = pin
             used_pins.add(pin["pin"])
@@ -91,7 +98,10 @@ def plan(ports, pins, mode):
     # clocks: a clock-capable pin, preferably in a bank already used
     first_banks = [pin["bank"] for pin in chosen.values()] or order
     cc = [p for b in list(dict.fromkeys(first_banks)) + order for p in banks.get(b, [])
-          if p["clock_capable"] == "1" and p["pin"] not in used_pins]
+          if is_cc(p) and p["pin"] not in used_pins]
+    if len(cc) < len(clocks):
+        # an unplaceable clock input fails place_design later (S28 io_wide@zu3eg); fail here instead
+        raise ValueError(f"no free clock-capable pin for {len(clocks) - len(cc)} clock input(s)")
     for port, pin in zip(clocks, cc):
         chosen[port["port"]] = pin
         used_pins.add(pin["pin"])

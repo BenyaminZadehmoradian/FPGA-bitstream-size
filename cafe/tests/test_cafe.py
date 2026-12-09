@@ -152,3 +152,33 @@ def test_pin_plans():
     assert len(crs) == 3 and x.count("PACKAGE_PIN") == 7
     x, crs = pins.plan(ports, io, "far")
     assert x.count("PACKAGE_PIN") == 7
+
+
+def test_pins_usplus_clock_from_pin_function():
+    """S28 pins_scatter io_wide@zu3eg: IS_CLK_CAPABLE is empty on US+, so every
+    pin had clock_capable=0, the 64 data ports took the GC pins and clk was left
+    unplaceable. The pin function must mark GC/HDGC pins, and a plan with no
+    clock-capable pin left must fail instead of leaving the clock unconstrained."""
+    from cafe import pins
+    io = []
+    for b, cr in (("26", "X0Y2"), ("65", "X1Y1")):
+        for k in range(12):
+            fn = f"IO_L{k}P_T0U_N0_{'GC_' if k < 2 else ''}{b}" if b == "65" else f"IO_L{k}P_{'HDGC_' if k < 2 else ''}AD{k}P_{b}"
+            io.append({"pin": f"{b}_{k}", "bank": b, "cr": cr, "clock_capable": "0", "func": fn})
+    ports = [{"port": f"d[{i}]", "direction": "IN", "pin": "", "is_clock": "0"} for i in range(18)]
+    ports.append({"port": "clk", "direction": "IN", "pin": "", "is_clock": "1"})
+    xdc, _ = pins.plan(ports, io, "scatter")
+    clk_pin = [l for l in xdc.splitlines() if "PACKAGE_PIN" in l and "{clk}" in l]
+    assert clk_pin and any(f"{b}_{k} " in clk_pin[0] for b in ("26", "65") for k in (0, 1))
+    data_pins = [l.split()[2] for l in xdc.splitlines() if "PACKAGE_PIN" in l and "{d[" in l]
+    assert not any(p.endswith(("_0", "_1")) for p in data_pins)
+    # more data ports than non-clock pins + no clock pin left -> explicit error
+    ports_big = [{"port": f"d[{i}]", "direction": "IN", "pin": "", "is_clock": "0"} for i in range(20)]
+    ports_big.append({"port": "clk", "direction": "IN", "pin": "", "is_clock": "1"})
+    io_noflag = [dict(p, func="IO_X") for p in io]
+    try:
+        pins.plan(ports_big, io_noflag, "scatter")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected an error when the clock cannot get a clock-capable pin")

@@ -62,12 +62,12 @@ def prepare(job, d):
                 fh.write(f"{s.name},{t},{s.x},{s.y},{s.rpm_x},{s.rpm_y},{s.tile_col},{s.cr}\n")
             for s in dev.hard:
                 fh.write(f"{s.name},{s.type},{s.x},{s.y},{s.rpm_x},{s.rpm_y},{s.tile_col},{s.cr}\n")
-    iop = sites.parent / "iopins.csv"
+    iop = sites.parent / "iopins_v2.csv"
     if not iop.exists():
-        rows = ["pin,site,bank,cr,clock_capable"]
+        rows = ["pin,site,bank,cr,clock_capable,func"]
         for b, cr in ((14, "X0Y0"), (15, "X0Y3"), (34, "X1Y1")):
             for k in range(8):
-                rows.append(f"P{b}_{k},IOB_X0Y{b * 10 + k},{b},{cr},{1 if k == 0 else 0}")
+                rows.append(f"P{b}_{k},IOB_X0Y{b * 10 + k},{b},{cr},{1 if k == 0 else 0},IO_L{k}P_T0_{b}")
         iop.write_text("\n".join(rows) + "\n")
 
 

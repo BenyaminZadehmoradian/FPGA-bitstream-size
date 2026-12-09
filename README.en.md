@@ -62,12 +62,12 @@ Both mark the result `board_safe: false` and write `BOARD_SAFETY.txt`.
 |---|---|
 | Saving, mean of 5 fresh replicates | **≈ 21 %** (single selected run: 22.8 %, which is optimistic because it is the minimum of 7 runs) |
 | Best of 5 Vivado placer directives | 4.1 % |
-| Significant pairs (Welch test) | 32 of 33 after Holm correction; 25 of 33 after Bonferroni |
+| Significant pairs (Welch test on the raw fresh replicates) | 26 of 33 after Holm correction; 21 of 33 after Bonferroni |
 | Paired Wilcoxon test over pairs | p ≈ 6·10⁻⁷ |
 | Timing | WNS ≥ 0 in every pair. WNS is lower than the baseline in 18 of 33 pairs (largest drop −1.26 ns), so the claim is "no timing violation", not "timing not worse". |
 | Ablation | The saving comes from the aligned pblock (21.6 %), not from pin placement (−1.2 %). A misaligned pblock gives 11.5 %. |
 
-In this campaign cafe placed the pins next to the pblock. The case of pins fixed by a PCB is scripted in `cafe/eval/run_all2.sh` and still has to be run on Vivado.
+In the first campaign cafe placed the pins next to the pblock. A second campaign with the current code gave the same result (23.1 %, p = 0.64 against campaign 1), and the verification run on the delivered `best_pblock.xdc` reproduced the selected bytes exactly in all 33 pairs. With **fixed, scattered pins** (as on a real PCB) the saving is 24.1 % over 32 pairs. Pins far from the logic are being run.
 
 See [`results/S28_cafe_evaluation/`](results/S28_cafe_evaluation/README.md) and the [re-analysis](results/S28_cafe_evaluation/reanalysis.md), which is reproduced by `python -m cafe.eval.reanalyze`.
 

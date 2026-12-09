@@ -186,7 +186,7 @@ def report():
     analysis.write_csv(OUT / "eval.csv", recs)
     L = ["# S28: ارزیابی cafe", "",
          f"{len(recs)} جفت (طراحی، دیوایس). دوره‌ی کلاک هر جفت طوری تنظیم شده که baseline بدون floorplan با حدود ۱۰٪ حاشیه timing را برآورده کند.",
-         "صرفه‌جویی‌ها نسبت به baseline پیش‌فرض (بدون floorplan، directive پیش‌فرض) و فقط برای اجراهایی است که timing را بدتر نکرده‌اند.", "",
+         "صرفه‌جویی‌ها نسبت به baseline پیش‌فرض (بدون floorplan، directive پیش‌فرض) و فقط برای اجراهای مجاز است: routing کامل و WNS و WHS ≥ ۰ (یا اگر baseline منفی باشد، نه بدتر از آن). WNS ممکن است از baseline کمتر باشد؛ ستون‌های WNS را ببینید.", "",
          "| روش | میانگین صرفه‌جویی (٪) | کمینه | بیشینه | n |", "|---|---|---|---|---|"]
     for k, lab in (("bestdir_saving_pct", "بهترین از ۵ directive (بدون floorplan)"),
                    ("analytic_saving_pct", "فقط مدل تحلیلی (ارزان‌ترین floorplan، بدون انتخاب)"),
@@ -195,7 +195,7 @@ def report():
         m, n = mean(v)
         L.append(f"| {lab} | {m:.1f} | {min(v):.1f} | {max(v):.1f} | {n} |" if v else f"| {lab} | - | - | - | 0 |")
     an = [r for r in recs if r["analytic_cid"]]
-    L += ["", f"floorplan ارزان‌ترین (بدون Vivado) در {sum(r['analytic_feasible'] for r in an)} از {len(an)} جفت timing را حفظ کرد.", "",
+    L += ["", f"floorplan ارزان‌ترین (بدون Vivado) در {sum(r['analytic_feasible'] for r in an)} از {len(an)} جفت timing را نقض نکرد.", "",
           "| طراحی | دیوایس | دوره (ns) | baseline (B) | WNS | بهترین directive (٪) | cafe (٪) | WNS cafe | oracle (٪) | r مدل | پراکندگی directiveها (٪) | floorplan مجاز/کل |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in recs:
