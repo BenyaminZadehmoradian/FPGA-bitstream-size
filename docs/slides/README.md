@@ -20,5 +20,10 @@ Opening `index.html` directly also works, but the presenter notes need the local
   - fixed board pins: 24.1 % in campaign 2;
   - headline saving: about 21–23 %.
 - Still open for the author:
-  - 7 slides marked "NOT IN THE GITHUB REPOSITORY" need a screenshot (6, 66, 68, 74, 87, 98, 142);
+  - slides 68, 74 and 142 now show a real hex dump of `work/S01/D0_empty/v_u.bin` and excerpts of
+    Qian et al. (arXiv 2407.12027v2, p. 10) and Bonamy et al. 2012 (Table II);
+  - 5 slides still marked "NOT IN THE GITHUB REPOSITORY":
+    - 6 and 87: Vivado Device view;
+    - 44: `write_verilog` netlist (needs Vivado);
+    - 66 and 98: UG470, UG570 and Cyclone V pages (PDFs not in the project);
   - 24 "⚠ CHECK" boxes point at the vendor or paper page to confirm.
