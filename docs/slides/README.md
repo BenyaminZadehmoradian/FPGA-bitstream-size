@@ -27,3 +27,19 @@ Opening `index.html` directly also works, but the presenter notes need the local
     - 44: `write_verilog` netlist (needs Vivado);
     - 66 and 98: UG470, UG570 and Cyclone V pages (PDFs not in the project);
   - 24 "⚠ CHECK" boxes point at the vendor or paper page to confirm.
+
+## Image audit (2026-12-12)
+
+- **Screenshots (95 `img/src_*.png`):** each was read back with OCR and compared, line by line, with the
+  file it names at the commit it names (3557ee8).
+  - All shown lines and cells match. The few OCR misses (`ratios_7series.csv`, `benchmark_partial_frames.csv`,
+    the S04 and S26 tables) were checked cell by cell instead.
+  - Since 3557ee8, the review changed some of the code shown: `cafe/*.py`, `cafe/tcl/*`,
+    `experiments/common/build.tcl`, `run.py`, `lib.py` and `tools/bitstream_frames.py`. Those
+    screenshots show the code as it was at 3557ee8, as their header says.
+  - The results CSVs shown only gained a `compressed` column (review B14); the shown values are unchanged.
+- **Charts (inline SVG):** the S01, S25, S26, S28, ablation, Martina and Yan charts match the data.
+  Two were corrected:
+  - ML R² chart: updated to the current `results/ml/metrics.csv` (906 runs; A 0.79/0.67, B 0.80/0.62,
+    C 0.97/0.87, D 0.97/0.86);
+  - S27 MFW median: 35.3 % (was 35.4 %).
