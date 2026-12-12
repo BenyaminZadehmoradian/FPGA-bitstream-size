@@ -62,11 +62,61 @@ def tcl(v):
     return "".join(out) or "{}"
 
 
-def write_job(d, job):
+def write_job(d, job, name="job.tcl"):
     d = Path(d)
     d.mkdir(parents=True, exist_ok=True)
-    (d / "job.tcl").write_text("set JOB " + tcl(job) + "\n")
-    return d / "job.tcl"
+    (d / name).write_text("set JOB " + tcl(job) + "\n")
+    return d / name
+
+
+def job_text(job):
+    return "set JOB " + tcl(job) + "\n"
+
+
+# ----------------------------------------------------------------------------- netlists
+def netlist_digest(path):
+    """Hash of a `write_verilog -mode funcsim` netlist that ignores what does not
+    describe the function: comment lines (date, host, command), blank lines,
+    white space and (* ... *) attributes. Two netlists with the same digest
+    describe the same cells, connections and INIT values, i.e. the same
+    function. Returns (digest, statement lines hashed) or (None, None) if the
+    file is missing."""
+    p = Path(path)
+    if not p.is_file():
+        return None, None
+    h = hashlib.sha256()
+    n = 0
+    in_attr = False
+    with open(p, errors="replace") as fh:
+        for line in fh:
+            t = line.strip()
+            if not t or t.startswith("//"):
+                continue
+            # drop (* ... *) attributes, also when they span lines
+            out = []
+            i = 0
+            while i < len(t):
+                if in_attr:
+                    j = t.find("*)", i)
+                    if j < 0:
+                        i = len(t)
+                        break
+                    in_attr = False
+                    i = j + 2
+                    continue
+                j = t.find("(*", i)
+                if j < 0:
+                    out.append(t[i:])
+                    break
+                out.append(t[i:j])
+                in_attr = True
+                i = j + 2
+            t = " ".join("".join(out).split())
+            if not t:
+                continue
+            n += 1
+            h.update(t.encode() + b"\n")
+    return h.hexdigest()[:16], n
 
 
 def read_kv(path):
@@ -171,9 +221,7 @@ class Mock:
         self.slack = clock_slack
         self.pairs = len({(s.tile_col, s.cr) for s in dev.slices + dev.hard})
 
-    def implement(self, cand, jobdir):
-        jobdir = Path(jobdir)
-        jobdir.mkdir(parents=True, exist_ok=True)
+    def _draw(self, cand, jobdir):
         # one generator per (seed, job): results do not depend on thread scheduling (B13)
         r = random.Random(f"{self.seed}:{jobdir.name}")
         if cand is None:
@@ -182,6 +230,23 @@ class Mock:
         else:
             colcr = cand.colcr + int(cand.io_penalty) + r.randint(0, 6)
             fill = cand.fill
+        return r, colcr, fill
+
+    def place(self, cand, jobdir):
+        """The screening stage (cafe --route-top): placed footprint only."""
+        jobdir = Path(jobdir)
+        jobdir.mkdir(parents=True, exist_ok=True)
+        _, colcr, _ = self._draw(cand, jobdir)
+        (jobdir / "result.txt").write_text(f"part={self.dev.part}\nvivado_version=mock\nplace_colcr={colcr - 10}\n"
+                                           "t_opt=1.0\nt_place=2.0\n")
+        (jobdir / "placed.dcp").write_text("mock")
+        (jobdir / "PLACED").write_text("")
+        return True, 0.01
+
+    def implement(self, cand, jobdir):
+        jobdir = Path(jobdir)
+        jobdir.mkdir(parents=True, exist_ok=True)
+        r, colcr, fill = self._draw(cand, jobdir)
         b = (self.full * 0.91) / self.pairs
         size = int((self.full * 0.09 + b * colcr) * r.gauss(1.0, 0.03))
         wns = self.slack - 3.0 * max(0.0, fill - 0.6) + r.gauss(0, 0.08)

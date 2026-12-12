@@ -36,13 +36,13 @@ Details and sources are in [`literature_review.md`](literature_review.md). The l
 
 | # | Idea | Combines | Status | Measured result | Verdict |
 |---|---|---|---|---|---|
-| 19 | Screening with placement only: place all fences, route only 2 | 5 + 6 + 14 | **Measured** (S31) | The same winner was found in 60 of 66 sets; mean loss 0.69 percentage points; **33.4% less Vivado time** | ✅ |
+| 19 | Screening with placement only: place all fences, route only 2 | 5 + 6 + 14 | **Measured** offline (S31); built into cafe as `--route-top K`; Vivado measurement S38 (`cafe/eval/run_v3.sh`) pending | The same winner was found in 60 of 66 sets; mean loss 0.69 percentage points; **33.4% less Vivado time** | ✅ |
 | 20 | Layered compression (re-packing, then zlib, LZMA, Zstd or LZ4) | 9 + S27 | **Measured** (S36) | LZMA makes Vivado's file 85.0% smaller and the re-packed file 85.2% smaller | ➖ when a decompressor exists, re-packing has almost no effect |
 | 21 | Two-stage boot with a re-packed first stage | 9 + 12 + Tandem | **Measured** on one DFX design (S36) | First stage 76,296 B, i.e. 22.5% of Vivado's full file | ✅ as a proof of concept; ⏳ real design |
 | 22 | Differential update on the memory content | 9 + 10 + 11 | Waiting for the xc7a100t address order from S30; then on the 24 S25 pairs | — | ⏳ |
 | 23 | Essential bits and scrubbing with the cafe fence | cafe + reliability | Stage B (`ebd`/`febd`) | — | ⏳ |
 | 24 | LUT input permutation and pin locking | 3 | Needs RapidWright | — | ❔ |
-| 25 | `CONTAIN_ROUTING` first, then the cafe fence as fallback | 2 + frame-driven routing | **Measured** (S28 ablation, S36) | The mean over 33 pairs goes from 22.8 to 25.0%; only 8 pairs routed | ✅ as an extra candidate |
+| 25 | `CONTAIN_ROUTING` first, then the cafe fence as fallback | 2 + frame-driven routing | **Measured** (S28 ablation, S36); built into cafe as `--contain-top N`; Vivado measurement S38 pending | The mean over 33 pairs goes from 22.8 to 25.0%; only 8 pairs routed | ✅ as an extra candidate |
 | 26 | BOHB for the fence shape | 6 + 14 + 19 | Analysis of stage D data | — | ⏳ |
 | 27 | Identical modules with relocation (byteman) | 3 + 12 | A new study is needed | — | ❔ |
 | 28 | LLM agent inside cafe's deterministic harness | 16 + 7 + 19 | — | — | ❔ |
@@ -58,7 +58,7 @@ Details and sources are in [`literature_review.md`](literature_review.md). The l
 
 This is also in `analysis.md` section 18.1. Idea 16 is no longer without precedent either: PACT and LATCH (2026) ran an LLM agent on Vivado's own DCP.
 
-All Vivado studies are collected in one resumable script: [`cafe/eval/run_ideas.sh`](../cafe/eval/run_ideas.sh) (stages A to K, about 48 hours with 6 parallel runs). The run instructions for the runner are in [`docs/runner_ideas.md`](runner_ideas.md).
+All Vivado studies are collected in one resumable script: [`cafe/eval/run_ideas.sh`](../cafe/eval/run_ideas.sh) (stages A to K, about 48 hours with 6 parallel runs). The run instructions for the runner are in [`docs/runner_ideas.md`](runner_ideas.md). Ideas 19 and 25 and the function check of cafe (netlist hashes after opt_design and after routing, co-simulation with [`tools/netlist_cosim.py`](../tools/netlist_cosim.py) where they differ) are measured by a separate script, [`cafe/eval/run_v3.sh`](../cafe/eval/run_v3.sh) (S38, about 18 hours), so that a running `run_ideas.sh` is not changed.
 
 ---
 

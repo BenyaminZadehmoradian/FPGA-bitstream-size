@@ -8,6 +8,8 @@ Behaviour knobs (environment):
   FAKE_FREE_SMALL 1 = the unconstrained baseline gets the smallest bitstream
   FAKE_NO_ROUTE   1 = do not report any routing result (fail-closed test)
   FAKE_LOG        file to which one line per run is appended
+  FAKE_CONTAIN    "better" = CONTAIN_ROUTING runs are 10 % smaller; "fail" = they do not route
+  FAKE_NETLIST_DIFF 1 = the post-route netlist of floorplan runs differs from the baseline's
 """
 import hashlib
 import os
@@ -71,11 +73,20 @@ def prepare(job, d):
         iop.write_text("\n".join(rows) + "\n")
 
 
+NETLIST = "// Date: {date}\nmodule top(clk);\n  (* KEEP *) LUT2 #(.INIT(4'h{init})) u (.I0(clk));\nendmodule\n"
+
+
 def impl(job, d):
-    xdcs = [Path(x).read_text() for x in job["xdc_files"] if Path(x).is_file()]
+    placed = job.get("placed_dcp")
+    if placed:
+        # second stage: the floorplan is in the checkpoint (here: in pblock.xdc next to it)
+        xdcs = [p.read_text() for p in (d / "pblock.xdc", d / "pins.xdc") if p.is_file()]
+    else:
+        xdcs = [Path(x).read_text() for x in job["xdc_files"] if Path(x).is_file()]
     text = "\n".join(xdcs)
     m = re.search(r"SLICE_X(\d+)Y(\d+):SLICE_X(\d+)Y(\d+)", text)
-    seed = int(digest([job["dcp"]]), 16) % 997
+    dcp = read_job(d / "job.tcl")["dcp"] if placed else job["dcp"]     # the place stage's synthesis
+    seed = int(digest([dcp]), 16) % 997
     if m:
         x0, y0, x1, y1 = map(int, m.groups())
         size = 400_000 + 300 * (x1 - x0 + 1) * (y1 - y0 + 1) // 50 + seed
@@ -90,12 +101,38 @@ def impl(job, d):
         res.update(route_errors=0, unrouted=0, route_bad_nets=0)
     if "CONTAIN_ROUTING" in text:
         res["contain_routing_seen"] = 1
+        if os.environ.get("FAKE_CONTAIN") == "better":
+            res["bytes_compressed"] = int(size * 0.9)
+        elif os.environ.get("FAKE_CONTAIN") == "fail":
+            res["route_errors"] = 7
+    res["place_colcr"] = size // 10_000
+    if job.get("netlist_check") == "1":
+        if not placed:
+            (d / "netlist_opt.v").write_text(NETLIST.format(date=d.name, init="8"))
+        diff = m and os.environ.get("FAKE_NETLIST_DIFF") == "1"
+        if job.get("stop_after") != "place":
+            (d / "netlist_route.v").write_text(NETLIST.format(date=d.name, init="e" if diff else "8"))
+    if job.get("stop_after") == "place":
+        (d / "result.txt").write_text(f"part=mock7a\nplace_colcr={res['place_colcr']}\nt_opt=1\nt_place=2\n")
+        (d / "placed.dcp").write_text("placed")
+        (d / "PLACED").write_text("")
+        return False
+    if placed:
+        res = {k: v for k, v in res.items() if k != "place_colcr"}
+        res["routed_from"] = "placed.dcp"
+        with open(d / "result.txt", "a") as fh:
+            fh.write("".join(f"{k}={v}\n" for k, v in res.items()))
+        (d / "cafe.bit").write_bytes(b"\0" * 8)
+        (d / "cafe.bin").write_bytes(b"\0" * 8)
+        (d / "placed.dcp").unlink(missing_ok=True)          # as cafe_impl.tcl does
+        return True
     if job.get("io_near_cr"):
         (d / "pins.xdc").write_text("set_property PACKAGE_PIN Z1 [get_ports {din[0]}]\n"
                                     "set_property IOSTANDARD LVCMOS18 [get_ports {din[0]}]\n")
     (d / "result.txt").write_text("".join(f"{k}={v}\n" for k, v in res.items()))
     (d / "cafe.bit").write_bytes(b"\0" * 8)
     (d / "cafe.bin").write_bytes(b"\0" * 8)
+    return True
 
 
 def main():
@@ -107,8 +144,11 @@ def main():
     if os.environ.get("FAKE_LOG"):
         with open(os.environ["FAKE_LOG"], "a") as fh:
             fh.write(f"{script} {d.name}\n")
-    (prepare if script == "cafe_prepare.tcl" else impl)(job, d)
-    (d / "DONE").write_text("")
+    if script == "cafe_prepare.tcl":
+        prepare(job, d)
+        (d / "DONE").write_text("")
+    elif impl(job, d):
+        (d / "DONE").write_text("")
 
 
 if __name__ == "__main__":

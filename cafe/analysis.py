@@ -96,6 +96,32 @@ def select(rows, wns_tol=0.0, mode="met"):
     return best, floor
 
 
+def netlist_summary(rows, best):
+    """Did a floorplan change the implemented function? Compares the hashes of
+    the functional netlists (flow.netlist_digest) with the baseline's.
+    opt   : after opt_design - the logical netlist the placer gets. Equal hashes
+            mean the floorplan did not change the logic at all.
+    route : after routing - place_design and route_design may still replicate or
+            re-map cells (physical optimization), which changes the netlist text
+            but not the function; a difference there is checked by simulation
+            (tools/netlist_cosim.py)."""
+    base = next((r for r in rows if r["cid"] == "free"), None)
+    out = {"checked": 0}
+    if base is None:
+        return out
+    for k in ("opt", "route"):
+        ref = base.get(f"netlist_{k}_sha") or ""
+        have = [r for r in rows if r["cid"] != "free" and r.get(f"netlist_{k}_sha")]
+        out[f"{k}_with_hash"] = len(have)
+        out[f"{k}_same_as_baseline"] = sum(1 for r in have if ref and r[f"netlist_{k}_sha"] == ref)
+        out[f"baseline_{k}_sha"] = ref
+        if best is not None and best["cid"] != "free":
+            h = best.get(f"netlist_{k}_sha") or ""
+            out[f"best_{k}_same"] = (h == ref) if (h and ref) else None
+    out["checked"] = max(out.get("opt_with_hash", 0), out.get("route_with_hash", 0))
+    return out
+
+
 def pareto(rows):
     pts = [r for r in rows if ok(r) and fnum(r.get("wns")) is not None]
     front = []
@@ -170,6 +196,22 @@ def report(path, meta, rows, best, floor, cands, fit_):
         if best["cid"] == "free":
             L.append("No floorplan beat the unconstrained implementation within the timing requirement; "
                      "keep the default flow for this design.\n")
+        n = meta.get("netlist")
+        if n and n.get("checked"):
+            def yn(v):
+                return {True: "identical", False: "DIFFERENT", None: "not available"}[v]
+            L.append("### Function check (netlist hashes)\n")
+            L.append(f"Functional netlist (`write_verilog -mode funcsim`, comments and attributes ignored) "
+                     f"compared with the baseline's. After opt_design: {n.get('opt_same_as_baseline', 0)} of "
+                     f"{n.get('opt_with_hash', 0)} floorplans identical; after routing: "
+                     f"{n.get('route_same_as_baseline', 0)} of {n.get('route_with_hash', 0)}.")
+            if best["cid"] != "free":
+                L.append(f"Chosen floorplan: after opt_design {yn(n.get('best_opt_same'))}, after routing "
+                         f"{yn(n.get('best_route_same'))}. An identical post-opt netlist means the floorplan did "
+                         "not change the logic; a post-route difference comes from physical optimization "
+                         "(replication, re-mapping) and is checked by simulation with tools/netlist_cosim.py.\n")
+            else:
+                L.append("")
         L.append("### Configuration time (data transfer only)\n")
         L.append("| interface | baseline (ms) | cafe (ms) |")
         L.append("|---|---|---|")
@@ -185,6 +227,10 @@ def report(path, meta, rows, best, floor, cands, fit_):
     L.append("|---|---|---|---|---|---|---|---|---|")
     for r in sorted(rows, key=lambda r: fnum(r.get("bytes_compressed"), 1e18)):
         note = r.get("error", "")[:60] if not ok(r) else ""
+        if str(r.get("screened_out", "")) == "1":
+            note = f"placed only (placed footprint {r.get('place_colcr', '?')}; not among the --route-top)"
+        if str(r.get("contain_routing", "")) == "1":
+            note = ("CONTAIN_ROUTING; " + note).rstrip("; ")
         L.append(f"| {r['cid']} | {r.get('est_cost', '')} | {r.get('rows', '')} | {r.get('fill', '')} | "
                  f"{int(fnum(r['bytes_compressed'])) if fnum(r.get('bytes_compressed')) else ''} | {r.get('wns', '')} | "
                  f"{r.get('all_colcr', '')} | {'yes' if r.get('feasible') else 'no'} | {note} |")

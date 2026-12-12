@@ -23,7 +23,10 @@ candidates.py   all possible rectangles: height k CR rows × start row × start 
 pick            K diverse candidates: the cheapest at each fill level (timing margin), then the next cheapest
   ▼
 cafe_impl.tcl   parallel implementation of each candidate and of the baseline without floorplan in Vivado
-  │             (opt, pblock, place, route, WNS/TNS, power, real footprint, compressed bitstream)
+  │             (opt, pblock, place, route, WNS/TNS, power, real footprint, compressed bitstream,
+  │             functional netlist after opt and after route)
+  │             --route-top K: every candidate is placed, only the K with the smallest placed
+  │             footprint are routed (from the placed checkpoint)
   ▼
 analysis.py     choose the smallest bitstream with complete routing, WNS and WHS ≥ 0
                 (with --timing no-worse: WNS ≥ baseline WNS); a run without route or timing data is rejected
@@ -31,6 +34,17 @@ analysis.py     choose the smallest bitstream with complete routing, WNS and WHS
 verify          re-implementation with only the delivered best_pblock.xdc (pblock, pins, IOSTANDARD,
                 CONTAIN_ROUTING, bitstream options) and check of the same conditions; best.bit comes from this run
 ```
+
+**Is the function the same?** A floorplan only constrains placement; it must not change the logic. Every run
+writes its functional netlist (`write_verilog -mode funcsim`) after `opt_design` and after routing, and cafe
+hashes it without comments, attributes and white space (`flow.netlist_digest`). The report and
+`summary.json` (`netlist`) say whether the chosen floorplan's netlist is identical to the baseline's. Equal
+hashes mean the same cells, connections and INIT values, i.e. the same function. After routing the text can
+differ because `place_design`/`route_design` may replicate or re-map cells (physical optimization); then
+[`tools/netlist_cosim.py`](../tools/netlist_cosim.py) co-simulates the two netlists in xsim with the same
+random inputs and compares every output on every cycle (run cafe with `--keep-netlists`, then
+`python3 tools/netlist_cosim.py --cafe-out <out>`). The bitstream itself is checked separately: the
+re-packed files of `tools/cfgmem7.py` replay to exactly the same configuration memory.
 
 **How well does the cost model work without Vivado?** On the published results of S10, S23 and S24, the pblock geometry (number of columns × number of CR rows) correlates strongly with the real compressed size:
 
@@ -96,7 +110,11 @@ Important options:
 | `--timeout` | Maximum time of each Vivado run (default 6 hours; 0 = no limit). On timeout or Ctrl-C the whole Vivado process group is closed. |
 | `--config-mode SPIx4` | Sets `CONFIG_MODE` and the bus width (S21) |
 | `--fills`, `--max-rows` | Limit the search space |
-| `--contain-routing` | `CONTAIN_ROUTING` on the pblock. Near the edge of the device it can make routing impossible (S10). |
+| `--contain-routing` | `CONTAIN_ROUTING` on every pblock. Near the edge of the device it can make routing impossible (S10). |
+| `--contain-top N` | Idea 25: the N cheapest floorplans are also implemented with `CONTAIN_ROUTING`, as extra candidates (`<id>_cr`). In S28 it routed in only 8 of 33 pairs, but saved more there (38.0 against 28.7 %), so it is never a replacement. |
+| `--route-top K` | Idea 19: all floorplans are placed, only the K with the smallest placed footprint (column, CR) are routed and written; the others are marked `screened_out` in the report. Offline on S28 data (S31): K = 2 found the same winner in 60 of 66 sets with 33 % less Vivado time. Baselines and `_cr` candidates are always routed. |
+| `--no-netlist-check` | Do not write and hash the functional netlists |
+| `--keep-netlists` | Keep `netlist_opt.v` and `netlist_route.v` in each job folder (for `tools/netlist_cosim.py`) |
 
 Outputs in `-o`:
 
@@ -107,7 +125,7 @@ Outputs in `-o`:
 | `candidates.csv` | All candidates with the analytic cost |
 | `best_pblock.xdc` | Complete constraints of the winner: pblock and its cells, pins and IOSTANDARD (if cafe set them), `CONTAIN_ROUTING`, `COMPRESS` and bitstream options |
 | `best.bit` and `best.bin` | Bitstream of the confirmation run on the same `best_pblock.xdc` |
-| `summary.json` | Machine-readable summary (including `verify`, `timing_mode`, `board_safe` and `warnings`) |
+| `summary.json` | Machine-readable summary (including `verify`, `timing_mode`, `board_safe`, `warnings`, `netlist` and, with `--route-top`, `routed`) |
 | `BOARD_SAFETY.txt` | Only when the pins are not fully constrained or `--io near` was used |
 
 Outputs of a previous run in the same `-o` are removed before the selection, so a stale file never takes the place of a fresh result. A new run skips finished jobs only when the content (checkpoint, resources, XDC, part, Vivado version and scripts) is the same. With `--fresh` everything is run again. `cafe::apply` only acts when `summary.json` has a winning floorplan.

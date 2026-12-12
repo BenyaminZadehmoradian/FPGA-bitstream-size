@@ -265,7 +265,7 @@ To test all of the claims above on your own Vivado, 28 **independent** studies a
 | [S27](results/S27_compressors/report.md) | Literature compressors on the generated bitstreams (`run.py compressors`, no Vivado) |
 | [S28](results/S28_cafe_evaluation/README.md) | Evaluation of the cafe framework on 11 designs and 3 devices (`cafe/eval/evaluate.py`) |
 
-Follow-up studies of the ideas (S29 to S37; offline ones published, Vivado ones waiting for the runner) are listed in [`docs/ideas_report.md`](docs/ideas_report.md).
+Follow-up studies of the ideas (S29 to S38; offline ones published, Vivado ones waiting for the runner) are listed in [`docs/ideas_report.md`](docs/ideas_report.md).
 
 Map of all factors and where AI helps: [`docs/factors_and_ai.md`](docs/factors_and_ai.md). ML analysis over all results: `python3 experiments/run.py ml`.
 
@@ -308,6 +308,7 @@ tools/
   bitstream_frames.py           read-only parser of Xilinx bitstreams (FDRI, zero/unique frames, gzip/xz)
   cfgmem7.py                    7-series configuration-memory model, CRC and MFW re-packer
   simcfg.py                     configuration simulation with AMD's SIM_CONFIGE2 model in xsim
+  netlist_cosim.py              co-simulation of two functional netlists (does a floorplan change the function?)
 experiments/                    Vivado experiments
   README.md                     run guide
   run.py                        runner (preflight / run / report / summary / publish / ml / hw / compressors)
@@ -315,7 +316,7 @@ experiments/                    Vivado experiments
   common/                       build.tcl, dfx.tcl, preflight.tcl, hw_program.tcl, lib.py, studylib.py
   rtl/                          top.v, top2.v, lane.v, real_top.v, dfx_*.v, hw_top.v, third_party/ (PicoRV32, SHA-256, AES)
   ml/analyze.py                 machine-learning analysis over all results -> ml/results/
-  analysis/                     offline studies (S27, S29, S31, S36, S37)
+  analysis/                     offline studies and campaign reports (S27, S29, S31, S36, S37, S38)
   S01_…/ … S34_…/               each study: README.md (definition) and study.py
 results/                        published results of each study and SUMMARY.md
 cafe/                           configuration-aware floorplanning framework (cafe/README.md)

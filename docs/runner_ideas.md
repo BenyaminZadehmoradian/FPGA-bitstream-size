@@ -115,3 +115,32 @@ Write `RUNNER_REPORT_IDEAS.md` (not committed) with:
 - the smoke-test numbers (`ctrl` against cafe's chosen floorplan; the S37 smoke row)
 - the list of FAILED jobs with their first error line
 - anything that did not go as written above
+
+---
+
+# Runner task 2: S38 (function check, ideas 19 and 25)
+
+Start only when `run_ideas.sh` is not running (`pgrep -fa run_ideas.sh`). The script is separate, so a
+`git pull` does not change a running `run_ideas.sh`; still do not pull while it runs.
+
+```bash
+cd ~/FPGA-bitstream-size && git pull && python3 -m pytest -q
+STAGES="S" VIVADO_SETTINGS=/mnt/data/Apps/2025.2.1/Vivado/settings64.sh JOBS=6 bash cafe/eval/run_v3.sh > v3_smoke.log 2>&1
+tail -40 v3_smoke.log
+```
+
+Smoke-test expectations (write them into `RUNNER_REPORT_IDEAS.md`): `summary.json` has `"routed"` with two
+ids and a `"netlist"` block; the `grep` line prints 2; at least 4 `netlist_route.v`; the co-simulation line
+shows `"ok": true` (or `"ok": null` with "no floorplan chosen"). If `xelab` fails, copy the last 40 lines of
+`cafe_runs/v3smoke/pico4@a100t/cafe/cosim/sim.log` into the report and skip stage N.
+
+Then the campaign (about 18 hours, resumable):
+
+```bash
+nohup env VIVADO_SETTINGS=/mnt/data/Apps/2025.2.1/Vivado/settings64.sh JOBS=6 STAGES="L M N Z" \
+  bash cafe/eval/run_v3.sh > v3_campaign.log 2>&1 &
+```
+
+Completeness: `ls cafe_runs/v3 cafe_runs/v3rt | grep -c @` (66 expected), `grep -c FAILED v3_campaign.log`,
+`cat results/S38_cafe_function_screening/report.md`. Commit only `results/S38_cafe_function_screening`
+(message: "S38: function check, CONTAIN_ROUTING candidate and place-only screening (Vivado)") and push.

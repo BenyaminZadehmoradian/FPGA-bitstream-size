@@ -21,7 +21,7 @@ decided by the Vivado evaluation).
 import math
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 # Heuristic constants (review Q7). None is fitted; they are the values the S28
 # campaign ran with, and each can be overridden from the command line.
@@ -79,6 +79,7 @@ class Candidate:
     io_penalty: float
     ranges: list
     crs: list
+    contain: bool = False   # also set CONTAIN_ROUTING on the pblock (idea 25)
 
     @property
     def cost(self):
@@ -93,7 +94,7 @@ class Candidate:
                 "rows": self.rows, "r0": self.r0, "x0": self.x0, "x1": self.x1,
                 "y0": self.y0, "y1": self.y1, "slices": self.slices, "est_colcr": self.colcr,
                 "io_penalty": round(self.io_penalty, 1), "est_cost": round(self.cost, 1),
-                "ranges": " ".join(self.ranges), "crs": " ".join(self.crs)}
+                "ranges": " ".join(self.ranges), "crs": " ".join(self.crs), "contain_routing": int(self.contain)}
 
 
 # The cells a floorplan constrains: every placeable primitive except I/O, clock
@@ -254,6 +255,19 @@ def pick(cands, k=6, fills=DEFAULT_FILLS):
             chosen.append(c)
     chosen.sort(key=lambda c: c.cost)
     return chosen[:k]
+
+
+def contain_variants(chosen, n):
+    """Idea 25: the n cheapest chosen floorplans once more with CONTAIN_ROUTING
+    (routing kept inside the rectangle). Measured in S28: it routes in only 8 of
+    33 pairs, but where it routes it saves more (38.0 against 28.7 %), so it is an
+    extra candidate, never a replacement."""
+    out = []
+    for c in sorted(chosen, key=lambda c: c.cost)[:max(0, n)]:
+        if c.contain:
+            continue
+        out.append(replace(c, cid=c.cid + "_cr", contain=True))
+    return out
 
 
 def by_fill(cands):

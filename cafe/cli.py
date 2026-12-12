@@ -96,6 +96,8 @@ def validate(a):
             sys.exit(f"cafe: --fills values must be in (0, 1], got {f}")
     if a.k < 0:
         sys.exit("cafe: -k must be >= 0")
+    if a.route_top < 0 or a.contain_top < 0:
+        sys.exit("cafe: --route-top and --contain-top must be >= 0")
     if a.jobs < 1:
         sys.exit("cafe: -j must be >= 1")
     for kv in a.bit_prop or []:
@@ -224,7 +226,13 @@ def cmd_optimize(a):
     if not cs:
         log("no feasible floorplan (the design does not fit any aligned rectangle); only the baseline is run")
     chosen = cg.pick(cs, a.k, a.fills)
-    log(f"{len(cs)} feasible floorplans, evaluating {len(chosen)} + baseline with {a.jobs} parallel jobs")
+    extra = [] if a.contain_routing else cg.contain_variants(chosen, a.contain_top)
+    allc = chosen + extra
+    screen = bool(a.route_top) and len(chosen) > a.route_top
+    log(f"{len(cs)} feasible floorplans, evaluating {len(chosen)}"
+        + (f" (+{len(extra)} with CONTAIN_ROUTING)" if extra else "") + " + baseline"
+        + (f"; all placed, the {a.route_top} with the smallest placed footprint routed" if screen else "")
+        + f", {a.jobs} parallel jobs")
 
     # ---------------------------------------------------------------- evaluate
     # an item is a Candidate, None (baseline) or a str (baseline with that place directive)
@@ -237,12 +245,12 @@ def cmd_optimize(a):
         """The job of one item; the floorplan is written to <jd>/pblock.xdc with
         the same text that best_pblock.xdc will contain."""
         cand = c if isinstance(c, cg.Candidate) else None
-        xdc = cg.pblock_xdc(cand.ranges, a.contain_routing) if cand else ""
+        xdc = cg.pblock_xdc(cand.ranges, a.contain_routing or cand.contain) if cand else ""
         j = {"dcp": synth_dcp, "xdc_files": list(fixed_xdc) + ([str(jd / "pblock.xdc")] if xdc else []),
              "place_directive": c if isinstance(c, str) else a.place_directive, "route_directive": a.route_directive,
              "opt_directive": a.opt_directive, "phys_opt": a.phys_opt, "bit_props": bit_props,
              "uncompressed": int(a.uncompressed), "keep_dcp": int(a.keep_dcp),
-             "allow_unplaced_io": int(a.allow_unplaced_io),
+             "allow_unplaced_io": int(a.allow_unplaced_io), "netlist_check": int(not a.no_netlist_check),
              # not used by Tcl - they make a finished job stale when the synthesis,
              # the floorplan text or the implementation script change
              "prepare_key": prep_key, "impl_sha": impl_sha,
@@ -251,30 +259,86 @@ def cmd_optimize(a):
             j["io_near_cr"] = cand.crs[0] if cand.crs else ""
         return j, xdc
 
-    def one(c):
+    STALE = ("DONE", "FAILED", "PLACED", "result.txt", "wall.txt", "result_place.txt", "pins.xdc", "cafe.bit", "cafe.bin",
+             "placed.dcp", "job_route.tcl", "netlist_opt.v", "netlist_route.v")
+
+    def one(c, stage="full"):
+        """stage full: opt+place+route+bitstream; place: stop after placement
+        (screening, --route-top); route: continue from placed.dcp."""
         cid = cid_of(c)
         jd = out / "jobs" / cid
         job, xdc = job_for(c, jd)
+        if stage == "place":
+            job["stop_after"] = "place"
+        if stage == "route":
+            # the placed checkpoint holds pins, floorplan and clocks; the keys
+            # after the place job's hash only matter after routing
+            rjob = {"placed_dcp": str(jd / "placed.dcp"), "place_job": flow.content_key({"t": (jd / "job.tcl").read_text()}, []),
+                    **{k: job[k] for k in ("bit_props", "uncompressed", "keep_dcp", "allow_unplaced_io", "netlist_check")}}
+            text = flow.job_text(rjob)
+            if (jd / "DONE").exists() and not a.fresh and (jd / "job_route.tcl").exists() \
+                    and (jd / "job_route.tcl").read_text() == text:
+                return cid, True
+            for stale in ("DONE", "FAILED", "cafe.bit", "cafe.bin", "netlist_route.v"):
+                (jd / stale).unlink(missing_ok=True)
+            if (jd / "result_place.txt").exists():      # drop the numbers of an earlier route attempt
+                shutil.copy(jd / "result_place.txt", jd / "result.txt")
+            jf = flow.write_job(jd, rjob, "job_route.tcl")
+            if a.mock:
+                okj, t = runner.implement(c, jd)
+            else:
+                okj, t = runner.run("cafe_impl.tcl", jf, "impl_route.log")
+            log(f"{cid}: routed {'ok' if okj else 'FAILED'} ({t:.0f} s)")
+            with open(jd / "wall.txt", "a") as fh:
+                fh.write(f"wall_route={t:.1f}\n")
+            return cid, okj
         # reuse a finished job only if it is exactly the same job
-        text = "set JOB " + flow.tcl(job) + "\n"
-        if (jd / "DONE").exists() and not a.fresh and (jd / "job.tcl").exists() \
-                and (jd / "job.tcl").read_text() == text:
+        text = flow.job_text(job)
+        same = (jd / "job.tcl").exists() and (jd / "job.tcl").read_text() == text and not a.fresh
+        if same and (jd / "DONE").exists():
             return cid, True
-        for stale in ("DONE", "FAILED", "result.txt", "pins.xdc", "cafe.bit", "cafe.bin"):
+        if same and stage == "place" and (jd / "PLACED").exists() and (jd / "placed.dcp").exists():
+            return cid, True
+        for stale in STALE:
             (jd / stale).unlink(missing_ok=True)
         jd.mkdir(parents=True, exist_ok=True)
         if xdc:
             (jd / "pblock.xdc").write_text(xdc)
         jf = flow.write_job(jd, job)
         if a.mock:
-            okj, t = runner.implement(c if isinstance(c, cg.Candidate) else None, jd)
+            cand = c if isinstance(c, cg.Candidate) else None
+            okj, t = (runner.place if stage == "place" else runner.implement)(cand, jd)
         else:
             okj, t = runner.run("cafe_impl.tcl", jf, "impl.log")
-        log(f"{cid}: {'ok' if okj else 'FAILED'} ({t:.0f} s)")
+        if stage == "place":
+            okj = (jd / "PLACED").exists()
+            if okj:
+                shutil.copy(jd / "result.txt", jd / "result_place.txt")
+        log(f"{cid}: {('placed ' if stage == 'place' else '') + ('ok' if okj else 'FAILED')} ({t:.0f} s)")
+        # wall-clock time of the Vivado process (start-up and checkpoint loading included)
+        (jd / "wall.txt").write_text(f"wall_{stage}={t:.1f}\n")
         return cid, okj
 
-    items = [None] + list(a.baseline_directives or []) + chosen
-    flow.parallel(one, items, a.jobs)
+    items = [None] + list(a.baseline_directives or []) + allc
+    routed = set()
+    if screen:
+        # idea 19 (S31): place every floorplan, route only the route_top ones with
+        # the smallest placed footprint; baselines and CONTAIN_ROUTING variants in full
+        stage_of = lambda c: "place" if (isinstance(c, cg.Candidate) and not c.contain) else "full"
+        flow.parallel(lambda c: one(c, stage_of(c)), items, a.jobs)
+        placed = []
+        for c in chosen:
+            jd = out / "jobs" / c.cid
+            pc = analysis.fnum(flow.read_kv(jd / "result.txt").get("place_colcr"))
+            if (jd / "DONE").exists() or ((jd / "PLACED").exists() and (jd / "placed.dcp").exists()):
+                placed.append((pc if pc is not None else 1e18, c.cost, c))
+        placed.sort(key=lambda t: (t[0], t[1]))
+        top = [c for _, _, c in placed[:a.route_top]]
+        routed = {c.cid for c in top}
+        log("routing " + ", ".join(f"{c.cid} (placed footprint {int(p)})" for p, _, c in placed[:a.route_top]))
+        flow.parallel(lambda c: one(c, "route"), top, a.jobs)
+    else:
+        flow.parallel(one, items, a.jobs)
 
     rows = []
     for c in items:
@@ -287,7 +351,15 @@ def cmd_optimize(a):
             r.update({k: v for k, v in c.row().items() if k != "cid"})
         res = flow.read_kv(jd / "result.txt")
         r.update(res)
+        r.update(flow.read_kv(jd / "wall.txt"))
         r["done"] = (jd / "DONE").exists()
+        if screen and isinstance(c, cg.Candidate) and not c.contain:
+            r["screened_out"] = int(c.cid not in routed)
+        if not a.no_netlist_check:
+            for k in ("opt", "route"):
+                r[f"netlist_{k}_sha"] = flow.netlist_digest(jd / f"netlist_{k}.v")[0] or ""
+                if not a.keep_netlists:
+                    (jd / f"netlist_{k}.v").unlink(missing_ok=True)
         if not r["done"] and (jd / "FAILED").exists():
             lines = (jd / "FAILED").read_text(errors="replace").splitlines()
             r["error"] = (lines[0] if lines else "failed (empty FAILED file)")[:200]
@@ -308,7 +380,7 @@ def cmd_optimize(a):
     best_xdc = ""
     verify = None
     if best is not None and best["cid"] != "free":
-        cb = next(c for c in chosen if c.cid == best["cid"])
+        cb = next(c for c in allc if c.cid == best["cid"])
         best_xdc = deliverable_xdc(cb, out / "jobs" / cb.cid, a, bit_props, meta_part=kv.get("part", ""))
         (out / "best_pblock.xdc").write_text(best_xdc)
         if not a.no_verify:
@@ -344,6 +416,16 @@ def cmd_optimize(a):
                "best_directive_bytes": analysis.fnum(best_dir["bytes_compressed"]) if best_dir else None,
                "verify": verify, "timing_mode": a.timing, "warnings": warnings,
                "board_safe": not (unconstrained_ports and a.allow_unplaced_io) and a.io != "near"}
+    if not a.no_netlist_check:
+        summary["netlist"] = analysis.netlist_summary(rows, best)
+        meta["netlist"] = summary["netlist"]
+        n = summary["netlist"]
+        if n.get("best_opt_same") is False:
+            warnings.append("the netlist after opt_design of the chosen floorplan differs from the baseline's - "
+                            "check the function (tools/netlist_cosim.py, run cafe with --keep-netlists)")
+    if screen:
+        summary["route_top"] = a.route_top
+        summary["routed"] = sorted(routed)
     if summary["best_bytes"] and summary["baseline_bytes"]:
         summary["saving_pct"] = round(100 * (1 - summary["best_bytes"] / summary["baseline_bytes"]), 2)
     analysis.report(out / "report.md", meta, rows, best, floor, cs, fit_)
@@ -361,7 +443,7 @@ def deliverable_xdc(cand, jd, a, bit_props, meta_part=""):
     pins = jd / "pins.xdc"
     if pins.exists():
         parts.append(pins.read_text())
-    parts.append(cg.pblock_xdc(cand.ranges, a.contain_routing))
+    parts.append(cg.pblock_xdc(cand.ranges, a.contain_routing or cand.contain))
     props = {"BITSTREAM.GENERAL.COMPRESS": "TRUE"}
     props.update(bit_props)
     parts.append("".join(f"set_property {k} {v} [current_design]\n" for k, v in props.items()))
@@ -376,6 +458,7 @@ def run_verify(a, out, runner, synth_dcp, prep_key, impl_sha, best, floor, hfloo
     job = {"dcp": synth_dcp, "xdc_files": list(fixed_xdc) + [str(xdc_path)], "place_directive": a.place_directive,
            "route_directive": a.route_directive, "opt_directive": a.opt_directive, "phys_opt": a.phys_opt,
            "allow_unplaced_io": int(a.allow_unplaced_io), "prepare_key": prep_key, "impl_sha": impl_sha,
+           "netlist_check": int(not a.no_netlist_check),
            "xdc_sha": flow.content_key({}, [xdc_path] + list(fixed_xdc))}
     text = "set JOB " + flow.tcl(job) + "\n"
     if not ((jd / "DONE").exists() and (jd / "job.tcl").exists() and (jd / "job.tcl").read_text() == text):
@@ -390,12 +473,18 @@ def run_verify(a, out, runner, synth_dcp, prep_key, impl_sha, best, floor, hfloo
             okj, t = runner.run("cafe_impl.tcl", jf, "impl.log")
         log(f"verify: {'ok' if okj else 'FAILED'} ({t:.0f} s)")
     r = {"cid": "verify", **flow.read_kv(jd / "result.txt"), "done": (jd / "DONE").exists()}
+    sha = flow.netlist_digest(jd / "netlist_route.v")[0]
+    if not a.keep_netlists:
+        for k in ("opt", "route"):
+            (jd / f"netlist_{k}.v").unlink(missing_ok=True)
     if not analysis.feasible(r, floor, hfloor):
         reason = "no valid result" if not analysis.ok(r) else f"timing (WNS {r.get('wns')}, WHS {r.get('whs')})"
         return {"ok": False, "reason": reason}
     b = analysis.fnum(r["bytes_compressed"])
     return {"ok": True, "bytes": b, "wns": r.get("wns"), "whs": r.get("whs"),
-            "saving_pct": None, "selection_bytes": analysis.fnum(best["bytes_compressed"])}
+            "saving_pct": None, "selection_bytes": analysis.fnum(best["bytes_compressed"]),
+            "netlist_route_sha": sha or "",
+            "same_bytes": int(b == analysis.fnum(best["bytes_compressed"]))}
 
 
 def main(argv=None):
@@ -433,7 +522,15 @@ def main(argv=None):
     o.add_argument("--io-weight", type=float, default=0.5)
     o.add_argument("--synthetic-pins", choices=["scatter", "far", "near"],
                    help="evaluation only: fix the pins of all unconstrained ports with a generated plan for every run")
-    o.add_argument("--contain-routing", action="store_true")
+    o.add_argument("--contain-routing", action="store_true", help="set CONTAIN_ROUTING on every floorplan")
+    o.add_argument("--contain-top", type=int, default=0, metavar="N",
+                   help="also evaluate the N cheapest floorplans with CONTAIN_ROUTING as extra candidates (idea 25)")
+    o.add_argument("--route-top", type=int, default=0, metavar="K",
+                   help="place all floorplans, route only the K with the smallest placed footprint (idea 19; 0 = route all)")
+    o.add_argument("--no-netlist-check", action="store_true",
+                   help="do not write and hash the functional netlists (after opt_design and after routing)")
+    o.add_argument("--keep-netlists", action="store_true",
+                   help="keep netlist_opt.v / netlist_route.v in every job folder (for tools/netlist_cosim.py)")
     o.add_argument("--wns-tol", type=float, default=0.0, help="accepted negative slack (ns)")
     o.add_argument("--timing", choices=["met", "no-worse"], default="met",
                    help="met: WNS >= 0 (or >= the baseline's if it fails); no-worse: WNS >= baseline WNS")

@@ -19,6 +19,7 @@ import csv
 import fnmatch
 import json
 import random
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -102,6 +103,7 @@ def run_pair(name, dev, a):
         common += ["--vivado", a.vivado]
     if a.mock:
         common = ["--mock", "-j", a.jobs, "--seed", abs(hash((name, dev))) % 1000]
+    common += shlex.split(getattr(a, "cafe_args", "") or "")
     log = d / "eval.log"
     # 1. calibration
     cal = d / "calib"
@@ -447,6 +449,7 @@ def main():
                    help="fixed synthetic pin plan for every run (cafe --io keep); default: cafe places pins (--io near)")
     r.add_argument("--io-weight", type=float, help="cafe --io-weight (default: cafe's own)")
     r.add_argument("--no-directives", action="store_true", help="skip the 4 extra place-directive baselines")
+    r.add_argument("--cafe-args", default="", help='extra cafe options, e.g. --cafe-args="--route-top 2"')
     for nm, hlp in (("noise", cmd_noise.__doc__), ("ablate", cmd_ablate.__doc__)):
         q = sub.add_parser(nm, help=hlp)
         q.add_argument("-j", "--jobs", type=int, default=6)

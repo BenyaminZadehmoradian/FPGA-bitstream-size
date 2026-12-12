@@ -23,6 +23,16 @@
 #   uncompressed     1 = also write the uncompressed bitstream
 #   clock_period     override the period of the primary clocks (ns)
 #   keep_dcp         1 = keep routed.dcp
+#   netlist_check    1 = write the functional netlist after opt_design and after
+#                    route_design (write_verilog -mode funcsim: netlist_opt.v,
+#                    netlist_route.v); cafe hashes them to show that a floorplan
+#                    did not change the implemented function
+#   stop_after       "place" = stop after placement: measure the placed footprint,
+#                    write placed.dcp and PLACED (no routing, no bitstream) - the
+#                    screening stage of cafe --route-top
+#   placed_dcp       continue from this placed checkpoint (written by stop_after
+#                    place in the same folder): route, measure, write the bitstream.
+#                    result.txt is appended to, so the placement numbers stay.
 # Writes result.txt (key=value), cafe.bit/.bin, pins.xdc (if io_near_cr), DONE / FAILED
 # -----------------------------------------------------------------------------
 set jobfile [file normalize [lindex $argv 0]]
@@ -34,7 +44,7 @@ proc j {key {default ""}} {
     if {[dict exists $JOB $key]} { return [dict get $JOB $key] }
     return $default
 }
-set R [open result.txt w]
+set R [open result.txt [expr {[j placed_dcp] ne "" ? "a" : "w"}]]
 proc r {key value} {
     global R
     regsub -all {[\r\n]+} $value { } value
@@ -59,6 +69,16 @@ proc colcr_of {tiles} {
     }
     foreach c $cols k $crs { dict set out "$c,$k" 1 }
     return [dict keys $out]
+}
+
+proc place_footprint {} {
+    set cells [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE && PRIMITIVE_LEVEL != INTERNAL}]
+    return [colcr_of [get_tiles -quiet -of_objects [get_sites -quiet -of_objects $cells]]]
+}
+
+proc write_netlist {file} {
+    if {[catch {write_verilog -force -mode funcsim $file} e]} { r netlist_error "$file: $e"; return }
+    r [file rootname $file]_cells [llength [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE}]]
 }
 
 proc pin_ports_near {cr0 std} {
@@ -123,6 +143,16 @@ proc pin_ports_near {cr0 std} {
 }
 
 set status [catch {
+  if {[j placed_dcp] ne ""} {
+    # second stage of cafe --route-top: the placement (incl. pins, floorplan and
+    # clock period) is in the checkpoint
+    open_checkpoint [j placed_dcp]
+    if {[j allow_unplaced_io 0]} {
+        foreach chk {NSTD-1 UCIO-1} { catch {set_property SEVERITY {Warning} [get_drc_checks $chk]} }
+    }
+    r routed_from placed.dcp
+    lap load
+  } else {
     open_checkpoint [j dcp]
     r part [get_property PART [current_design]]
     r vivado_version [version -short]
@@ -152,11 +182,22 @@ set status [catch {
     if {[j opt_directive] ne ""} { lappend oargs -directive [j opt_directive] }
     opt_design {*}$oargs
     lap opt
+    if {[j netlist_check 0]} { write_netlist netlist_opt.v; lap netlist_opt }
     place_design -directive [j place_directive Default]
     if {[j phys_opt] ne ""} { phys_opt_design -directive [j phys_opt] }
     lap place
+    if {[j stop_after] eq "place"} {
+        if {[catch { r place_colcr [llength [place_footprint]] } e]} { r measure_error "place footprint: $e" }
+        if {[catch { set tp [get_timing_paths -quiet -max_paths 1 -setup]; if {$tp ne ""} { r place_wns [get_property SLACK $tp] } } e]} { r measure_error "place wns: $e" }
+        write_checkpoint -force placed.dcp
+        lap checkpoint
+        set ::PLACED_ONLY 1
+        return
+    }
+  }
     route_design -directive [j route_directive Default]
     lap route
+    if {[j netlist_check 0]} { write_netlist netlist_route.v; lap netlist_route }
     # ---- measurements
     # routing: report text first, net ROUTE_STATUS as cross-check; if neither can
     # be read the result stays unknown and the run is rejected (fail-closed)
@@ -190,8 +231,7 @@ set status [catch {
         if {[regexp {Total On-Chip Power \(W\)\s*\|\s*([0-9.]+)} $s -> v]} { r power_w $v }
     } e]} { r measure_error "power: $e" }
     if {[catch {
-        set cells [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE && PRIMITIVE_LEVEL != INTERNAL}]
-        set pg [colcr_of [get_tiles -quiet -of_objects [get_sites -quiet -of_objects $cells]]]
+        set pg [place_footprint]
         r place_colcr [llength $pg]
         set nets [get_nets -hierarchical -quiet -filter {TYPE == SIGNAL || TYPE == GLOBAL_CLOCK || TYPE == REGIONAL_CLOCK || TYPE == LOCAL_CLOCK}]
         set rt {}
@@ -204,6 +244,7 @@ set status [catch {
     } e]} { r measure_error "footprint: $e" }
     lap measure
     if {[j keep_dcp 0]} { write_checkpoint -force routed.dcp }
+    file delete -force placed.dcp
     # ---- bitstream(s)
     dict for {k v} [j bit_props {}] {
         if {[catch {set_property $k $v [current_design]} e]} { r bit_prop_error "$k: $e" }
@@ -219,6 +260,11 @@ set status [catch {
     }
     lap bitstream
 } msg]
+if {$status == 2 && [info exists ::PLACED_ONLY]} {
+    close $R
+    close [open PLACED w]
+    exit 0
+}
 if {$status} {
     r error $msg
     close $R

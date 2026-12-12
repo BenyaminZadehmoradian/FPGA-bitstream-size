@@ -50,7 +50,8 @@ proc get_ports {args} {
 proc get_package_pins {args} {return P1}
 proc get_parts {p} {return $p}
 proc get_clock_regions {args} {return X0Y0}
-proc write_checkpoint {args} {}
+proc write_checkpoint {args} { set fh [open [lindex $args end] w]; puts $fh dcp; close $fh }
+proc write_verilog {args} { set fh [open [lindex $args end] w]; puts $fh "module top(); endmodule"; close $fh }
 proc write_bitstream {args} { set fh [open [file rootname [lindex $args end]].bin w]; puts $fh xx; close $fh }
 proc current_design {} {return d}
 proc get_property {p obj} {
@@ -102,3 +103,26 @@ def test_prepare_script_runs(tmp_path):
     assert d["lut_util"] == "6246" and d["lut_mem"] == "408"
     assert (tmp_path / "dev" / "iopins_v2.csv").exists()
     assert "is_clock" in (tmp_path / "ports.csv").read_text()
+
+
+def kv(tmp):
+    return dict(line.split("=", 1) for line in (tmp / "result.txt").read_text().splitlines())
+
+
+def test_impl_place_then_route(tmp_path):
+    """cafe --route-top: stop after placement, then continue from placed.dcp"""
+    out = run(tmp_path, "cafe_impl.tcl", "set JOB {dcp synth.dcp stop_after place netlist_check 1}\n")
+    assert "EXIT=0" in out, out
+    assert (tmp_path / "PLACED").exists() and (tmp_path / "placed.dcp").exists()
+    assert not (tmp_path / "DONE").exists() and not (tmp_path / "FAILED").exists()
+    r = kv(tmp_path)
+    assert r["place_colcr"] == "1" and "t_place" in r and "bytes_compressed" not in r
+    assert (tmp_path / "netlist_opt.v").exists() and not (tmp_path / "netlist_route.v").exists()
+    out = run(tmp_path, "cafe_impl.tcl",
+              f"set JOB {{placed_dcp {tmp_path / 'placed.dcp'} netlist_check 1 uncompressed 0}}\n")
+    assert "EXIT=0" in out, out
+    r = kv(tmp_path)
+    assert "t_place" in r and r["routed_from"] == "placed.dcp" and "bytes_compressed" in r and "t_load" in r
+    assert r["netlist_route_cells"] == "2"
+    assert (tmp_path / "DONE").exists() and (tmp_path / "netlist_route.v").exists()
+    assert not (tmp_path / "placed.dcp").exists()
