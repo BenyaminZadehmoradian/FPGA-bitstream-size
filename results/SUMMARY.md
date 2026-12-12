@@ -32,6 +32,9 @@
 | S24 | نویز جایابی با و بدون floorplan | 60/60 | [report](S24_noise_under_floorplan/report.md) |
 | S25 | دو نسخه‌ی یک طراحی: چند frame عوض می‌شود؟ (هزینه‌ی بازپیکربندی مبتنی بر تفاوت) | 24/24 | [report](S25_design_revisions/report.md) |
 | S26 | محل پایه‌های I/O نسبت به منطق (با و بدون floorplan) | 16/16 | [report](S26_io_placement/report.md) |
+| S30 | مدل حافظه‌ی پیکربندی و بازنویسی فایل فشرده روی دای‌های دیگر 7-series (ایده‌های ۹ و ۱۰) | اجرا نشده | — |
+| S33 | حصار برای به‌روزرسانی نسخه‌ها (ایده‌ی ۱۱): frameهای متفاوت بین دو نسخه | اجرا نشده | — |
+| S34 | بهترین شکل ناحیه‌ی قابل‌تعویض (ایده‌ی ۱۲) | اجرا نشده | — |
 | S27 | فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده (`run.py compressors`) | 400 بیت‌استریم | [report](S27_compressors/report.md) |
 | S28 | ارزیابی فریم‌ورک cafe (`cafe/eval/evaluate.py`) | 33 جفت | [README](S28_cafe_evaluation/README.md) |
 

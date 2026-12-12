@@ -6,7 +6,7 @@
 
 همه‌ی اعداد مستندات رسمی با نسخه‌ی PDF محلی تطبیق داده شده‌اند: UG470 v1.17، UG570 v1.20.1، DS180 v2.6.1، Cyclone V Datasheet 2023.05.23، Cyclone 10 GX Datasheet 2022.02.14، Agilex 7 Datasheet 2023.04.19، Agilex 7 Configuration UG 2025.12.23 و Lattice TN-02039 / DS-02012 / DS-02014. هیچ اختلافی پیدا نشد.
 
-**اسلایدهای ارائه:** [`docs/slides`](docs/slides/README.md) · **نتایج نهایی در یک صفحه:** [`docs/findings.md`](docs/findings.md) · **تحلیل عمیق و سیر کار:** [`docs/analysis.md`](docs/analysis.md) · **پاسخ به بازبینی مستقل:** [`docs/review_response.md`](docs/review_response.md)
+**اسلایدهای ارائه:** [`docs/slides`](docs/slides/README.md) · **نتایج نهایی در یک صفحه:** [`docs/findings.md`](docs/findings.md) · **تحلیل عمیق و سیر کار:** [`docs/analysis.md`](docs/analysis.md) · **پاسخ به بازبینی مستقل:** [`docs/review_response.md`](docs/review_response.md) · **بررسی ۱۸ ایده‌ی ادامه‌ی کار (کدام جواب می‌دهد):** [`docs/ideas_report.md`](docs/ideas_report.md)
 
 **English summary:** [`README.en.md`](README.en.md)
 

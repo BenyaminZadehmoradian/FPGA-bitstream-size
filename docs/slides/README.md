@@ -43,3 +43,11 @@ Opening `index.html` directly also works, but the presenter notes need the local
   - ML R² chart: updated to the current `results/ml/metrics.csv` (906 runs; A 0.79/0.67, B 0.80/0.62,
     C 0.97/0.87, D 0.97/0.86);
   - S27 MFW median: 35.3 % (was 35.4 %).
+- **Second pass, every remaining chart point by point:** the SVG coordinates were converted back to data values
+  with each chart's own axis and compared with the CSV rows.
+  - S03 (33 points, 3 lines), S18 seeds (12 dots), S24 (60 dots + 2 dashed minima; "1,200 bytes above the line"
+    is exact), mechanism (121 dots) and the S11–S13/S18 spread bars (40 %, 43 %, 25 %, 50 %, 34 %, 68 %) all
+    match within the pixel rounding (≤ 3 KB, ≤ 0.2 %).
+  - S23: the curves match, but the text said "33–38 %" at 10–20 % LUT; the data give 35.6–38.3 %, now "36–38 %"
+    (also in `docs/analysis.md`).
+  - Mechanism slide: the dots are the 121 xc7a100t runs of S28 (not all 726); the caption now says so.

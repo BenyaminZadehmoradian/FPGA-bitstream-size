@@ -53,7 +53,16 @@ DEVICES = {
     "a100t": ("xc7a100tcsg324-1", 10.0),
     "a200t": ("xc7a200tfbg484-1", 10.0),
     "zu3eg": ("xczu3eg-sbva484-1-e", 5.0),
+    # other AMD families (docs/ideas_report.md, "other families"); not in the default set
+    "s50":   ("xc7s50csga324-1", 10.0),        # Spartan-7
+    "k70t":  ("xc7k70tfbg484-1", 10.0),        # Kintex-7
+    "z020":  ("xc7z020clg400-1", 10.0),        # Zynq-7000 PL
+    "ku035": ("xcku035-fbva676-1-c", 5.0),     # Kintex UltraScale
+    "au15p": ("xcau15p-ffvb676-1-e", 5.0),     # Artix UltraScale+
+    "ku3p":  ("xcku3p-ffva676-1-e", 5.0),      # Kintex UltraScale+
 }
+CORE_DEVICES = ["a100t", "a200t", "zu3eg"]
+FAMILY_DEVICES = ["s50", "k70t", "z020", "ku035", "au15p", "ku3p"]
 DIRECTIVES = ["Explore", "ExtraNetDelay_high", "AltSpreadLogic_high", "ExtraTimingOpt"]
 OUT = ROOT / "cafe_runs" / "eval"
 
@@ -85,6 +94,8 @@ def run_pair(name, dev, a):
         srcs.append(str(mf))
     common = ["--rtl", *srcs, "--top", top, "--part", part, "--generic", *[f"{k}={v}" for k, v in gen.items()],
               "--io", "keep" if a.pins else "near", "--allow-unplaced-io", "-j", a.jobs]
+    if getattr(a, "io_weight", None) is not None:
+        common += ["--io-weight", a.io_weight]
     if a.pins:
         common += ["--synthetic-pins", a.pins]
     if a.vivado:
@@ -115,7 +126,8 @@ def run_pair(name, dev, a):
         (d / "cafe" / "prepare" / "DONE").unlink()          # re-synthesise: demand is measured again
     if not (d / "cafe" / "summary.json").exists():
         print(f"[eval] {name}@{dev}: cafe at {period} ns (calibration WNS {wns} at {relaxed} ns)", flush=True)
-        cafe(common + ["--clock", f"clk={period}", "-k", a.k, "--baseline-directives", *DIRECTIVES,
+        dirs = [] if getattr(a, "no_directives", False) else ["--baseline-directives", *DIRECTIVES]
+        cafe(common + ["--clock", f"clk={period}", "-k", a.k, *dirs,
                        "--uncompressed", "-o", d / "cafe"], log)
     s2 = d / "cafe" / "summary.json"
     print(f"[eval] {name}@{dev}: {'done' if s2.exists() else 'FAILED'}", flush=True)
@@ -433,6 +445,8 @@ def main():
     r.add_argument("--margin", type=float, default=1.10, help="clock period = Fmax period x margin (1.0 = no slack)")
     r.add_argument("--pins", choices=["scatter", "far", "near"],
                    help="fixed synthetic pin plan for every run (cafe --io keep); default: cafe places pins (--io near)")
+    r.add_argument("--io-weight", type=float, help="cafe --io-weight (default: cafe's own)")
+    r.add_argument("--no-directives", action="store_true", help="skip the 4 extra place-directive baselines")
     for nm, hlp in (("noise", cmd_noise.__doc__), ("ablate", cmd_ablate.__doc__)):
         q = sub.add_parser(nm, help=hlp)
         q.add_argument("-j", "--jobs", type=int, default=6)
@@ -443,6 +457,9 @@ def main():
     sub.add_parser("report")
     sub.add_parser("list")
     p.add_argument("--set", default="eval", help="result set = folder under cafe_runs/ (default eval)")
+    p.add_argument("--devices", default=",".join(CORE_DEVICES),
+                   help="comma-separated device keys (default: %s); 'families' = %s" % (",".join(CORE_DEVICES), ",".join(FAMILY_DEVICES)))
+    p.add_argument("--designs", default=",".join(DESIGNS), help="comma-separated design names (default: all 11)")
     a = p.parse_args()
     global OUT
     OUT = ROOT / "cafe_runs" / a.set
@@ -450,7 +467,11 @@ def main():
         return cmd_noise(a)
     if a.cmd == "ablate":
         return cmd_ablate(a)
-    pairs = [(n, d) for d in DEVICES for n in DESIGNS]
+    devs = FAMILY_DEVICES if a.devices == "families" else a.devices.split(",")
+    bad = [x for x in devs if x not in DEVICES] + [x for x in a.designs.split(",") if x not in DESIGNS]
+    if bad:
+        sys.exit("unknown device/design: " + " ".join(bad))
+    pairs = [(n, d) for d in devs for n in a.designs.split(",")]
     if a.cmd == "list":
         for n, d in pairs:
             print(f"{n}@{d}")
