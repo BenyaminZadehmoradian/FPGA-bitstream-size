@@ -20,5 +20,5 @@ Opening `index.html` directly also works, but the presenter notes need the local
   - fixed board pins: 24.1 % in campaign 2;
   - headline saving: about 21–23 %.
 - Still open for the author:
-  - 8 slides marked "NOT IN THE GITHUB REPOSITORY" need a screenshot (6, 66, 68, 74, 87, 98, 142 and one more);
+  - 7 slides marked "NOT IN THE GITHUB REPOSITORY" need a screenshot (6, 66, 68, 74, 87, 98, 142);
   - 24 "⚠ CHECK" boxes point at the vendor or paper page to confirm.
