@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "cafe-fpga"
 version = "0.2.0"
 description = "Configuration-aware floorplanning for smaller compressed FPGA bitstreams (Vivado), with the bitstream-size studies behind it"
-readme = "README.en.md"
+readme = "README.md"
 requires-python = ">=3.8"
 license = {text = "MIT"}
 authors = [{name = "Benyamin Zadehmoradian"}]

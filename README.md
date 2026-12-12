@@ -1,115 +1,113 @@
-# اندازه‌ی بیت‌استریم FPGA: وابستگی به RTL و به منابع دیوایس
+# FPGA bitstream size: dependence on the RTL and on the device resources
 
 **FPGA bitstream size: does it depend on the RTL design or on the device?**
 
-این مخزن نتیجه‌ی یک مطالعه‌ی مستند است: مرور مستندات رسمی AMD/Xilinx، Intel و Lattice و ۱۸ مقاله‌ی علمی، به‌اضافه‌ی داده‌ها، اسکریپت تحلیل و یک flow برای Vivado تا نتایج را روی سخت‌افزار و ابزار خودتان تکرار کنید.
+This repository is the result of a documented study: a review of the official AMD/Xilinx, Intel and Lattice documentation and 18 scientific papers, plus the data, analysis scripts and a Vivado flow so that you can reproduce the results on your own hardware and tools.
 
-همه‌ی اعداد مستندات رسمی با نسخه‌ی PDF محلی تطبیق داده شده‌اند: UG470 v1.17، UG570 v1.20.1، DS180 v2.6.1، Cyclone V Datasheet 2023.05.23، Cyclone 10 GX Datasheet 2022.02.14، Agilex 7 Datasheet 2023.04.19، Agilex 7 Configuration UG 2025.12.23 و Lattice TN-02039 / DS-02012 / DS-02014. هیچ اختلافی پیدا نشد.
+All numbers from the official documentation were checked against a local PDF copy: UG470 v1.17, UG570 v1.20.1, DS180 v2.6.1, Cyclone V Datasheet 2023.05.23, Cyclone 10 GX Datasheet 2022.02.14, Agilex 7 Datasheet 2023.04.19, Agilex 7 Configuration UG 2025.12.23 and Lattice TN-02039 / DS-02012 / DS-02014. No discrepancy was found.
 
-**اسلایدهای ارائه:** [`docs/slides`](docs/slides/README.md) · **نتایج نهایی در یک صفحه:** [`docs/findings.md`](docs/findings.md) · **تحلیل عمیق و سیر کار:** [`docs/analysis.md`](docs/analysis.md) · **پاسخ به بازبینی مستقل:** [`docs/review_response.md`](docs/review_response.md) · **بررسی ایده‌های ادامه‌ی کار (کدام جواب می‌دهد):** [`docs/ideas_report.md`](docs/ideas_report.md) · **مرور کامل ادبیات و ایده‌های تازه و ترکیبی:** [`docs/literature_review.md`](docs/literature_review.md) · **زمان و انرژی کانفیگ بدون برد (شبیه‌سازی):** [`docs/config_time_energy_simulation.md`](docs/config_time_energy_simulation.md)
+**Presentation slides:** [`docs/slides`](docs/slides/README.md) · **Final results on one page:** [`docs/findings.md`](docs/findings.md) · **In-depth analysis and history of the work:** [`docs/analysis.md`](docs/analysis.md) · **Response to the independent review:** [`docs/review_response.md`](docs/review_response.md) · **Review of the follow-up ideas (which ones work):** [`docs/ideas_report.md`](docs/ideas_report.md) · **Full literature review with new and combined ideas:** [`docs/literature_review.md`](docs/literature_review.md) · **Configuration time and energy without a board (simulation):** [`docs/config_time_energy_simulation.md`](docs/config_time_energy_simulation.md)
 
-**English summary:** [`README.en.md`](README.en.md)
+**Experimental results with Vivado 2025.2.1 (studies S01 to S28):** the summary of all studies is in [`results/SUMMARY.md`](results/SUMMARY.md) and the analysis in [`docs/analysis.md`](docs/analysis.md):
 
-**نتایج تجربی Vivado 2025.2.1 (مطالعه‌های S01 تا S28):** جمع‌بندی همه‌ی مطالعه‌ها در [`results/SUMMARY.md`](results/SUMMARY.md) و تحلیل در [`docs/analysis.md`](docs/analysis.md):
+- **On one FPGA:** without compression the size is **exactly constant** for every RTL (equal to UG470).
+- **With compression:** the size varies by a factor of 6.7 (r = 1.00 with the number of touched frames), from a floor of 9.5% to a saturation of about 73%.
+- **Across FPGAs:** the size scales with the **die**, not with the resources; 13 shared-die groups with up to 3 times different resources have the same size.
+- **Configuration time:** `calc_config_time` is exactly `TPL + bits/(width·f)`.
+- **Main factor of the compressed size:** the number of touched (column × clock region) (r ≈ 0.97 to 0.998), not utilization.
+  - Vivado's default placement does not control this number. In S18, replicates that only change the `SEED` parameter in the RTL differ by up to 68% (CV = 18.6%); these replicates produce different netlists, so this number is design and placement noise together. With a fixed netlist (S28 replicates), the CV of the size without a floorplan is 4.2% on average and 14% at most.
+  - **A pblock aligned with the clock-region rows** reduces the compressed bitstream by **12 to 40%**, without a timing violation (S10; [`docs/analysis.md` sections 15 and 17](docs/analysis.md)). The configuration time is computed from the size with the S08 formula; a measurement on a board (S09) has not been done yet.
+- **Machine learning (explanation, not prediction):** footprint features (number of (column, CR) after place and route) explain the compressed size with R² = 0.96 (0.88 to 0.91 with grouped validation by design; utilization alone: 0.78). These features are measured from the same implementation, so this number is not a predictive power before the run ([`docs/analysis.md` sections 17.5 and 20.5](docs/analysis.md)).
+  - Smart search (AI) with a budget of 48 runs was not better than random search (1 of 3 replicates).
 
-- **روی یک FPGA:** بدون compression اندازه برای هر RTL **دقیقاً ثابت** است (برابر UG470).
-- **با compression:** اندازه ۶٫۷ برابر تغییر می‌کند (r = 1.00 با تعداد frameهای لمس‌شده)، از کف ۹٫۵٪ تا اشباع حدود ۷۳٪.
-- **بین FPGAها:** اندازه با **دای** مقیاس می‌خورد، نه با منابع؛ ۱۳ گروه هم‌دای با منابع تا ۳ برابر متفاوت، اندازه‌ی یکسان دارند.
-- **زمان کانفیگ:** `calc_config_time` دقیقاً برابر `TPL + bits/(width·f)` است.
-- **عامل اصلی اندازه‌ی فشرده:** تعداد (ستون × clock region) لمس‌شده است (r ≈ ۰٫۹۷ تا ۰٫۹۹۸)، نه utilization.
-  - جایابی پیش‌فرض Vivado این عدد را کنترل نمی‌کند. در S18، تکرارهایی که فقط پارامتر `SEED` در RTL را عوض می‌کنند تا ۶۸٪ (CV = ۱۸٫۶٪) فرق دارند؛ این تکرارها netlist متفاوتی می‌سازند، پس این عدد نویز طراحی و جایابی با هم است. با netlist ثابت (تکرارهای S28) CV اندازه بدون floorplan به‌طور میانگین ۴٫۲٪ و حداکثر ۱۴٪ است.
-  - **یک pblock هم‌تراز با ردیف‌های clock region** بیت‌استریم فشرده را **۱۲ تا ۴۰٪** کم می‌کند، بدون نقض timing (S10؛ [`docs/analysis.md` بخش‌های ۱۵ و ۱۷](docs/analysis.md)). زمان کانفیگ از روی اندازه و فرمول S08 حساب شده است؛ اندازه‌گیری روی برد (S09) هنوز انجام نشده است.
-- **یادگیری ماشین (توضیح، نه پیش‌بینی):** ویژگی‌های جای‌پا (تعداد (ستون، CR) پس از place و route) اندازه‌ی فشرده را با R² = ۰٫۹۶ توضیح می‌دهند (با اعتبارسنجی گروهی بر اساس طراحی ۰٫۸۸ تا ۰٫۹۱؛ فقط utilization: ۰٫۷۸). این ویژگی‌ها از همان پیاده‌سازی اندازه‌گیری می‌شوند، پس این عدد قدرت پیش‌بینی پیش از اجرا نیست ([`docs/analysis.md` بخش‌های ۱۷٫۵ و ۲۰٫۵](docs/analysis.md)).
-  - جست‌وجوی هوشمند (AI) با بودجه‌ی ۴۸ اجرا از جست‌وجوی تصادفی بهتر نبود (۱ از ۳ تکرار).
+## Questions
 
-## سؤال‌ها
+1. For a fixed FPGA and two different RTL designs, do the bitstream size and the configuration time change?
+2. If the FPGA is changed, is the bitstream size proportional to the resources (LUT, BRAM, …)? For example, does it halve exactly when the resources halve?
 
-1. برای یک FPGA ثابت و دو کد RTL متفاوت، آیا اندازه‌ی بیت‌استریم و زمان کانفیگ تغییر می‌کند؟
-2. اگر FPGA را عوض کنیم، آیا اندازه‌ی بیت‌استریم با منابع (LUT، BRAM و…) متناسب است؟ مثلاً با نصف شدن منابع، دقیقاً نصف می‌شود؟
+## Summary of the results
 
-## خلاصه‌ی نتایج
-
-| موضوع | نتیجه | پایه |
+| Topic | Result | Basis |
 |---|---|---|
-| FPGA ثابت، RTL متفاوت، **بدون compression**: AMD 7-series، UltraScale/US+ و Intel Cyclone V | اندازه و زمان کانفیگ **یکسان** است | UG470، UG570، Cyclone V Datasheet؛ تأیید تجربی در Martina 2006، Dandalis 2001 و Liu 2009 |
-| همان سؤال برای **Lattice ECP5** | **استثنا:** حتی بدون compression، اندازه با تعداد EBRهای مقداردهی‌اولیه‌شده تا حدود **۲۲–۲۵٪** تغییر می‌کند | Lattice TN-02039 جدول ۴.۱ |
-| FPGA ثابت، RTL متفاوت، **با compression** | اندازه و زمان **به طراحی بستگی دارد**؛ روی یک دیوایس از ۵۸٪ تا ۱۰۰٪ اندازه‌ی کامل (ابزار Xilinx) | Martina 2006، Liu 2009، Stefan 2008، Cyclone V Handbook |
-| Intel **Agilex 7 و Stratix 10**، AMD **Versal** | compression پیش‌فرض است (در Agilex و Stratix 10 قابل خاموش کردن نیست)، پس اندازه و زمان **همیشه** به طراحی بستگی دارد | Agilex 7 Config UG، AN 886، UG909 |
-| تغییر FPGA: آیا اندازه با منابع متناسب است؟ | **نه**. اندازه با تعداد frameهای **دای فیزیکی** تعیین می‌شود. پارت‌هایی با دای مشترک بیت‌استریم یکسان دارند. | تحلیل جدول‌های vendor در این مخزن |
-| زمان کانفیگ واقعی | فرمول `bits / (CCLK × width)` همان چیزی است که vendor به‌عنوان «حداقل» گزارش می‌کند، و فقط **کران پایین** است. در سیستم واقعی ممکن است تا دو مرتبه‌ی بزرگی کندتر باشد. | Cyclone V جدول ۶۶، Papadimitriou 2011، Olivito، Claus 2008 |
+| Fixed FPGA, different RTL, **without compression**: AMD 7-series, UltraScale/US+ and Intel Cyclone V | Size and configuration time are **the same** | UG470, UG570, Cyclone V Datasheet; confirmed experimentally in Martina 2006, Dandalis 2001 and Liu 2009 |
+| The same question for **Lattice ECP5** | **Exception:** even without compression, the size changes by up to about **22–25%** with the number of initialized EBRs | Lattice TN-02039 Table 4.1 |
+| Fixed FPGA, different RTL, **with compression** | Size and time **depend on the design**; on one device from 58% to 100% of the full size (Xilinx tool) | Martina 2006, Liu 2009, Stefan 2008, Cyclone V Handbook |
+| Intel **Agilex 7 and Stratix 10**, AMD **Versal** | Compression is the default (on Agilex and Stratix 10 it cannot be turned off), so size and time **always** depend on the design | Agilex 7 Config UG, AN 886, UG909 |
+| Changing the FPGA: is the size proportional to the resources? | **No**. The size is set by the number of frames of the **physical die**. Parts that share a die have the same bitstream. | Analysis of the vendor tables in this repository |
+| Real configuration time | The formula `bits / (CCLK × width)` is what the vendor reports as the "minimum", and it is only a **lower bound**. In a real system it can be up to two orders of magnitude slower. | Cyclone V Table 66, Papadimitriou 2011, Olivito, Claus 2008 |
 
 ---
 
-## ۱. چرا اندازه‌ی بیت‌استریم کامل ثابت است؟
+## 1. Why is the size of the full bitstream constant?
 
-در FPGAهای SRAM، بیت‌استریم کامل **همه‌ی** frameهای configuration memory را می‌نویسد، حتی بخش‌هایی که طراحی از آن‌ها استفاده نمی‌کند.
+In SRAM FPGAs, the full bitstream writes **all** frames of the configuration memory, even the parts that the design does not use.
 
-- **AMD UG470 v1.17:** «A complete bitstream for each FPGA part type has a fixed length.»
-- **AMD UG570 v1.20.1:** طول بیت‌استریم کامل مستقل از منطق استفاده‌شده است و فقط گزینه‌هایی مثل compression آن را تغییر می‌دهند. چون اندازه‌ی فشرده بین iterationهای طراحی عوض می‌شود، باید برای نسخه‌ی کامل غیرفشرده جا رزرو کرد.
-- **Intel Cyclone V Datasheet:** «for a specific version of the Intel Quartus Prime software, any design targeted for the same device has the same uncompressed configuration file size.»
+- **AMD UG470 v1.17:** "A complete bitstream for each FPGA part type has a fixed length."
+- **AMD UG570 v1.20.1:** the length of the full bitstream is independent of the logic used, and only options such as compression change it. Because the compressed size changes between design iterations, space must be reserved for the full uncompressed version.
+- **Intel Cyclone V Datasheet:** "for a specific version of the Intel Quartus Prime software, any design targeted for the same device has the same uncompressed configuration file size."
 
-### بررسی ریاضی (UltraScale/UltraScale+)
+### Mathematical check (UltraScale/UltraScale+)
 
 ```
 bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 ```
 
-- frame در UltraScale برابر ۱۲۳ کلمه‌ی ۳۲ بیتی است و در UltraScale+ برابر ۹۳ کلمه.
-- این فرمول برای **هر ۴۳ دیوایس** جدول UG570 بیت‌به‌بیت درست است.
-- سهم overhead (هدر، sync، دستورها، CRC) بین **۰.۰۰۳٪ تا ۰.۰۷٪** است.
+- A frame is 123 32-bit words on UltraScale and 93 words on UltraScale+.
+- This formula is bit-exact for **all 43 devices** of the UG570 table.
+- The overhead share (header, sync, commands, CRC) is between **0.003% and 0.07%**.
 
-### تأیید تجربی: طراحی‌های مختلف روی یک دیوایس
+### Experimental confirmation: different designs on one device
 
-| مطالعه | دیوایس | طراحی‌ها | اندازه‌ی غیرفشرده |
+| Study | Device | Designs | Uncompressed size |
 |---|---|---|---|
-| Martina et al., DATE 2006 | XCV300 | Cordic، DCT، DivI، Mac1، Mac3، 8051 (منطق از ۳٪ تا ۸۲٪) | **۲۱۹,۰۵۲ بایت برای هر شش طراحی** |
-| Liu et al., MSR-TR-2009-150 | Virtex-4 | `debug_full` و `static_full` | ۲۴۴,۳۹۶ و ۲۴۴,۳۹۱ کلمه (۵ کلمه اختلاف) |
-| Dandalis & Prasanna, FPGA 2001 | Virtex | MARS و Rijndael | هر دو ۳,۶۰۸,۰۰۰ بیت |
-| Dandalis & Prasanna, FPGA 2001 | Virtex | RC6 و Serpent | هر دو ۲,۵۴۶,۰۸۰ بیت |
-| Dandalis & Prasanna, FPGA 2001 | Virtex | FFT-1024، 4×FIR-256، FIR-1024 | هر سه ۱,۷۵۱,۸۴۰ بیت |
-| Wang et al., ISPA 2021 | XCZU9EG (ZCU102) | ۸ پارتیشن CNN | هر هشت ۲۵.۲ MB (فشرده: ۵.۵۳ تا ۵.۹۲ MB) |
-| Wang et al., ISPA 2021 | Alveo U280 | ۸ پارتیشن CNN | هر هشت ۴۴.۳ MB (فشرده: ۱۰.۲۷ تا ۱۱.۱۴ MB) |
-| Duhem et al., IET CDT 2012 | Virtex-5 (partial، ۵۹۰ frame) | AES encoder، AES decoder، ناحیه‌ی خالی | هر سه ۹۷,۶۷۶ بایت (با O-RLE: ۶۷، ۷۵ و **۹** KB) |
-| **[تحلیل] مخزن VERSATILE (Vivado)** | XC7Z020 | ۵ پیکربندی کامل با ماژول‌های متفاوت | هر پنج **۴,۰۴۵,۵۶۴ بایت** (= ۳۲,۳۶۴,۵۱۲ بیت UG585)؛ md5 همه متفاوت |
-| Vipin & Fahmy, ESL 2014 (ZyCAP) | XC7Z020 | طراحی ۲۰۱۴ با PlanAhead 14.6 | همان **۴,۰۴۵,۵۶۴ بایت**؛ یعنی ۱۱ سال و دو ابزار متفاوت، اندازه عوض نشده |
+| Martina et al., DATE 2006 | XCV300 | Cordic, DCT, DivI, Mac1, Mac3, 8051 (logic from 3% to 82%) | **219,052 bytes for all six designs** |
+| Liu et al., MSR-TR-2009-150 | Virtex-4 | `debug_full` and `static_full` | 244,396 and 244,391 words (5 words difference) |
+| Dandalis & Prasanna, FPGA 2001 | Virtex | MARS and Rijndael | both 3,608,000 bits |
+| Dandalis & Prasanna, FPGA 2001 | Virtex | RC6 and Serpent | both 2,546,080 bits |
+| Dandalis & Prasanna, FPGA 2001 | Virtex | FFT-1024, 4×FIR-256, FIR-1024 | all three 1,751,840 bits |
+| Wang et al., ISPA 2021 | XCZU9EG (ZCU102) | 8 CNN partitions | all eight 25.2 MB (compressed: 5.53 to 5.92 MB) |
+| Wang et al., ISPA 2021 | Alveo U280 | 8 CNN partitions | all eight 44.3 MB (compressed: 10.27 to 11.14 MB) |
+| Duhem et al., IET CDT 2012 | Virtex-5 (partial, 590 frames) | AES encoder, AES decoder, empty region | all three 97,676 bytes (with O-RLE: 67, 75 and **9** KB) |
+| **[analysis] VERSATILE repository (Vivado)** | XC7Z020 | 5 full configurations with different modules | all five **4,045,564 bytes** (= 32,364,512 bits of UG585); all md5 different |
+| Vipin & Fahmy, ESL 2014 (ZyCAP) | XC7Z020 | 2014 design with PlanAhead 14.6 | the same **4,045,564 bytes**; i.e. 11 years and two different tools, the size did not change |
 
-در جدول Dandalis، FFT-256 با ۱,۷۵۱,۸۱۰ بیت آمده است (۳۰ بیت کمتر از بقیه روی همان دیوایس)، که احتمالاً اشتباه تایپی در مقاله است.
+In Dandalis's table, FFT-256 is listed with 1,751,810 bits (30 bits fewer than the others on the same device), which is probably a typo in the paper.
 
-### استثنا: Lattice ECP5
+### Exception: Lattice ECP5
 
-طبق TN-02039 (بخش ۴.۱)، اندازه‌ی داده‌ی کانفیگ ECP5 «variable» است و به منطق دیوایس و **تعداد EBRهای مقداردهی‌اولیه‌شده** بستگی دارد:
+According to TN-02039 (section 4.1), the size of the ECP5 configuration data is "variable" and depends on the device logic and **the number of initialized EBRs**:
 
-| دیوایس | LUT | بدون EBR | با حداکثر EBR |
+| Device | LUT | Without EBR | With maximum EBR |
 |---|---|---|---|
 | LFE5-12 | 12K | 4.45 Mb | 5.42 Mb |
 | LFE5-25 | 24K | 4.45 Mb | 5.42 Mb |
 | LFE5-45 | 44K | 7.86 Mb | 9.74 Mb |
 | LFE5-85 | 84K | 14.71 Mb | 18.35 Mb |
 
-پس روی ECP5 حتی بدون compression، طراحی‌ای که BRAMها را با داده پر کند تا حدود ۲۲–۲۵٪ بیت‌استریم بزرگ‌تری دارد. compression در ECP5 به‌طور پیش‌فرض روشن است (`COMPRESS_CONFIG = ON`) و داده‌ی EBR فشرده نمی‌شود.
+So on ECP5, even without compression, a design that fills its BRAMs with data has a bitstream up to about 22–25% larger. Compression is on by default on ECP5 (`COMPRESS_CONFIG = ON`), and the EBR data are not compressed.
 
-## ۲. آیا اندازه با منابع متناسب است؟ نه
+## 2. Is the size proportional to the resources? No
 
-### پارت‌های مختلف با بیت‌استریم دقیقاً یکسان
+### Different parts with exactly the same bitstream
 
-| طول | پارت‌ها |
+| Length | Parts |
 |---|---|
-| 9,934,432 بیت | 7S25، 7A12T، 7A25T |
-| 17,536,096 بیت | 7S50، 7A15T، 7A35T، 7A50T |
-| 30,606,304 بیت | 7A75T، 7A100T |
-| 128,055,264 بیت | KU025، KU035، KU040 |
-| 123,449,056 بیت | AU20P، AU25P، KU3P، KU5P |
-| 679,913,248 بیت | VU11P، VU37P، VU47P، VU57P |
-| 21,061,280 بیت | Cyclone V E A2، A4 |
-| 91,729,632 بیت | Cyclone 10 GX: GX085، GX105، GX150، GX220 |
-| 4.45 / 5.42 Mb | ECP5-12، ECP5-25 (نصف LUT، همان اندازه) |
-| 293 Mbit (فشرده، بدترین حالت) | Agilex 7 AGF006، AGF008 |
+| 9,934,432 bits | 7S25, 7A12T, 7A25T |
+| 17,536,096 bits | 7S50, 7A15T, 7A35T, 7A50T |
+| 30,606,304 bits | 7A75T, 7A100T |
+| 128,055,264 bits | KU025, KU035, KU040 |
+| 123,449,056 bits | AU20P, AU25P, KU3P, KU5P |
+| 679,913,248 bits | VU11P, VU37P, VU47P, VU57P |
+| 21,061,280 bits | Cyclone V E A2, A4 |
+| 91,729,632 bits | Cyclone 10 GX: GX085, GX105, GX150, GX220 |
+| 4.45 / 5.42 Mb | ECP5-12, ECP5-25 (half the LUTs, same size) |
+| 293 Mbit (compressed, worst case) | Agilex 7 AGF006, AGF008 |
 
-دلیل: این پارت‌ها **دای فیزیکی مشترک** دارند و محدودیت منابع پارت کوچک‌تر توسط ابزار اعمال می‌شود. بیت‌استریم همیشه کل دای را کانفیگ می‌کند. فهرست کامل: [`literature_analysis/results/analysis.txt`](literature_analysis/results/analysis.txt)، بخش ۲.
+Reason: these parts share a **physical die**, and the resource limit of the smaller part is enforced by the tool. The bitstream always configures the whole die. Full list: [`literature_analysis/results/analysis.txt`](literature_analysis/results/analysis.txt), section 2.
 
-### نسبت منابع در برابر نسبت بیت‌استریم (AMD 7-series)
+### Resource ratio against bitstream ratio (AMD 7-series)
 
-| مقایسه | نسبت Logic Cell | نسبت BRAM | نسبت بیت‌استریم |
+| Comparison | Logic Cell ratio | BRAM ratio | Bitstream ratio |
 |---|---|---|---|
 | 7A35T → 7A50T | 1.57 | 1.50 | **1.00** |
 | 7A12T → 7A25T | 1.82 | 2.25 | **1.00** |
@@ -122,24 +120,24 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | 7S25 → 7S50 | 2.23 | 1.67 | 1.77 |
 | 7S50 → 7S100 | 1.96 | 1.60 | 1.68 |
 
-جمع‌بندی:
-- بیت به‌ازای هر Logic Cell عدد ثابتی نیست؛ بین حدود **۲۸۰ تا ۱۰۵۰** تغییر می‌کند.
-- وقتی BRAM بیشتر از منطق رشد می‌کند (مثل 100T به 200T)، بیت‌استریم سریع‌تر از Logic Cell رشد می‌کند، چون محتوای BRAM هم در بیت‌استریم کامل نوشته می‌شود. Koch و همکاران (ICFPT 2007) سهم داده‌ی preload RAM را به‌طور متوسط حدود ۱۴٪ بیت‌استریم گزارش کرده‌اند.
-- در Lattice ECP5، جایی که پارت‌ها دای مستقل دارند (25، 45، 85)، رابطه تقریباً خطی است: payload به نسبت ۱ : ۱.۷۹ : ۳.۳۷ و LUT به نسبت ۱ : ۱.۸۳ : ۳.۵۰.
+Summary:
+- Bits per Logic Cell is not a constant; it varies between about **280 and 1050**.
+- When BRAM grows faster than logic (as from 100T to 200T), the bitstream grows faster than the Logic Cells, because the BRAM content is also written in the full bitstream. Koch et al. (ICFPT 2007) report the share of preloaded RAM data as about 14% of the bitstream on average.
+- On Lattice ECP5, where the parts have independent dies (25, 45, 85), the relation is roughly linear: payload in the ratio 1 : 1.79 : 3.37 and LUTs in the ratio 1 : 1.83 : 3.50.
 
-## ۳. Compression: جایی که RTL مهم می‌شود
+## 3. Compression: where the RTL starts to matter
 
-### رفتار vendorها
+### Vendor behaviour
 
-- **AMD 7-series و UltraScale:** گزینه‌ی `BITSTREAM.GENERAL.COMPRESS` به‌طور پیش‌فرض خاموش است و از *multiple frame write* استفاده می‌کند؛ frameهای **کاملاً یکسان** (معمولاً خالی) یک بار نوشته می‌شوند. UG908 می‌گوید فعال کردنش تضمین نمی‌کند اندازه کم شود. compression و CRC به‌ازای هر frame را نمی‌شود هم‌زمان برای یک بیت‌استریم partial فعال کرد (UG909).
-- **AMD Versal:** compression به‌طور پیش‌فرض روشن است. UG909 می‌گوید decompression پهنای باند را به **2.56 GB/s** (کندترین speed grade) یا **3.2 GB/s** محدود می‌کند. پس روی رابط‌های سریع (DDR یا PCIe)، image **غیرفشرده سریع‌تر** کانفیگ می‌شود.
-- **Intel Cyclone V:** compression اختیاری است. Handbook می‌گوید داده‌های اولیه کاهش **۳۰ تا ۵۵٪**، بسته به طراحی، نشان می‌دهند.
-- **Intel Agilex 7 و Stratix 10:** compression همیشه روشن است. جدول اندازه در datasheet Agilex «بدترین حالت» است و خود Intel می‌نویسد اندازه‌ی واقعی معمولاً به‌مراتب کوچک‌تر است و به پیچیدگی طراحی بستگی دارد.
-- **Lattice ECP5:** به‌طور پیش‌فرض روشن است، ولی EBR فشرده نمی‌شود.
+- **AMD 7-series and UltraScale:** the option `BITSTREAM.GENERAL.COMPRESS` is off by default and uses *multiple frame write*; **completely identical** frames (usually empty) are written once. UG908 says that enabling it does not guarantee that the size shrinks. Compression and per-frame CRC cannot both be enabled for one partial bitstream (UG909).
+- **AMD Versal:** compression is on by default. UG909 says that decompression limits the bandwidth to **2.56 GB/s** (slowest speed grade) or **3.2 GB/s**. So on fast interfaces (DDR or PCIe), an **uncompressed** image configures **faster**.
+- **Intel Cyclone V:** compression is optional. The Handbook says that preliminary data show a reduction of **30 to 55%**, depending on the design.
+- **Intel Agilex 7 and Stratix 10:** compression is always on. The size table in the Agilex datasheet is the "worst case", and Intel itself writes that the real size is usually much smaller and depends on the design complexity.
+- **Lattice ECP5:** on by default, but EBR is not compressed.
 
-### یک دیوایس، طراحی‌های مختلف (Martina et al., DATE 2006, XCV300)
+### One device, different designs (Martina et al., DATE 2006, XCV300)
 
-| طراحی | منطق | حافظه | ابزار Xilinx | ZIP |
+| Design | Logic | Memory | Xilinx tool | ZIP |
 |---|---|---|---|---|
 | Mac1 | 3% | 0% | **57.9%** | 6.1% |
 | Mac3 | 19% | 0% | 77.4% | 17.6% |
@@ -148,20 +146,20 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | DivI | 82% | 0% | 95.6% | 39.3% |
 | 8051 | 45% | 37% | **99.97%** | 44.3% |
 
-(اندازه‌ی فشرده به‌صورت درصدی از ۲۱۹,۰۵۲ بایت)
+(compressed size as a percentage of 219,052 bytes)
 
-نکته: ابزار Xilinx روی Cordic، با فقط ۲۴٪ منطق، تقریباً هیچ کاهشی نمی‌دهد. multiple frame write فقط frameهای **کاملاً یکسان** را حذف می‌کند، پس طراحی‌ای که در ستون‌های زیادی پخش شده سود کمی می‌برد. یک الگوریتم عمومی مثل ZIP همان بیت‌استریم را به ۲۷٪ می‌رساند.
+Note: on Cordic, with only 24% logic, the Xilinx tool gives almost no reduction. Multiple frame write removes only **completely identical** frames, so a design spread over many columns gains little. A general algorithm such as ZIP brings the same bitstream down to 27%.
 
-نمونه‌های دیگر از یک دیوایس:
-- **Liu et al. (Virtex-4):** دو طراحی کامل با اندازه‌ی تقریباً برابر، یکی ۱.۶۸× و دیگری ۳.۹۳× فشرده شد.
-- **Stefan & Cotofana (XC4VLX25):** حتی بعد از حذف frameهای خالی، بهترین روش طراحی‌ها را از **۱۲.۱٪** (dataflow) تا **۵۰.۵٪** (OpenRISC) فشرده کرد. یعنی محتوای طراحی هم مهم است، نه فقط utilization.
-- **Koch et al. (TRETS 2009):** روی بیت‌استریم‌های متراکم (≥۹۰٪ LUT)، gzip حدود ۳۰ تا ۴۵٪ و دستگاه‌های کانفیگ vendor (EPC16، XCF16P) حدود ۴۵ تا ۶۰٪ اندازه‌ی اصلی می‌رسند. این اعداد از نمودار Fig. 10 خوانده شده و تقریبی‌اند.
+Other examples on one device:
+- **Liu et al. (Virtex-4):** two full designs of about the same size, one compressed 1.68× and the other 3.93×.
+- **Stefan & Cotofana (XC4VLX25):** even after removing empty frames, the best method compressed the designs from **12.1%** (dataflow) to **50.5%** (OpenRISC). So the design content matters too, not only utilization.
+- **Koch et al. (TRETS 2009):** on dense bitstreams (≥90% LUT), gzip reaches about 30 to 45% and the vendor configuration devices (EPC16, XCF16P) about 45 to 60% of the original size. These numbers were read from the chart in Fig. 10 and are approximate.
 
-### یک طراحی، دیوایس‌های مختلف (Sellers et al., FPL 2009, Virtex-4)
+### One design, different devices (Sellers et al., FPL 2009, Virtex-4)
 
-یک طراحی کوچک ثابت (۲.۴٪ slice روی LX25) روی ۷ دیوایس:
+A small fixed design (2.4% of the slices on LX25) on 7 devices:
 
-| دیوایس | `-g compress` | حذف frameهای خالی |
+| Device | `-g compress` | Empty-frame removal |
 |---|---|---|
 | XC4VFX12 | 32.9% | 23.9% |
 | XC4VLX25 | 21.5% | 10.3% |
@@ -171,32 +169,32 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | XC4VLX200 | 14.2% | 2.37% |
 | XC4VFX140 | 14.2% | 2.32% |
 
-(درصد از بیت‌استریم کامل غیرفشرده‌ی همان دیوایس؛ ستون‌های «constrained base»)
+(percentage of the full uncompressed bitstream of the same device; "constrained base" columns)
 
-نتیجه‌ها:
-- هر چه دیوایس بزرگ‌تر باشد، **درصد** فشرده‌سازی بهتر است.
-- **اندازه‌ی مطلق** (محاسبه با UG071): با حذف frameهای خالی تقریباً ثابت است (۹۸ تا ۱۴۹ KB)، ولی با `-g compress` خود Xilinx از ۱۹۱ KB (FX12) تا ۸۹۰ KB (LX200) **رشد می‌کند**؛ یعنی کف حدود ۱۴٪ دای است. جزئیات: [`docs/analysis.md`](docs/analysis.md) بخش ۵.
-- طراحی‌ای که فقط ۲.۴٪ slice را استفاده می‌کند هنوز حدود ۱۰ تا ۲۱٪ بیت‌استریم را لازم دارد، چون هر frame چند slice را پوشش می‌دهد و routing از frameهای بیشتری عبور می‌کند.
-- مقاله صریحاً می‌گوید وقتی منابع FPGA کاملاً استفاده شده‌اند، frameهای مشابه زیادی وجود ندارد و سود compression حداقل است.
+Results:
+- The larger the device, the better the compression **percentage**.
+- **Absolute size** (computed with UG071): with empty-frame removal it is about constant (98 to 149 KB), but with Xilinx's own `-g compress` it **grows** from 191 KB (FX12) to 890 KB (LX200); i.e. the floor is about 14% of the die. Details: [`docs/analysis.md`](docs/analysis.md) section 5.
+- A design that uses only 2.4% of the slices still needs about 10 to 21% of the bitstream, because each frame covers several slices and routing passes through more frames.
+- The paper says explicitly that when the FPGA resources are fully used, there are not many similar frames and the gain of compression is minimal.
 
-### اندازه‌گیری‌های دیگر
+### Other measurements
 
-| مطالعه | دیوایس | نتیجه |
+| Study | Device | Result |
 |---|---|---|
-| Meyer et al., DATE 2011 | Spartan-6 LX45T | ۱۴۵۰ KB → ۹۲۰ KB (۳۶.۶٪ کوچک‌تر). زمان کانفیگ ۲۵ تا ۳۶٪ کمتر شد. |
-| Yan et al., TVLSI 2017 | Xilinx و Altera، ۲۸ بیت‌استریم کامل | ۲۳.۸ تا ۵۸.۷٪ صرفه‌جویی، بسته به الگوریتم |
-| Yan et al., TVLSI 2017 | Zynq، ۱۱ بیت‌استریم partial | compression خود Xilinx: ۳۰.۲٪ اندازه‌ی اصلی |
-| Hübner et al., IPDPS 2004 | XCV2000E، ۸ بیت‌استریم partial | LZSS به‌طور متوسط ۲۵.۵٪ (۸.۹ تا ۸۱.۴٪)؛ زیر ۱۰٪ برای ماژول‌های کم‌مصرف |
-| Gao et al., ASICON 2015 | Virtex-4 | LZ77+BMC: ۲۸.۳٪، LZSS: ۳۷.۶٪، fdic: ۴۱.۲٪ (میانگین) |
-| Li & Hauck 2001 | Virtex | ضریب حدود ۴ (شبیه‌سازی) |
+| Meyer et al., DATE 2011 | Spartan-6 LX45T | 1450 KB → 920 KB (36.6% smaller). The configuration time was 25 to 36% shorter. |
+| Yan et al., TVLSI 2017 | Xilinx and Altera, 28 full bitstreams | 23.8 to 58.7% saving, depending on the algorithm |
+| Yan et al., TVLSI 2017 | Zynq, 11 partial bitstreams | Xilinx's own compression: 30.2% of the original size |
+| Hübner et al., IPDPS 2004 | XCV2000E, 8 partial bitstreams | LZSS 25.5% on average (8.9 to 81.4%); below 10% for small modules |
+| Gao et al., ASICON 2015 | Virtex-4 | LZ77+BMC: 28.3%, LZSS: 37.6%, fdic: 41.2% (mean) |
+| Li & Hauck 2001 | Virtex | factor of about 4 (simulation) |
 
-کاهش زمان کانفیگ همیشه کمتر از کاهش اندازه است. Meyer و همکاران این را به زمان ثابت *house-cleaning* نسبت می‌دهند که با بالا بردن کلاک کوتاه نمی‌شود. Koch و همکاران هم نشان دادند وقتی حافظه با سرعت کامل داده بدهد، compression هیچ سودی در زمان ندارد.
+The reduction of the configuration time is always smaller than the reduction of the size. Meyer et al. attribute this to a fixed *house-cleaning* time that does not shrink with a faster clock. Koch et al. also showed that when the memory delivers data at full speed, compression gives no time gain at all.
 
-## ۴. زمان کانفیگ
+## 4. Configuration time
 
-### کران پایین تئوری (بدون compression)
+### Theoretical lower bound (without compression)
 
-| دیوایس | SPI x1 @50MHz | SPI x4 @50MHz | SPI x4 @100MHz | SelectMAP x32 @100MHz |
+| Device | SPI x1 @50MHz | SPI x4 @50MHz | SPI x4 @100MHz | SelectMAP x32 @100MHz |
 |---|---|---|---|---|
 | 7S25 | 198.7 ms | 49.7 ms | 24.8 ms | 3.1 ms |
 | 7A35T | 350.7 ms | 87.7 ms | 43.8 ms | 5.5 ms |
@@ -204,138 +202,145 @@ bitstream_bits = (config_frames × words_per_frame + overhead_words) × 32
 | 7A200T | 1556.9 ms | 389.2 ms | 194.6 ms | 24.3 ms |
 | 7K325T | 1831.0 ms | 457.7 ms | 228.9 ms | 28.6 ms |
 
-جدول ۶۶ دیتاشیت Cyclone V («Minimum Configuration Time Estimation») دقیقاً همین فرمول است: مثلاً A9 در AS x4 @100MHz، جدول ۲۵۷ ms و فرمول ۲۵۷.۲ ms (بخش ۹ گزارش).
+Table 66 of the Cyclone V datasheet ("Minimum Configuration Time Estimation") is exactly this formula: for example A9 in AS x4 @100MHz, table 257 ms and formula 257.2 ms (section 9 of the report).
 
-### Agilex 7: یک دیوایس، دو فایل با اندازه‌ی متفاوت
+### Agilex 7: one device, two files of different size
 
-جدول ۱۵ راهنمای کانفیگ Agilex 7 (داده‌ی preliminary):
+Table 15 of the Agilex 7 configuration guide (preliminary data):
 
 | AGF008 | AS x4 | AVST x8 | AVST x16 | AVST x32 |
 |---|---|---|---|---|
 | RBF 10.7 MB | 300 ms | 250 ms | 200 ms | 180 ms |
 | RBF 19.5 MB | 430 ms | 330 ms | 250 ms | 200 ms |
 
-Intel توضیح می‌دهد: «Regardless of the configuration file size, the decompression block must decompress the bitstream and configure the same number of CRAM bits.» برای فایل‌های کوچک گلوگاه decompression است، پس رابط سریع‌تر سود کمی دارد. مثلاً AGF006 با RBF 2.6 MB در AS x4 ۱۸۰ ms و در AVST x32 ۱۷۰ ms طول می‌کشد. جدول کامل: [`data/intel_config_time.csv`](data/intel_config_time.csv) (ستون‌های AS x4 و AVST x32؛ برای AGF008 هر چهار ستون).
+Intel explains: "Regardless of the configuration file size, the decompression block must decompress the bitstream and configure the same number of CRAM bits." For small files the bottleneck is decompression, so a faster interface gains little. For example AGF006 with a 2.6 MB RBF takes 180 ms in AS x4 and 170 ms in AVST x32. Full table: [`data/intel_config_time.csv`](data/intel_config_time.csv) (AS x4 and AVST x32 columns; all four columns for AGF008).
 
-### در عمل
+### In practice
 
-- **Papadimitriou et al., TRETS 2011:** throughput واقعی هر مرحله خیلی کمتر از مقدار تئوری است؛ مثلاً CF به PPC برابر ۰.۳۳ MB/s در برابر ۶۴ MB/s. نتیجه‌ی مقاله: throughput را نمی‌شود فقط از پهنای باند پورت کانفیگ حساب کرد.
-- **Claus et al., FPL 2008:** کنترلر OPB HWICAP خود Xilinx فقط ۴.۸ تا ۵.۱ MB/s؛ کنترلر PLB ICAP آن‌ها ۸۹.۹ MB/s (Virtex-II Pro) و ۲۹۵.۴ MB/s (Virtex-4، در برابر ۴۰۰ MB/s تئوری).
-- **Olivito et al., IET CDT (Virtex-5):** از ۲.۵ ms/MB (ICAP با حافظه‌ی on-chip) تا ۲۹۰۰ ms/MB (XPS_HWICAP از Flash).
-- **Liu et al., MSR-TR-2009-150:** DMA کاملاً streaming به حدود ۳۹۹ MB/s روی ICAP رسید. با compression، throughput مؤثر انتقال تا ۱۲۰۳ MB/s رسید، یعنی بیش از سقف ۴۰۰ MB/s خود پورت.
-- **Vipin & Fahmy, CSUR 2018:** throughput کنترلرهای ICAP از ۸.۴۸ MB/s (کنترلر PLB خود Xilinx) تا حدود ۴۰۰ MB/s (DyRACT). PCAP در Zynq برابر ۱۲۸ MB/s.
-- **Duhem et al., IET CDT 2012:** یک بیت‌استریم partial ۹۷,۶۷۶ بایتی روی Virtex-5: با xps_hwicap ۷۲.۸ ms، با FaRM ۰.۷۳ ms، با FaRM+O-RLE ۰.۵۴ ms. **همان فایل، ۱۰۰ برابر اختلاف زمان.**
-- **Ibrahim et al., TRETS 2025 (VERSATILE):** روی XC7Z020، زمان در برابر اندازه برای سه ناحیه کاملاً خطی است و عرض از مبدأ تقریباً صفر دارد: PCAP ۱۲۴ MB/s، ICAP+DMA ۴۰۰ MB/s، VERSATILE ۱۳۶۰ MB/s (ICAP در ۳۵۰ MHz).
-- **Agilex 5 (Intel 813773 جدول ۱۷):** روی **یک گروه دای** (A5E043/052/065)، فقط به‌خاطر طراحی، فایل از ۳.۱ تا ۱۵ MB و زمان AS x4 از ۲۲۰ تا ۳۵۰ ms تغییر می‌کند. روی A5E008 با AVST x16، زمان برای فایل ۱، ۲ و ۴ MB **همیشه ۷۰ ms** است.
-- **Liu et al., FPL 2009 و Charaf et al., IPDPSW 2021 (RV-CAP):** همان رابطه‌ی خطی بدون بخش ثابت؛ کنترلر BRAM در Liu دقیقاً ۴۰۰ MB/s شیب دارد (سقف ICAP). در RV-CAP یک فایل ۶۵۰,۸۹۲ بایتی با AXI_HWICAP ۱۵۶ ms و با DMA ۱.۶۵ ms طول می‌کشد.
-- **Agilex 5 Data Sheet:** اندازه‌ی فشرده‌ی worst-case برای A5E043/052/065 برابر ۱۹۳ Mb (۲۴ MB) است؛ فایل‌های واقعی جدول زمان ۳.۱ تا ۱۵ MB‌اند، یعنی ۱۳ تا ۶۲٪، و فقط به طراحی بستگی دارند.
-- **بخش ثابت رسمی AMD:** `TPL` (پاک کردن حافظه) ۴ تا ۵ ms در Spartan-6 و 7-series، ۷.۵ تا ۱۲ ms در UltraScale+؛ `TPOR` تا ۴۰ تا ۶۵ ms. برازش Meyer (۲۰ تا ۳۱ ms) در این بازه است.
-- **UG909 (پهنای باند حداکثر پورت):** 7-series: ICAP و SelectMAP ۳.۲ Gb/s، JTAG ۶۶ Mb/s. UltraScale+: ICAP ۶.۴ Gb/s، QSPI ۵۰۰ Mb/s.
+- **Papadimitriou et al., TRETS 2011:** the real throughput of each step is far below the theoretical value; for example CF to PPC 0.33 MB/s against 64 MB/s. The paper's conclusion: the throughput cannot be computed only from the bandwidth of the configuration port.
+- **Claus et al., FPL 2008:** Xilinx's own OPB HWICAP controller only 4.8 to 5.1 MB/s; their PLB ICAP controller 89.9 MB/s (Virtex-II Pro) and 295.4 MB/s (Virtex-4, against 400 MB/s theoretical).
+- **Olivito et al., IET CDT (Virtex-5):** from 2.5 ms/MB (ICAP with on-chip memory) to 2900 ms/MB (XPS_HWICAP from Flash).
+- **Liu et al., MSR-TR-2009-150:** a fully streaming DMA reached about 399 MB/s on ICAP. With compression, the effective transfer throughput reached 1203 MB/s, i.e. above the 400 MB/s ceiling of the port itself.
+- **Vipin & Fahmy, CSUR 2018:** the throughput of ICAP controllers ranges from 8.48 MB/s (Xilinx's own PLB controller) to about 400 MB/s (DyRACT). PCAP on Zynq is 128 MB/s.
+- **Duhem et al., IET CDT 2012:** a 97,676-byte partial bitstream on Virtex-5: 72.8 ms with xps_hwicap, 0.73 ms with FaRM, 0.54 ms with FaRM+O-RLE. **The same file, a factor of 100 in time.**
+- **Ibrahim et al., TRETS 2025 (VERSATILE):** on XC7Z020, time against size is perfectly linear for three regions with an intercept of about zero: PCAP 124 MB/s, ICAP+DMA 400 MB/s, VERSATILE 1360 MB/s (ICAP at 350 MHz).
+- **Agilex 5 (Intel 813773 Table 17):** on **one die group** (A5E043/052/065), only because of the design, the file varies from 3.1 to 15 MB and the AS x4 time from 220 to 350 ms. On A5E008 with AVST x16, the time for a 1, 2 and 4 MB file is **always 70 ms**.
+- **Liu et al., FPL 2009 and Charaf et al., IPDPSW 2021 (RV-CAP):** the same linear relation without a fixed part; Liu's BRAM controller has a slope of exactly 400 MB/s (the ICAP ceiling). In RV-CAP a 650,892-byte file takes 156 ms with AXI_HWICAP and 1.65 ms with DMA.
+- **Agilex 5 Data Sheet:** the worst-case compressed size for A5E043/052/065 is 193 Mb (24 MB); the real files of the time table are 3.1 to 15 MB, i.e. 13 to 62%, and depend only on the design.
+- **AMD's official fixed part:** `TPL` (memory clearing) 4 to 5 ms on Spartan-6 and 7-series, 7.5 to 12 ms on UltraScale+; `TPOR` up to 40 to 65 ms. Meyer's fit (20 to 31 ms) is in this range.
+- **UG909 (maximum port bandwidth):** 7-series: ICAP and SelectMAP 3.2 Gb/s, JTAG 66 Mb/s. UltraScale+: ICAP 6.4 Gb/s, QSPI 500 Mb/s.
 
-## ۵. آزمایش‌های Vivado (مطالعه‌های S01 تا S28)
+## 5. Vivado experiments (studies S01 to S28)
 
-برای آزمودن همه‌ی ادعاهای بالا روی Vivado خودتان، ۲۸ مطالعه‌ی **مستقل** در [`experiments/`](experiments/README.md) تعریف شده است. هر مطالعه سؤال، فرضیه، متغیر مستقل و کنترل مشخص دارد؛ هر نقطه در یک فرایند Vivado جدا اجرا می‌شود؛ و بعد از اجرا `results.csv` و یک گزارش کامل `report.md` ساخته می‌شود. نتایج منتشرشده در [`results/`](results/) هستند (S09 هنوز اجرا نشده است، چون برد لازم دارد).
+To test all of the claims above on your own Vivado, 28 **independent** studies are defined in [`experiments/`](experiments/README.md). Each study has an explicit question, hypotheses, independent variable and controls; each point runs in a separate Vivado process; and after the run `results.csv` and a complete `report.md` are built. The published results are in [`results/`](results/) (S09 has not been run yet, because it needs a board).
 
-| مطالعه | سؤال |
+| Study | Question |
 |---|---|
-| [S01](experiments/S01_same_device_different_rtl/README.md) | یک FPGA، ۸ RTL متفاوت: اندازه بدون/با compression |
-| [S02](experiments/S02_same_rtl_different_devices/README.md) | یک RTL روی همه‌ی دیوایس‌های نصب‌شده: مقیاس با منابع، دای مشترک، پکیج |
-| [S03](experiments/S03_utilization_sweep/README.md) | جاروب utilization از ۰ تا ۸۰٪، همگن در برابر ناهمگن |
-| [S04](experiments/S04_bram_content/README.md) | اثر محتوای BRAM (صفر/ثابت/شمارنده/پراکنده/تصادفی) |
-| [S05](experiments/S05_bitstream_options/README.md) | گزینه‌های `write_bitstream` روی یک طراحی ثابت |
-| [S06](experiments/S06_implementation_noise/README.md) | نویز پیاده‌سازی (directiveهای placer) |
-| [S07](experiments/S07_partial_reconfiguration/README.md) | DFX: اندازه‌ی partial در برابر RM و اندازه‌ی pblock |
-| [S08](experiments/S08_configuration_time/README.md) | زمان کانفیگ: مدل datasheet + `calc_config_time` |
-| [S09](experiments/S09_hardware_programming_time/README.md) | (با برد، هنوز اجرا نشده) زمان واقعی برنامه‌ریزی JTAG |
-| [S10](experiments/S10_floorplan_compaction/README.md) | floorplan آگاه از پیکربندی: مساحت، شکل، هم‌ترازی و محل pblock |
-| [S11](experiments/S11_synthesis_options/README.md) | همه‌ی گزینه‌های سنتز |
-| [S12](experiments/S12_implementation_options/README.md) | همه‌ی گزینه‌های opt/power_opt/place/phys_opt/route (+ `Auto_n` مبتنی بر ML) |
-| [S13](experiments/S13_timing_constraint/README.md) | جاروب قید کلاک |
-| [S14](experiments/S14_real_designs/README.md) | IP واقعی (PicoRV32، SHA-256، AES): پیکربندی، تکثیر و ترکیب |
-| [S15](experiments/S15_implementation_style/README.md) | سبک پیاده‌سازی: BRAM/LUTRAM/FF، DSP/LUT، SRL/FF |
-| [S16](experiments/S16_io_clocking/README.md) | I/O، استاندارد I/O، کلاک و MMCM، UNUSEDPIN |
-| [S17](experiments/S17_speed_temperature_grade/README.md) | درجه‌ی سرعت، دما و ولتاژ؛ xa/xq روی یک دای |
-| [S18](experiments/S18_random_doe/README.md) | DoE تصادفی روی همه‌ی عوامل + کف نویز (داده‌ی ML) |
-| [S19](experiments/S19_ai_guided_optimization/README.md) | **هوش مصنوعی**: مدل جانشین در برابر جست‌وجوی تصادفی |
-| [S20](experiments/S20_dfx_alignment/README.md) | partial: ارتفاع و هم‌ترازی pblock، compression، reset |
-| [S21](experiments/S21_all_bitstream_properties/README.md) | همه‌ی خواص bitstream با همه‌ی مقادیر مجاز |
-| [S22](experiments/S22_ai_search_replicated/README.md) | جست‌وجوی هوشمند در برابر تصادفی، با ۳ تکرار مستقل |
-| [S23](experiments/S23_floorplan_utilization/README.md) | floorplan در برابر utilization و دیوایس |
-| [S24](experiments/S24_noise_under_floorplan/README.md) | نویز جایابی با و بدون floorplan |
-| [S25](experiments/S25_design_revisions/README.md) | دو نسخه‌ی یک طراحی: چند frame عوض می‌شود؟ |
-| [S26](experiments/S26_io_placement/README.md) | محل پایه‌های I/O نسبت به منطق |
-| [S27](results/S27_compressors/report.md) | فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده (`run.py compressors`، بدون Vivado) |
-| [S28](results/S28_cafe_evaluation/README.md) | ارزیابی فریم‌ورک cafe روی ۱۱ طراحی و ۳ دیوایس (`cafe/eval/evaluate.py`) |
+| [S01](experiments/S01_same_device_different_rtl/README.md) | One FPGA, 8 different RTLs: size without/with compression |
+| [S02](experiments/S02_same_rtl_different_devices/README.md) | One RTL on all installed devices: scaling with resources, shared die, package |
+| [S03](experiments/S03_utilization_sweep/README.md) | Utilization sweep from 0 to 80%, homogeneous against heterogeneous |
+| [S04](experiments/S04_bram_content/README.md) | Effect of the BRAM content (zero/constant/counter/sparse/random) |
+| [S05](experiments/S05_bitstream_options/README.md) | `write_bitstream` options on one fixed design |
+| [S06](experiments/S06_implementation_noise/README.md) | Implementation noise (placer directives) |
+| [S07](experiments/S07_partial_reconfiguration/README.md) | DFX: partial size against RM and pblock size |
+| [S08](experiments/S08_configuration_time/README.md) | Configuration time: datasheet model + `calc_config_time` |
+| [S09](experiments/S09_hardware_programming_time/README.md) | (with a board, not run yet) real JTAG programming time |
+| [S10](experiments/S10_floorplan_compaction/README.md) | Configuration-aware floorplan: pblock area, shape, alignment and location |
+| [S11](experiments/S11_synthesis_options/README.md) | All synthesis options |
+| [S12](experiments/S12_implementation_options/README.md) | All opt/power_opt/place/phys_opt/route options (+ ML-based `Auto_n`) |
+| [S13](experiments/S13_timing_constraint/README.md) | Clock-constraint sweep |
+| [S14](experiments/S14_real_designs/README.md) | Real IP (PicoRV32, SHA-256, AES): configuration, replication and combination |
+| [S15](experiments/S15_implementation_style/README.md) | Implementation style: BRAM/LUTRAM/FF, DSP/LUT, SRL/FF |
+| [S16](experiments/S16_io_clocking/README.md) | I/O, I/O standard, clocks and MMCM, UNUSEDPIN |
+| [S17](experiments/S17_speed_temperature_grade/README.md) | Speed grade, temperature and voltage; xa/xq on one die |
+| [S18](experiments/S18_random_doe/README.md) | Random DoE over all factors + noise floor (ML data) |
+| [S19](experiments/S19_ai_guided_optimization/README.md) | **AI**: surrogate model against random search |
+| [S20](experiments/S20_dfx_alignment/README.md) | Partial: pblock height and alignment, compression, reset |
+| [S21](experiments/S21_all_bitstream_properties/README.md) | All bitstream properties with all allowed values |
+| [S22](experiments/S22_ai_search_replicated/README.md) | Smart search against random, with 3 independent replicates |
+| [S23](experiments/S23_floorplan_utilization/README.md) | Floorplan against utilization and device |
+| [S24](experiments/S24_noise_under_floorplan/README.md) | Placement noise with and without a floorplan |
+| [S25](experiments/S25_design_revisions/README.md) | Two versions of one design: how many frames change? |
+| [S26](experiments/S26_io_placement/README.md) | Location of the I/O pins relative to the logic |
+| [S27](results/S27_compressors/report.md) | Literature compressors on the generated bitstreams (`run.py compressors`, no Vivado) |
+| [S28](results/S28_cafe_evaluation/README.md) | Evaluation of the cafe framework on 11 designs and 3 devices (`cafe/eval/evaluate.py`) |
 
-نقشه‌ی همه‌ی عوامل و این‌که هوش مصنوعی کجا کمک می‌کند: [`docs/factors_and_ai.md`](docs/factors_and_ai.md). تحلیل ML روی همه‌ی نتایج: `python3 experiments/run.py ml`.
+Follow-up studies of the ideas (S29 to S37; offline ones published, Vivado ones waiting for the runner) are listed in [`docs/ideas_report.md`](docs/ideas_report.md).
+
+Map of all factors and where AI helps: [`docs/factors_and_ai.md`](docs/factors_and_ai.md). ML analysis over all results: `python3 experiments/run.py ml`.
 
 ```bash
 source /tools/Xilinx/Vivado/<version>/settings64.sh
 python3 experiments/run.py preflight
 python3 experiments/run.py run all -j 2
 python3 experiments/run.py summary
-# انتشار نتایج: work/SNN_*/results/ -> results/SNN_*/ (همان کاری که برای این مخزن انجام شده)
+# publish the results: experiments/SNN_*/results/ -> results/SNN_*/ (what was done for this repository)
 python3 experiments/run.py publish all
 ```
 
-## فریم‌ورک cafe
+## The cafe framework
 
-[`cafe/`](cafe/README.md) نتایج مطالعه‌ها را به یک ابزار تبدیل می‌کند. ابزار از RTL یا checkpoint سنتز شروع می‌کند و floorplanهای هم‌تراز با clock region را با یک مدل هزینه‌ی تحلیلی رتبه‌بندی می‌کند. این مدل بین طراحی‌ها و اندازه‌های مختلف pblock همبستگی بالایی با اندازه‌ی واقعی دارد، ولی **درون یک طراحی** فقط رتبه‌بندی تقریبی می‌دهد (Spearman میانه ۰٫۵۸ روی ۳۳ جفت S28؛ ارزان‌ترین تخمین فقط در ۶ از ۳۳ جفت واقعاً کوچک‌ترین بود). برای همین cafe چند کاندید را واقعاً در Vivado پیاده‌سازی می‌کند و کوچک‌ترین بیت‌استریم **بدون نقض timing** (WNS و WHS ≥ ۰؛ با `--timing no-worse` نه بدتر از baseline) را انتخاب می‌کند. خروجی شامل `best_pblock.xdc` کامل (pblock، پایه‌ها، IOSTANDARD و گزینه‌های bitstream)، یک اجرای تأیید روی همان فایل و تخمین زمان کانفیگ است.
+[`cafe/`](cafe/README.md) turns the results of the studies into a tool. The tool starts from RTL or a synthesis checkpoint and ranks floorplans aligned with the clock regions with an analytic cost model. This model correlates strongly with the real size across designs and pblock sizes, but **within one design** it gives only an approximate ranking (median Spearman 0.58 over the 33 S28 pairs; the cheapest estimate was really the smallest in only 6 of 33 pairs). That is why cafe really implements several candidates in Vivado and chooses the smallest bitstream **without a timing violation** (WNS and WHS ≥ 0; with `--timing no-worse`, not worse than the baseline). The output includes a complete `best_pblock.xdc` (pblock, pins, IOSTANDARD and bitstream options), a confirmation run on that file, and an estimate of the configuration time.
 
-**ارزیابی (S28):** روی ۱۱ طراحی و ۳ دیوایس، کاهش بیت‌استریم فشرده بدون نقض timing **حدود ۲۱٪** است (میانگین ۵ تکرار تازه؛ اجرای انتخاب‌شده‌ی تکی ۲۲٫۸٪ است ولی کمینه‌ی ۷ اجراست و کمی خوش‌بینانه است). بهترین directive خود Vivado به‌طور میانگین ۴٫۱٪ می‌دهد. روی داده‌ی خام تکرارهای تازه، پس از تصحیح Holm تفاوت در ۲۶ از ۳۳ جفت معنادار است (با Bonferroni ۲۱ از ۳۳)، و آزمون Wilcoxon جفتی روی همه‌ی جفت‌ها p ≈ 6e-7 می‌دهد. در ۱۸ از ۳۳ جفت WNS انتخاب cafe از baseline کمتر است ولی هیچ‌جا منفی نیست. سود از pblock هم‌تراز می‌آید، نه از محل پایه‌ها. کارزار دوم با کد فعلی همان نتیجه را داد (۲۳٫۱٪، تفاوت با کارزار اول p = 0.64) و اجرای تأیید روی `best_pblock.xdc` در هر ۳۳ جفت همان بایت‌ها را تولید کرد. با **پایه‌های ثابت و پراکنده** (مثل یک PCB واقعی) هم صرفه‌جویی ۲۴٫۱٪ است (۳۲ جفت). حالت پایه‌های دور از منطق در حال اجراست. زمان کانفیگ از اندازه حساب شده، نه روی برد. جزئیات: [`results/S28_cafe_evaluation`](results/S28_cafe_evaluation/README.md) و [بازتحلیل](results/S28_cafe_evaluation/reanalysis.md).
+**Evaluation (S28):** on 11 designs and 3 devices, the reduction of the compressed bitstream without a timing violation is **about 21%** (mean of 5 fresh replicates; the single selected run is 22.8%, but it is the minimum of 7 runs and slightly optimistic). Vivado's own best directive gives 4.1% on average. On the raw data of the fresh replicates, after Holm correction the difference is significant in 26 of 33 pairs (21 of 33 with Bonferroni), and the paired Wilcoxon test over all pairs gives p ≈ 6e-7. In 18 of 33 pairs the WNS of cafe's choice is lower than the baseline, but it is never negative. The gain comes from the aligned pblock, not from the pin location. The second campaign with the current code gave the same result (23.1%, difference from the first campaign p = 0.64), and the confirmation run on `best_pblock.xdc` produced the same bytes in all 33 pairs. With **fixed, scattered pins** (as on a real PCB) the saving is 24.1% too (32 pairs). The case of pins far from the logic is running. The configuration time is computed from the size, not measured on a board. Details: [`results/S28_cafe_evaluation`](results/S28_cafe_evaluation/README.md) and the [re-analysis](results/S28_cafe_evaluation/reanalysis.md).
 
 ```bash
 python3 -m cafe optimize --rtl top.v --top top --part xc7a100tcsg324-1 --clock clk=10 -k 6 -j 6 -o cafe_runs/x
 ```
 
-## ساختار مخزن
+## Repository structure
 
 ```
-README.md                       این فایل (خلاصه‌ی نتایج)
+README.md                       this file (summary of the results)
 docs/
-  analysis.md                   تحلیل عمیق ادبیات، مدل اندازه و زمان، ناسازگاری‌ها، خلأها
-  references.md                 فهرست کامل منابع، نام فایل محلی، وضعیت دسترسی، مخزن‌های کد
-  factors_and_ai.md             نقشه‌ی همه‌ی عوامل مؤثر -> مطالعه، و نقش هوش مصنوعی
-data/                           داده‌ی استخراج‌شده از مستندات و مقالات (CSV، هر سطر با منبع)
-literature_analysis/            تحلیل داده‌ی ادبیات
-  analyze.py                    تحلیل جدول‌های vendor -> results/analysis.txt
-  benchmark_frames.py           تحلیل frame بنچمارک Yan/Koch
-  versatile_frames.py           تحلیل frame بیت‌استریم‌های VERSATILE
-  results/                      خروجی‌ها
+  analysis.md                   in-depth analysis of the literature, size and time model, inconsistencies, gaps
+  references.md                 full list of sources, local file names, access status, code repositories
+  factors_and_ai.md             map of all influencing factors -> study, and the role of AI
+  slides/                       presentation slides
+data/                           data extracted from documents and papers (CSV, each row with its source)
+literature_analysis/            analysis of the literature data
+  analyze.py                    analysis of the vendor tables -> results/analysis.txt
+  benchmark_frames.py           frame analysis of the Yan/Koch benchmarks
+  versatile_frames.py           frame analysis of the VERSATILE bitstreams
+  review/                       literature search scripts and corpus
+  results/                      outputs
 tools/
-  bitstream_frames.py           parser فقط‌خواندنی بیت‌استریم Xilinx (FDRI، frame صفر/یکتا، gzip/xz)
-experiments/                    آزمایش‌های Vivado
-  README.md                     راهنمای اجرا
-  run.py                        اجراکننده (preflight / run / report / summary / publish / ml / hw / compressors)
-  summary.py                    جمع‌بندی بین‌مطالعه‌ای -> SUMMARY.md
-  common/                       build.tcl، dfx.tcl، preflight.tcl، hw_program.tcl، lib.py، studylib.py
-  rtl/                          top.v، top2.v، lane.v، real_top.v، dfx_*.v، hw_top.v، third_party/ (PicoRV32، SHA-256، AES)
-  ml/analyze.py                 تحلیل یادگیری ماشین روی همه‌ی نتایج -> ml/results/
-  S01_…/ … S26_…/               هر مطالعه: README.md (تعریف) و study.py
-results/                        نتایج منتشرشده‌ی هر مطالعه (S01 تا S28، به‌جز S09) و SUMMARY.md
-cafe/                           فریم‌ورک floorplan آگاه از پیکربندی (cafe/README.md)
-tests/، cafe/tests/             تست‌ها (pytest؛ Vivado جعلی برای تست end-to-end)
-work/                           (git نمی‌شود) خروجی خام Vivado هر نقطه
+  bitstream_frames.py           read-only parser of Xilinx bitstreams (FDRI, zero/unique frames, gzip/xz)
+  cfgmem7.py                    7-series configuration-memory model, CRC and MFW re-packer
+  simcfg.py                     configuration simulation with AMD's SIM_CONFIGE2 model in xsim
+experiments/                    Vivado experiments
+  README.md                     run guide
+  run.py                        runner (preflight / run / report / summary / publish / ml / hw / compressors)
+  summary.py                    cross-study summary -> SUMMARY.md
+  common/                       build.tcl, dfx.tcl, preflight.tcl, hw_program.tcl, lib.py, studylib.py
+  rtl/                          top.v, top2.v, lane.v, real_top.v, dfx_*.v, hw_top.v, third_party/ (PicoRV32, SHA-256, AES)
+  ml/analyze.py                 machine-learning analysis over all results -> ml/results/
+  analysis/                     offline studies (S27, S29, S31, S36, S37)
+  S01_…/ … S34_…/               each study: README.md (definition) and study.py
+results/                        published results of each study and SUMMARY.md
+cafe/                           configuration-aware floorplanning framework (cafe/README.md)
+tests/, cafe/tests/             tests (pytest; a fake Vivado for end-to-end tests)
+work/                           (not in git) raw Vivado output of each point
 ```
 
-اجرای تحلیل ادبیات:
+Running the literature analysis:
 
 ```bash
 python3 literature_analysis/analyze.py
 ```
 
-## محدودیت‌ها
+## Limitations
 
-- اندازه‌های 7z007S و 7z035 از u-boot آمده‌اند (هم‌دای 7z010 و 7z045 در UG585 جدول ۲۱-۲)؛ بقیه‌ی Zynq از UG585 v1.7.
-- اعداد Koch و همکاران (gzip و دستگاه‌های vendor) از روی نمودار خوانده شده‌اند و تقریبی‌اند.
-- مقاله‌ای پیدا نشد که رابطه‌ی «منابع ↔ اندازه‌ی بیت‌استریم کامل» را مستقیماً مدل کرده باشد. مرجع قطعی جدول‌های vendor و ساختار frame است.
+- The sizes of 7z007S and 7z035 come from u-boot (same die as 7z010 and 7z045 in UG585 Table 21-2); the rest of Zynq from UG585 v1.7.
+- The numbers of Koch et al. (gzip and vendor devices) were read from a chart and are approximate.
+- No paper was found that directly models the relation "resources ↔ full bitstream size". The definitive reference is the vendor tables and the frame structure.
 
-## منابع
+## References
 
-فهرست کامل، با DOI، نام فایل محلی و وضعیت دسترسی: [`docs/references.md`](docs/references.md)
+Full list, with DOI, local file name and access status: [`docs/references.md`](docs/references.md)
 
-فایل‌های PDF در این مخزن قرار داده **نشده‌اند**. مستندات vendor و مقالات IEEE و ACM حق نشر دارند (چند نسخه‌ی IEEE هم با لایسنس دانشگاهی دانلود شده‌اند). نام فایل محلی هر منبع در `docs/references.md` آمده است.
+The PDF files are **not** included in this repository. Vendor documents and IEEE and ACM papers are copyrighted (several IEEE copies were also downloaded under a university license). The local file name of each source is given in `docs/references.md`.
 
-## مجوز
+## License
 
-کد تحت [MIT](LICENSE) و داده و متن تحت [CC BY 4.0](LICENSE-data) منتشر می‌شوند. برای ارجاع: [`CITATION.cff`](CITATION.cff).
+Code under [MIT](LICENSE), data and text under [CC BY 4.0](LICENSE-data). For citation: [`CITATION.cff`](CITATION.cff).
