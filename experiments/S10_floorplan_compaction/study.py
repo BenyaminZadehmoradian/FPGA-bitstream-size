@@ -5,21 +5,21 @@ from studylib import (point2, header, failures, verdict, pick, resources, lanes_
 
 META = {
     "id": "S10",
-    "title": "جایابی آگاه از پیکربندی: مساحت، شکل، هم‌ترازی و محل pblock",
+    "title": "Configuration-aware placement: pblock area, shape, alignment and location",
     "flow": "build",
-    "question": "اگر همان طراحی را با یک pblock در ناحیه‌ای فشرده و هم‌تراز با ردیف‌های frame جمع کنیم، اندازه‌ی بیت‌استریم فشرده (و زمان کانفیگ) چقدر کم می‌شود و هزینه‌ی timing آن چیست؟",
+    "question": "If the same design is gathered with a pblock into a compact region aligned with the frame rows, how much smaller does the compressed bitstream (and the configuration time) become, and what does it cost in timing?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.",
-        "H2: pblock فشرده و هم‌تراز (ارتفاع = یک clock region) اندازه‌ی فشرده را نسبت به جایابی آزاد کم می‌کند.",
-        "H3: در مساحت برابر، pblockی که از مرز clock region عبور می‌کند (هم‌تراز نیست) از pblock هم‌تراز بزرگ‌تر است.",
-        "H4: pblock کوتاه‌تر و پهن‌تر (۰٫۲۵ یا ۰٫۵ ارتفاع CR) ستون‌های بیشتری را لمس می‌کند و بزرگ‌تر از pblock هم‌تراز با ارتفاع کامل یک CR است.",
-        "H5: اندازه‌ی فشرده با تعداد (ستون × clock region) لمس‌شده توسط منطق و مسیریابی همبستگی قوی دارد (r > 0.9).",
-        "H6: محل pblock (چپ/وسط، ردیف CR) در مساحت و شکل برابر اثر کمی دارد (< ۲٪).",
-        "H7: فشرده‌سازی هزینه‌ی timing دارد (WNS بدتر می‌شود) که با fill بیشتر بیشتر است.",
+        "H1: The uncompressed size is constant at all points.",
+        "H2: A compact, aligned pblock (height = one clock region) reduces the compressed size compared with free placement.",
+        "H3: At equal area, a pblock that crosses a clock-region boundary (not aligned) is larger than an aligned pblock.",
+        "H4: A shorter and wider pblock (0.25 or 0.5 of a CR height) touches more columns and is larger than an aligned pblock with the full height of one CR.",
+        "H5: The compressed size is strongly correlated with the number of (column × clock region) touched by logic and routing (r > 0.9).",
+        "H6: The pblock location (left/middle, CR row) has a small effect at equal area and shape (< 2%).",
+        "H7: Compaction has a timing cost (WNS gets worse) that grows with the fill.",
     ],
-    "independent": "pblock: fill (۰٫۵/۰٫۷/۰٫۹)، ارتفاع بر حسب CR (۰٫۲۵/۰٫۵/۱/۲/کل)، جابه‌جایی عمودی (۰ یا ۰٫۵ CR)، محل افقی و ردیف CR، CONTAIN_ROUTING؛ × ۳ طراحی (۵٪ و ۱۲٪ LUT، و ترکیبی با DSP/BRAM)؛ + زیرمجموعه روی UltraScale+.",
-    "controls": "RTL هر طراحی، دیوایس، directiveهای پیش‌فرض، کلاک ۱۰ ns، گزینه‌های bitstream.",
-    "measured": "اندازه‌ی بدون/با compression، frame غیرصفر، ستون×CR لمس‌شده (جایابی و مسیریابی)، WNS، توان، محدوده‌ی pblock.",
+    "independent": "pblock: fill (0.5/0.7/0.9), height in CRs (0.25/0.5/1/2/all), vertical offset (0 or 0.5 CR), horizontal location and CR row, CONTAIN_ROUTING; × 3 designs (5% and 12% LUT, and mixed with DSP/BRAM); + a subset on UltraScale+.",
+    "controls": "RTL of each design, device, default directives, 10 ns clock, bitstream options.",
+    "measured": "Size without/with compression, non-zero frames, touched column×CR (placement and routing), WNS, power, pblock range.",
 }
 DEVICES = DEV7
 CR_ROWS = {"xc7a100t": 4, "xc7a75t": 4, "xc7a50t": 3, "xc7a35t": 3, "xc7z020": 3}
@@ -90,7 +90,7 @@ def points(ctx):
 def report(rows, env):
     L = header(META, env, rows)
     recs = ofat_rows(rows)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     by_d = {}
     for x in recs:
         by_d.setdefault(x["a"].get("design"), []).append(x)
@@ -102,7 +102,7 @@ def report(rows, env):
                 if x["cb"]:
                     x["delta"] = x["cb"] / float(free["cb"]) - 1
         part = xs[0]["a"].get("part", "")
-        L += ["### طراحی `%s` روی `%s`" % (d, part), "",
+        L += ["### Design `%s` on `%s`" % (d, part), "",
               ofat_table(xs, ["shape", "pb_range"], sort="cb"), ""]
         L += correlations(xs)
         S = {x["a"].get("shape"): x for x in xs if x["cb"]}
@@ -122,19 +122,19 @@ def report(rows, env):
              if k in S and S[k]["wns"] is not None]
         if len(w) >= 3:
             checks["H7"].append((d, None, w))
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 4. Hypothesis checks", ""]
     us = {x["ub"] for x in recs if x["ub"] and x["a"].get("family") == "7"}
-    L.append("- **H1** (غیرفشرده ثابت، 7-series): %s (%s)" % (verdict(len(us) == 1) if us else verdict(None),
+    L.append("- **H1** (uncompressed constant, 7-series): %s (%s)" % (verdict(len(us) == 1) if us else verdict(None),
                                                          ", ".join(lib.fnum(u) for u in sorted(us))))
-    for h, title in (("H2", "pblock هم‌تراز کوچک‌تر از آزاد"), ("H3", "ناهم‌تراز بزرگ‌تر از هم‌تراز"),
-                     ("H4", "کوتاه و پهن بزرگ‌تر از یک CR کامل"), ("H6", "محل اثر کمی دارد (< ۲٪)")):
+    for h, title in (("H2", "aligned pblock smaller than free"), ("H3", "misaligned larger than aligned"),
+                     ("H4", "short and wide larger than one full CR"), ("H6", "location has a small effect (< 2%)")):
         c = checks[h]
         if not c:
             L.append("- **%s** (%s): %s" % (h, title, verdict(None)))
             continue
         ok = all(v for _, v, _ in c)
         L.append("- **%s** (%s): %s — %s" % (h, title, verdict(ok),
-                                            "؛ ".join("%s: %s" % (d, lib.pct(dd, 2)) for d, _, dd in c)))
+                                            "; ".join("%s: %s" % (d, lib.pct(dd, 2)) for d, _, dd in c)))
     pooled = [x for x in recs if x["cb"] and x["colcr"] and x["a"].get("family") == "7"]
     if len(pooled) >= 5:
         per = []
@@ -143,13 +143,13 @@ def report(rows, env):
             if len(xs) >= 4:
                 per.append((d, lib.pearson([x["colcr"] for x in xs], [x["cb"] for x in xs])))
         ok = all(r is not None and r > 0.9 for _, r in per) if per else None
-        L.append("- **H5** (همبستگی با ستون×CR > ۰٫۹): %s — %s" % (
-            verdict(ok), "؛ ".join("%s: r = %s" % (d, "%.3f" % r if r is not None else "—") for d, r in per)))
+        L.append("- **H5** (correlation with column×CR > 0.9): %s — %s" % (
+            verdict(ok), "; ".join("%s: r = %s" % (d, "%.3f" % r if r is not None else "—") for d, r in per)))
     for d, _, w in checks["H7"]:
-        L.append("- **H7** (%s): WNS بر حسب fill: %s" % (d, "، ".join("%s → %s ns" % (
-            "آزاد" if f in (None, "") else f, lib.fnum(v, 3)) for f, v in w)))
-    L += ["", "## ۵. جمع‌بندی", "",
-          "- اگر H2 تا H5 تأیید شوند، «جایابی آگاه از پیکربندی» یک اهرم واقعی است: همان RTL، با یک قید جایابی، بیت‌استریم فشرده و زمان کانفیگ کوتاه‌تری دارد. این ستون اصلی مقاله است.",
-          "- جدول بالا هزینه را هم نشان می‌دهد (WNS و توان)؛ هر ادعایی باید هر دو طرف را گزارش کند.",
-          "- مقایسه با UltraScale+ نشان می‌دهد که اثر به ارتفاع frame (یک CR) وابسته است یا نه.", ""]
+        L.append("- **H7** (%s): WNS by fill: %s" % (d, ", ".join("%s → %s ns" % (
+            "free" if f in (None, "") else f, lib.fnum(v, 3)) for f, v in w)))
+    L += ["", "## 5. Summary", "",
+          "- If H2 to H5 hold, \"configuration-aware placement\" is a real lever: the same RTL, with one placement constraint, has a smaller compressed bitstream and a shorter configuration time. This is the main pillar of the paper.",
+          "- The table above also shows the cost (WNS and power); every claim must report both sides.",
+          "- The comparison with UltraScale+ shows whether the effect depends on the frame height (one CR).", ""]
     return "\n".join(L + failures(rows))

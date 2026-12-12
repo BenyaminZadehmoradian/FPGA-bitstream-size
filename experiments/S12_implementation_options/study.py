@@ -5,18 +5,18 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat
 
 META = {
     "id": "S12",
-    "title": "گزینه‌های پیاده‌سازی (opt، power_opt، place، phys_opt، route) یکی‌یکی",
+    "title": "Implementation options (opt, power_opt, place, phys_opt, route) one at a time",
     "flow": "build",
-    "question": "با RTL و سنتز ثابت، کدام مرحله و کدام directive پیاده‌سازی اندازه‌ی فشرده را عوض می‌کند؟ آیا directiveهای مبتنی بر یادگیری ماشینِ خود Vivado (`Auto_1..3`) هم اثری دارند؟",
+    "question": "With fixed RTL and synthesis, which implementation step and which directive change the compressed size? Do Vivado's own machine-learning directives (`Auto_1..3`) have an effect?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده ثابت است.",
-        "H2: directiveهای place بیشترین اثر را دارند (S06: تا +۱۶٪ با AltSpreadLogic_high)؛ route و phys_opt اثر کمتری دارند.",
-        "H3: power_opt_design اندازه را تغییر می‌دهد (BRAM enable gating و clock gating منطق اضافه می‌کند).",
-        "H4: directiveهایی که منطق را پخش می‌کنند (SpreadLogic، ExtraNetDelay) ستون×CR و اندازه‌ی فشرده را بالا می‌برند.",
+        "H1: The uncompressed size is constant.",
+        "H2: Place directives have the largest effect (S06: up to +16% with AltSpreadLogic_high); route and phys_opt have a smaller effect.",
+        "H3: power_opt_design changes the size (BRAM enable gating and clock gating add logic).",
+        "H4: Directives that spread logic (SpreadLogic, ExtraNetDelay) increase column×CR and the compressed size.",
     ],
-    "independent": "یک گزینه در هر نقطه: opt_design (۸ directive + بدون opt)، power_opt قبل/بعد از place، place_design (همه‌ی directiveها + no_timing_driven)، phys_opt_design (۹ directive)، route_design (۹ directive + no_timing_driven)، phys_opt بعد از route؛ + Auto_1..3 روی UltraScale+.",
-    "controls": "RTL ترکیبی (۲۰٪ LUT، DSP، BRAM، حافظه، SRL)، سنتز پیش‌فرض، دیوایس، کلاک ۸ ns.",
-    "measured": "LUT/FF، WNS، توان، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression، زمان اجرا.",
+    "independent": "One option per point: opt_design (8 directives + no opt), power_opt before/after place, place_design (all directives + no_timing_driven), phys_opt_design (9 directives), route_design (9 directives + no_timing_driven), phys_opt after route; + Auto_1..3 on UltraScale+.",
+    "controls": "Mixed RTL (20% LUT, DSP, BRAM, memory, SRL), default synthesis, device, 8 ns clock.",
+    "measured": "LUT/FF, WNS, power, non-zero frames, column×CR, size without/with compression, run time.",
 }
 DEVICES = DEV7
 
@@ -73,7 +73,7 @@ def report(rows, env):
     by_d = {}
     for x in recs:
         by_d.setdefault(x["a"].get("design"), []).append(x)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     for d, xs in sorted(by_d.items()):
         base = next((x for x in xs if x["a"].get("option") == "base" and x["cb"]), None)
         for x in xs:
@@ -81,19 +81,19 @@ def report(rows, env):
                 x["delta"] = x["cb"] / float(base["cb"]) - 1
         L += ["### `%s`" % d, "", ofat_table(xs, ["option"]), ""]
         L += correlations(xs)
-        L += ["**بررسی فرضیه‌ها (%s):**" % d, ""] + generic_checks(xs)
+        L += ["**Hypothesis checks (%s):**" % d, ""] + generic_checks(xs)
         st = {}
         for x in xs:
             if x.get("delta") is not None:
                 st.setdefault(x["a"].get("stage"), []).append(abs(x["delta"]))
         if st:
-            L += ["", "بیشترین |Δ| در هر مرحله (H2): " + "، ".join(
+            L += ["", "Largest |Δ| per step (H2): " + ", ".join(
                 "%s = %s" % (k, lib.pct(max(v), 2)) for k, v in sorted(st.items(), key=lambda kv: -max(kv[1])))]
         pw = [x for x in xs if x["a"].get("option", "").startswith("power_opt") and x.get("delta") is not None]
         if pw:
-            L.append("- H3 (power_opt): " + "، ".join("%s %s" % (x["a"]["option"], lib.pct(x["delta"], 2)) for x in pw))
+            L.append("- H3 (power_opt): " + ", ".join("%s %s" % (x["a"]["option"], lib.pct(x["delta"], 2)) for x in pw))
         L.append("")
-    L += ["## ۵. جمع‌بندی", "",
-          "- این جدول «بودجه‌ی» هر مرحله‌ی پیاده‌سازی را روی اندازه‌ی فشرده نشان می‌دهد؛ با کف نویز S18 مقایسه کنید.",
-          "- directiveهای `Auto_n` از مدل یادگیری ماشینی خود Vivado برای انتخاب استراتژی استفاده می‌کنند و فقط روی UltraScale+ و جدیدتر وجود دارند.", ""]
+    L += ["## 5. Summary", "",
+          "- This table shows the \"budget\" of each implementation step on the compressed size; compare with the S18 noise floor.",
+          "- The `Auto_n` directives use Vivado's own machine-learning model to choose the strategy and exist only on UltraScale+ and newer.", ""]
     return "\n".join(L + failures(rows))

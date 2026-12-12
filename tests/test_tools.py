@@ -121,10 +121,10 @@ def test_reanalysis_reproduces_review_numbers(tmp_path):
     shutil.copytree(src / "runs", dst / "runs")
     reanalyze.main(str(dst))
     text = (dst / "reanalysis.md").read_text()
-    assert "**6 از 33**" in text            # cheapest estimate = smallest result
-    assert "**18 از 33**" in text           # WNS below baseline
-    assert "**26 از 33**" in text and "**21 از 33**" in text   # Holm, Bonferroni on raw replicates
-    assert "**21.25٪**" in text             # fresh replicates only
+    assert "**6 of 33**" in text            # cheapest estimate = smallest result
+    assert "**18 of 33**" in text           # WNS below baseline
+    assert "**26 of 33**" in text and "**21 of 33**" in text   # Holm, Bonferroni on raw replicates
+    assert "**21.25%**" in text             # fresh replicates only
 
 
 def test_group_kfold_keeps_designs_together():

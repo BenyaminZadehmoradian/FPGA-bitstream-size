@@ -1,18 +1,18 @@
-# S28: ارزیابی cafe
+# S28: cafe evaluation
 
-32 جفت (طراحی، دیوایس). دوره‌ی کلاک هر جفت طوری تنظیم شده که baseline بدون floorplan با حدود ۱۰٪ حاشیه timing را برآورده کند.
-صرفه‌جویی‌ها نسبت به baseline پیش‌فرض (بدون floorplan، directive پیش‌فرض) و فقط برای اجراهایی است که timing را بدتر نکرده‌اند.
+32 (design, device) pairs. The clock period of each pair is set so that the baseline without a floorplan meets timing with about 10% margin.
+Savings are relative to the default baseline (no floorplan, default directive) and count only runs that did not make timing worse.
 
-| روش | میانگین صرفه‌جویی (٪) | کمینه | بیشینه | n |
+| Method | Mean saving (%) | Min | Max | n |
 |---|---|---|---|---|
-| بهترین از ۵ directive (بدون floorplan) | 3.8 | 0.0 | 14.1 | 32 |
-| فقط مدل تحلیلی (ارزان‌ترین floorplan، بدون انتخاب) | 20.3 | -0.8 | 45.1 | 32 |
+| Best of 5 directives (no floorplan) | 3.8 | 0.0 | 14.1 | 32 |
+| Analytic model only (cheapest floorplan, no selection) | 20.3 | -0.8 | 45.1 | 32 |
 | **cafe** | 24.1 | 3.0 | 45.1 | 32 |
-| oracle (کوچک‌ترین مجاز از همه‌ی اجراها) | 24.1 | 3.0 | 45.1 | 32 |
+| oracle (smallest valid of all runs) | 24.1 | 3.0 | 45.1 | 32 |
 
-floorplan ارزان‌ترین (بدون Vivado) در 32 از 32 جفت timing را حفظ کرد.
+The cheapest floorplan (no Vivado) kept timing in 32 of 32 pairs.
 
-| طراحی | دیوایس | دوره (ns) | baseline (B) | WNS | بهترین directive (٪) | cafe (٪) | WNS cafe | oracle (٪) | r مدل | پراکندگی directiveها (٪) | floorplan مجاز/کل |
+| Design | Device | Period (ns) | baseline (B) | WNS | Best directive (%) | cafe (%) | cafe WNS | oracle (%) | model r | Directive spread (%) | Valid/total floorplans |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | aes2 | a100t | 10.83 | 1045288 | 0.227 | 6.72 | **14.36** | 0.311 | 14.36 | 0.49 | 41.8 | 6/6 |
 | aes2 | a200t | 11.09 | 1602848 | 0.186 | 0.0 | **8.68** | 0.382 | 8.68 | -0.216 | 7.5 | 6/6 |

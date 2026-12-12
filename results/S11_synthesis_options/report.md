@@ -1,40 +1,40 @@
-# S11 — گزینه‌های سنتز (synth_design) یکی‌یکی
+# S11 — Synthesis options (synth_design) one at a time
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S11`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S11`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** کدام گزینه‌های سنتز اندازه‌ی فشرده‌ی بیت‌استریم (و در نتیجه زمان کانفیگ) را تغییر می‌دهند، چقدر، و با چه هزینه‌ای در منابع و timing؟
+**Question:** Which synthesis options change the compressed bitstream size (and therefore the configuration time), by how much, and at what cost in resources and timing?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده برای همه‌ی گزینه‌ها ثابت است.
-- H2: دست‌کم یک گزینه اندازه‌ی فشرده را بیش از ۱٪ تغییر می‌دهد.
-- H3: گزینه‌هایی که منابع را کم می‌کنند (AreaOptimized_*، resource_sharing) اندازه‌ی فشرده را کم می‌کنند؛ گزینه‌هایی که منطق را به LUT منتقل می‌کنند (max_dsp 0، max_bram 0، no_srlextract) آن را زیاد می‌کنند.
-- H4: اثر هر گزینه از طریق تعداد ستون×CR لمس‌شده توضیح داده می‌شود (r بالا).
+- H1: The uncompressed size is constant for all options.
+- H2: At least one option changes the compressed size by more than 1%.
+- H3: Options that reduce resources (AreaOptimized_*, resource_sharing) reduce the compressed size; options that move logic into LUTs (max_dsp 0, max_bram 0, no_srlextract) increase it.
+- H4: The effect of each option is explained by the number of touched column×CR (high r).
 
-**متغیر مستقل:** یک گزینه‌ی synth_design در هر نقطه (directive، flatten_hierarchy، fsm_extraction، resource_sharing، shreg_min_size، max_bram/dsp، no_lc، control_set_opt_threshold، keep_equivalent_registers، retiming، cascade_dsp، bufg، fanout_limit، no_srlextract).
+**Independent variable:** One synth_design option per point (directive, flatten_hierarchy, fsm_extraction, resource_sharing, shreg_min_size, max_bram/dsp, no_lc, control_set_opt_threshold, keep_equivalent_registers, retiming, cascade_dsp, bufg, fanout_limit, no_srlextract).
 
-**متغیرهای ثابت (کنترل):** RTL (دو طراحی: ترکیبی مصنوعی و ترکیب واقعی PicoRV32+SHA-256+AES)، دیوایس، کلاک ۱۰ ns، directiveهای پیاده‌سازی پیش‌فرض.
+**Fixed (controlled) variables:** RTL (two designs: a synthetic mix and a real combination PicoRV32+SHA-256+AES), device, 10 ns clock, default implementation directives.
 
-**خروجی‌های اندازه‌گیری‌شده:** LUT/FF/BRAM/DSP، WNS، توان، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression.
+**Measured outputs:** LUT/FF/BRAM/DSP, WNS, power, non-zero frames, column×CR, size without/with compression.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-28T18:59:02 / 2026-10-28T21:18:10 |
-| نقاط اجراشده (موفق/کل) | 76 / 76 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-28T18:59:02 / 2026-10-28T21:18:10 |
+| Points run (successful/total) | 76 / 76 |
 
-## ۳. نتایج
+## 3. Results
 
-### طراحی `real`
+### Design `real`
 
-| نقطه | option | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | option | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | real_dir_PowerOptimized_high | dir_PowerOptimized_high | 11,947 | 10,020 | 0.0 | 0 | -2.404 | 0.279 | 30.4% | 177 | 1,430,960 | -16.39% | 661 |
 | real_fsm_sequential | fsm_sequential | 12,778 | 10,020 | 0.0 | 0 | -2.766 | 0.302 | 32.0% | 194 | 1,489,176 | -12.98% | 609 |
@@ -75,29 +75,29 @@
 | real_keep_equiv | keep_equiv | 12,809 | 11,194 | 0.0 | 0 | -2.434 | 0.313 | 46.2% | 270 | 2,005,156 | 17.17% | 663 |
 | real_dir_AreaOptimized_high | dir_AreaOptimized_high | 11,991 | 10,025 | 0.0 | 0 | -1.768 | 0.261 | 47.4% | 287 | 2,049,076 | 19.73% | 808 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.025 | 38 |
 | FF | 0.411 | 38 |
-| frame غیرصفر | 0.999 | 38 |
-| ستون×CR جایابی | 0.994 | 38 |
-| ستون×CR مسیریابی | 0.982 | 38 |
-| ستون×CR کل | 0.982 | 38 |
+| Non-zero frames | 0.999 | 38 |
+| Placement column×CR | 0.994 | 38 |
+| Routing column×CR | 0.982 | 38 |
+| Total column×CR | 0.982 | 38 |
 | WNS | 0.318 | 38 |
-| توان | -0.029 | 38 |
+| Power | -0.029 | 38 |
 
-**بررسی فرضیه‌ها (real):**
+**Hypothesis checks (real):**
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (3,825,788)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 43.20% (1,430,960 تا 2,049,076 B)
-  - کوچک‌ترین: `real_dir_PowerOptimized_high`؛ بزرگ‌ترین: `real_dir_AreaOptimized_high`.
-  - کوچک‌ترین با timing برآورده (WNS ≥ 0): `real_retiming` = 1,952,840 B.
+- **H1 – constant uncompressed size:** ✅ confirmed (3,825,788)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 43.20% (1,430,960 to 2,049,076 B)
+  - Smallest: `real_dir_PowerOptimized_high`; largest: `real_dir_AreaOptimized_high`.
+  - Smallest with timing met (WNS ≥ 0): `real_retiming` = 1,952,840 B.
 
-بزرگ‌ترین اثرها: `dir_AreaOptimized_high` 19.73%، `keep_equiv` 17.17%، `dir_PowerOptimized_high` -16.39%، `retiming` 14.11%، `global_retiming_on` 14.11%، `dir_AreaOptimized_medium` 14.08%، `fsm_sequential` -12.98%، `no_timing_driven` -12.79%
+Largest effects: `dir_AreaOptimized_high` 19.73%, `keep_equiv` 17.17%, `dir_PowerOptimized_high` -16.39%, `retiming` 14.11%, `global_retiming_on` 14.11%, `dir_AreaOptimized_medium` 14.08%, `fsm_sequential` -12.98%, `no_timing_driven` -12.79%
 
-### طراحی `syn`
+### Design `syn`
 
-| نقطه | option | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | option | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | syn_flat_none | flat_none | 10,917 | 11,436 | 10.0 | 16 | 0.516 | 0.647 | 32.9% | 193 | 1,513,532 | -7.47% | 584 |
 | syn_dir_PowerOptimized_medium | dir_PowerOptimized_medium | 10,393 | 11,440 | 10.0 | 16 | 0.471 | 0.613 | 33.2% | 186 | 1,521,000 | -7.01% | 662 |
@@ -138,33 +138,33 @@
 | syn_dir_AreaOptimized_medium | dir_AreaOptimized_medium | 10,370 | 11,438 | 10.0 | 16 | 0.252 | 0.631 | 45.2% | 256 | 1,963,608 | 20.05% | 654 |
 | syn_max_dsp_0 | max_dsp_0 | 15,522 | 11,949 | 10.0 | 0 | -0.632 | 0.782 | 49.4% | 286 | 2,117,120 | 29.43% | 854 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.628 | 38 |
 | FF | 0.315 | 38 |
 | BRAM | -0.288 | 38 |
 | DSP | -0.278 | 38 |
-| frame غیرصفر | 0.999 | 38 |
-| ستون×CR جایابی | 0.985 | 38 |
-| ستون×CR مسیریابی | 0.966 | 38 |
-| ستون×CR کل | 0.966 | 38 |
+| Non-zero frames | 0.999 | 38 |
+| Placement column×CR | 0.985 | 38 |
+| Routing column×CR | 0.966 | 38 |
+| Total column×CR | 0.966 | 38 |
 | WNS | -0.532 | 38 |
-| توان | 0.743 | 38 |
+| Power | 0.743 | 38 |
 
-**بررسی فرضیه‌ها (syn):**
+**Hypothesis checks (syn):**
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (3,825,788)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 39.88% (1,513,532 تا 2,117,120 B)
-  - کوچک‌ترین: `syn_flat_none`؛ بزرگ‌ترین: `syn_max_dsp_0`.
-  - کوچک‌ترین با timing برآورده (WNS ≥ 0): `syn_flat_none` = 1,513,532 B.
+- **H1 – constant uncompressed size:** ✅ confirmed (3,825,788)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 39.88% (1,513,532 to 2,117,120 B)
+  - Smallest: `syn_flat_none`; largest: `syn_max_dsp_0`.
+  - Smallest with timing met (WNS ≥ 0): `syn_flat_none` = 1,513,532 B.
 
-بزرگ‌ترین اثرها: `max_dsp_0` 29.43%، `dir_AreaOptimized_medium` 20.05%، `max_bram_0` 14.10%، `dir_RuntimeOptimized` 12.13%، `share_off` 10.25%، `flat_none` -7.47%، `no_timing_driven` 7.17%، `dir_PowerOptimized_medium` -7.01%
+Largest effects: `max_dsp_0` 29.43%, `dir_AreaOptimized_medium` 20.05%, `max_bram_0` 14.10%, `dir_RuntimeOptimized` 12.13%, `share_off` 10.25%, `flat_none` -7.47%, `no_timing_driven` 7.17%, `dir_PowerOptimized_medium` -7.01%
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- هر گزینه فقط با منابعی که مصرف می‌کند روی اندازه‌ی فشرده اثر می‌گذارد؛ جدول همبستگی نشان می‌دهد کدام متغیر واسط (LUT، ستون×CR، …) اثر را حمل می‌کند.
-- گزینه‌هایی که خطا داده‌اند (مثلاً در این نسخه/خانواده پشتیبانی نمی‌شوند) در پیوست آمده‌اند.
+- Each option affects the compressed size only through the resources it uses; the correlation table shows which mediating variable (LUT, column×CR, …) carries the effect.
+- Options that failed (for example, not supported in this version/family) are listed in the appendix.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

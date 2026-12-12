@@ -1,40 +1,40 @@
-# S19 — جست‌وجوی هوشمند (هوش مصنوعی) در برابر جست‌وجوی تصادفی برای کمینه کردن بیت‌استریم
+# S19 — Smart search (AI) against random search for minimizing the bitstream
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S19`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S19`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** آیا یک بهینه‌ساز مبتنی بر مدل جانشین (surrogate، random forest) با همان بودجه‌ی اجرای Vivado، پیکربندی‌ای پیدا می‌کند که بیت‌استریم فشرده‌ی کوچک‌تری (با timing برآورده) نسبت به جست‌وجوی تصادفی و تنظیمات پیش‌فرض بدهد؟
+**Question:** With the same budget of Vivado runs, does a surrogate-model optimizer (random forest) find a configuration that gives a smaller compressed bitstream (with timing met) than random search and the default settings?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: بهترین نتیجه‌ی هر دو روش از پیکربندی پیش‌فرض کوچک‌تر است.
-- H2: با بودجه‌ی برابر، بهترین نتیجه‌ی AI از بهترین نتیجه‌ی تصادفی کوچک‌تر است.
-- H3: AI زودتر (در دورهای کمتر) به ۹۹٪ بهترین نتیجه می‌رسد.
-- H4: پیکربندی‌های برنده‌ی AI قابل تفسیرند (مثلاً pblock فشرده و هم‌تراز) و با یافته‌های S10 تا S12 سازگارند.
+- H1: The best result of both methods is smaller than the default configuration.
+- H2: With an equal budget, the best AI result is smaller than the best random result.
+- H3: AI reaches 99% of the best result sooner (in fewer rounds).
+- H4: The winning AI configurations are interpretable (for example a compact, aligned pblock) and agree with the findings of S10 to S12.
 
-**متغیر مستقل:** پیکربندی پیاده‌سازی: directive سنتز، opt، power_opt، place، phys_opt، route، pblock (fill، ارتفاع، هم‌ترازی، محل). ۸ دور × (۴ AI + ۴ تصادفی)، دور ۰ = پیش‌فرض + ۷ تصادفی.
+**Independent variable:** Implementation configuration: synthesis directive, opt, power_opt, place, phys_opt, route, pblock (fill, height, alignment, location). 8 rounds × (4 AI + 4 random), round 0 = default + 7 random.
 
-**متغیرهای ثابت (کنترل):** RTL ثابت (طراحی ترکیبی ۳۰٪ LUT با DSP/BRAM/حافظه/SRL)، دیوایس، کلاک ۸ ns، گزینه‌های bitstream.
+**Fixed (controlled) variables:** Fixed RTL (mixed design, 30% LUT with DSP/BRAM/memory/SRL), device, 8 ns clock, bitstream options.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی فشرده، WNS، منابع، ستون×CR؛ منحنی بهترین-تا-این‌جا برای هر روش.
+**Measured outputs:** Compressed size, WNS, resources, column×CR; best-so-far curve for each method.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 953a4eb |
-| شروع / پایان | 2026-10-28T09:14:27 / 2026-10-28T11:02:27 |
-| نقاط اجراشده (موفق/کل) | 53 / 64 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 953a4eb |
+| Start / end | 2026-10-28T09:14:27 / 2026-10-28T11:02:27 |
+| Points run (successful/total) | 53 / 64 |
 
-## ۳. نتایج
+## 3. Results
 
-**بهترین اندازه‌ی فشرده‌ی تا این دور (B؛ نقاط ناموفق یا با WNS<0 جریمه شده‌اند):**
+**Best compressed size so far by round (B; failed points or points with WNS<0 are penalized):**
 
-| دور | AI | تصادفی |
+| Round | AI | Random |
 |---|---|---|
 | 0 | 703,492 | 703,492 |
 | 1 | 702,708 | 703,492 |
@@ -45,9 +45,9 @@
 | 6 | 702,708 | 612,964 |
 | 7 | 702,708 | 612,964 |
 
-**۱۰ پیکربندی برتر (با timing برآورده):**
+**Top 10 configurations (timing met):**
 
-| نقطه | روش | دور | اندازه (B) | WNS | پیکربندی |
+| Point | Method | Round | Size (B) | WNS | Configuration |
 |---|---|---|---|---|---|
 | r03_rand_0 | rand | 3 | 612,964 | 0.867 | {"fill": 0.9, "opt": "RuntimeOptimized", "pb_on": 1, "phys": "AggressiveExplore", "place": "EarlyBlockPlacement", "power_opt": 1, "route": "NoTimingRe |
 | r01_ai_4 | ai | 1 | 702,708 | 0.886 | {"fill": 0.7, "opt": "RuntimeOptimized", "pb_on": 0, "phys": "AggressiveExplore", "place": "Default", "power_opt": 1, "route": "AggressiveExplore", "r |
@@ -60,24 +60,24 @@
 | r00_init_7 | init | 0 | 717,908 | 0.619 | {"fill": 0.7, "opt": "", "pb_on": 0, "phys": "AggressiveExplore", "place": "SpreadLogic_low", "power_opt": 0, "route": "Default", "rows_cr": 1, "synth |
 | r01_rand_3 | rand | 1 | 717,908 | 0.619 | {"fill": 0.7, "opt": "", "pb_on": 0, "phys": "AggressiveExplore", "place": "Explore", "power_opt": 0, "route": "Explore", "rows_cr": 1, "synth": "Perf |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- **H1** (ai): بهترین 702,708 B در برابر پیش‌فرض 717,532 B → -2.07%
-- **H1** (rand): بهترین 612,964 B در برابر پیش‌فرض 717,532 B → -14.57%
-- **H2**: AI 702,708 B، تصادفی 612,964 B → ❌ (14.64%)
-- **H3**: اولین دوری که به ۱٪ بهترین رسید: AI = None، تصادفی = 3
-- **H4**: پیکربندی برنده: `{"fill": 0.9, "opt": "RuntimeOptimized", "pb_on": 1, "phys": "AggressiveExplore", "place": "EarlyBlockPlacement", "power_opt": 1, "route": "NoTimingRelaxation", "rows_cr": 0, "synth": "PerformanceOptimized", "x0_frac": 0, "y0_cr": 0.5}`
+- **H1** (ai): best 702,708 B against default 717,532 B → -2.07%
+- **H1** (rand): best 612,964 B against default 717,532 B → -14.57%
+- **H2**: AI 702,708 B, random 612,964 B → ❌ (14.64%)
+- **H3**: first round that came within 1% of the best: AI = None, random = 3
+- **H4**: winning configuration: `{"fill": 0.9, "opt": "RuntimeOptimized", "pb_on": 1, "phys": "AggressiveExplore", "place": "EarlyBlockPlacement", "power_opt": 1, "route": "NoTimingRelaxation", "rows_cr": 0, "synth": "PerformanceOptimized", "x0_frac": 0, "y0_cr": 0.5}`
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- این مطالعه پاسخ تجربی به «آیا هوش مصنوعی کمک می‌کند؟» است: با بودجه‌ی برابر اجرای Vivado، مدل جانشین + انتخاب هوشمند را با تصادفی مقایسه می‌کند.
-- برای اعتبار آماری، این مطالعه را می‌توان با seedهای دیگر تکرار کرد (تغییر `1000 + k` در `propose`).
+- This study is an empirical answer to "does AI help?": with an equal budget of Vivado runs, it compares a surrogate model + smart selection with random search.
+- For statistical validity, this study can be repeated with other seeds (change `1000 + k` in `propose`).
 
-## پیوست: خطاها و اجراهای ناموفق
+## Appendix: errors and failed runs
 
-این نقاط در تحلیل بالا شرکت داده نشده‌اند. لاگ کامل: `work/<study>/<point>/vivado.log`.
+These points are not included in the analysis above. Full log: `work/<study>/<point>/vivado.log`.
 
-| نقطه | variant | وضعیت | پیام |
+| Point | variant | Status | Message |
 |---|---|---|---|
 | r00_init_5 |  | FAILED | pblock: device too small for fill=0.6 rows_cr=1 x0_frac=0.5 |
 | r01_rand_2 |  | FAILED | pblock: device too small for fill=0.5 rows_cr=2 x0_frac=0 |

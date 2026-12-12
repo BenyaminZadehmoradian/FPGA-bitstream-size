@@ -1,45 +1,45 @@
-# S30 — مدل حافظه‌ی پیکربندی و بازنویسی فایل فشرده روی دای‌های دیگر 7-series (ایده‌های ۹ و ۱۰)
+# S30 — Configuration-memory model and re-packing of the compressed file on other 7-series dies (ideas 9 and 10)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-آیا مدل نرم‌افزاری حافظه‌ی پیکربندی و بازنویسی فایل فشرده، که روی xc7a35t درست بود، روی دای‌های دیگر 7-series (Spartan-7، Artix-7 بزرگ‌تر، Zynq-7000، Kintex-7) هم دقیقاً درست است و همان کاهش اندازه را می‌دهد؟
+Is the software model of the configuration memory and the re-packing of the compressed file, which was exact on xc7a35t, also exact on other 7-series dies (Spartan-7, larger Artix-7, Zynq-7000, Kintex-7), and does it give the same size reduction?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: برای هر دای، بازپخش فایل غیرفشرده و فایل فشرده‌ی Vivado دقیقاً همان محتوای حافظه را می‌دهد.
-- H2: فایل بازنویسی‌شده (keep_zero) همان حافظه را می‌دهد و از فایل فشرده‌ی Vivado کوچک‌تر است.
-- H3: با رد کردن frameهای صفر (skip_zero) کاهش بیشتر است و با سهم frameهای خالی رشد می‌کند.
+- H1: For each die, replaying the uncompressed file and Vivado's compressed file gives exactly the same memory content.
+- H2: The re-packed file (keep_zero) gives the same memory and is smaller than Vivado's compressed file.
+- H3: Skipping zero frames (skip_zero) gives a larger reduction that grows with the share of empty frames.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | دای (xc7s50، xc7a100t، xc7a200t، xc7z020، xc7k70t؛ هرکدام نصب باشد) × ۶ طراحی S01. |
-| متغیرهای کنترل | RTL و پارامترهای S01 (نسبت به منابع هر دیوایس)، نسخه‌ی Vivado، directiveهای پیش‌فرض. |
-| خروجی‌ها | اندازه‌ی v_u.bin، v_c.bin و v_dbg.bin؛ بازپخش و بازنویسی با tools/cfgmem7.py بعد از اجرا. |
+| Independent variable | Die (xc7s50, xc7a100t, xc7a200t, xc7z020, xc7k70t; whichever is installed) × 6 S01 designs. |
+| Controlled variables | RTL and parameters of S01 (relative to the resources of each device), Vivado version, default directives. |
+| Outputs | Size of v_u.bin, v_c.bin and v_dbg.bin; replay and re-packing with tools/cfgmem7.py after the run. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7s50`, `xc7a100t`, `xc7a200t`, `xc7z020`, `xc7k70t` |
+| Candidate devices (in order of preference) | `xc7s50`, `xc7a100t`, `xc7a200t`, `xc7z020`, `xc7k70t` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
 —
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S30/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S30/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S30 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

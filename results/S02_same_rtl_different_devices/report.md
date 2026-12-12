@@ -1,39 +1,39 @@
-# S02 — یک RTL ثابت روی دیوایس‌های مختلف (مقیاس با منابع)
+# S02 — One fixed RTL on different devices (scaling with resources)
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S02`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S02`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** اگر یک طراحی ثابت روی FPGAهای مختلف پیاده شود، اندازه‌ی بیت‌استریم با منابع دیوایس چه رابطه‌ای دارد؟ آیا نصف منابع یعنی نصف اندازه؟
+**Question:** If one fixed design is implemented on different FPGAs, how does the bitstream size relate to the device resources? Does half the resources mean half the size?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده‌ی هر دیوایس دقیقاً برابر عدد مستند (UG470 / UG570 / UG1085) است و به طراحی بستگی ندارد.
-- H2: پارت‌هایی که دای مشترک دارند (مثل 7A15T/35T/50T) اندازه‌ی **یکسان** دارند، با وجود منابع متفاوت.
-- H3: اندازه با منابع (LUT) **متناسب نیست**: نسبت اندازه‌ی دو دیوایس با نسبت LUTهایشان برابر نیست.
-- H4: پکیج (package) اندازه را تغییر نمی‌دهد.
-- H5: اندازه‌ی **فشرده‌ی** همین طراحی کوچک با بزرگ شدن دیوایس رشد می‌کند (برخلاف حذف frame خالی)، چون سربار MFW با تعداد frame دای رشد می‌کند (Sellers + UG071).
+- H1: The uncompressed size of each device is exactly the documented number (UG470 / UG570 / UG1085) and does not depend on the design.
+- H2: Parts that share a die (such as 7A15T/35T/50T) have the **same** size despite different resources.
+- H3: The size is **not proportional** to the resources (LUT): the size ratio of two devices is not equal to their LUT ratio.
+- H4: The package does not change the size.
+- H5: The **compressed** size of this small design grows with the device (unlike empty-frame removal), because the MFW overhead grows with the number of frames of the die (Sellers + UG071).
 
-**متغیر مستقل:** دیوایس (همه‌ی پارت‌های نصب‌شده از فهرست زیر؛ برای xc7a35t دو پکیج).
+**Independent variable:** Device (all installed parts from the list below; two packages for xc7a35t).
 
-**متغیرهای ثابت (کنترل):** RTL و پارامترها (۲۰ lane ناهمگن + شمارنده؛ کوچک‌ترین دیوایس را هم جا می‌شود)، نسخه‌ی Vivado، directiveها، گزینه‌های bitstream.
+**Fixed (controlled) variables:** RTL and parameters (20 heterogeneous lanes + counter; fits even the smallest device), Vivado version, directives, bitstream options.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی `.bin` بدون/با compression، تعداد frame، منابع دیوایس از Vivado (`LUT_ELEMENTS`, `BLOCK_RAMS`, `DSP`).
+**Measured outputs:** `.bin` size without/with compression, number of frames, device resources from Vivado (`LUT_ELEMENTS`, `BLOCK_RAMS`, `DSP`).
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | f1f8e97 |
-| شروع / پایان | 2026-10-27T17:34:32 / 2026-10-27T17:34:49 |
-| نقاط اجراشده (موفق/کل) | 40 / 40 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | f1f8e97 |
+| Start / end | 2026-10-27T17:34:32 / 2026-10-27T17:34:49 |
+| Points run (successful/total) | 40 / 40 |
 
-## ۳. نتایج
+## 3. Results
 
-| دیوایس | پکیج | LUT | BRAM36 | DSP | بدون comp. (B) | frame | مطابق سند | با comp. (B) | نسبت | بیت به‌ازای LUT |
+| Device | Package | LUT | BRAM36 | DSP | Uncompressed (B) | Frames | Matches doc | Compressed (B) | Ratio | Bits per LUT |
 |---|---|---|---|---|---|---|---|---|---|---|
 | xc7s6 | cpga196 | 3,750 | 5.0 | 10 | 538,844 | 1,328 | ✅ | 306,004 | 56.8% | 1,150 |
 | xc7s15 | cpga196 | 8,000 | 10.0 | 20 | 538,844 | 1,328 | ✅ | 306,004 | 56.8% | 539 |
@@ -76,9 +76,9 @@
 | xcku025 | ffva1156 | 145,440 | 360.0 | 1,152 | 16,006,908 | 32,530 | ✅ | 2,874,060 | 18.0% | 880 |
 | xcku035 | fbva676 | 203,128 | 540.0 | 1,700 | 16,006,908 | 32,530 | ✅ | 2,735,148 | 17.1% | 630 |
 
-### دای‌های مشترک (اندازه‌ی غیرفشرده‌ی یکسان)
+### Shared dies (same uncompressed size)
 
-| اندازه (B) | دیوایس‌ها |
+| Size (B) | Devices |
 |---|---|
 | 538,844 | xc7s6, xc7s15 |
 | 1,241,804 | xc7a12t, xc7s25, xc7a25t |
@@ -94,20 +94,20 @@
 | 15,431,132 | xcau20p, xcau25p, xcku3p, xcku5p |
 | 16,006,908 | xcku025, xcku035 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-**H1 – برابری با سند:** ❌ رد شد (34 از 37 دیوایس دارای عدد مستند)
-- `xczu1eg`: ستون «طول بیت‌استریم» سند (2,968,560 B) با خروجی Vivado (2,970,620 B) نمی‌خواند، ولی **ستون‌های frame همان سند** (`frames × words + overhead`) دقیقاً 2,970,620 B می‌دهند. یعنی خطا در ستون طول بیت‌استریم سند است، نه در Vivado (این ناسازگاری در `data/amd_zynq_usplus_bitstream.csv` از قبل علامت خورده بود).
-- `xczu4ev`: ستون «طول بیت‌استریم» سند (7,658,736 B) با خروجی Vivado (7,797,692 B) نمی‌خواند، ولی **ستون‌های frame همان سند** (`frames × words + overhead`) دقیقاً 7,797,692 B می‌دهند. یعنی خطا در ستون طول بیت‌استریم سند است، نه در Vivado (این ناسازگاری در `data/amd_zynq_usplus_bitstream.csv` از قبل علامت خورده بود).
-- `xczu5ev`: ستون «طول بیت‌استریم» سند (7,658,736 B) با خروجی Vivado (7,797,692 B) نمی‌خواند، ولی **ستون‌های frame همان سند** (`frames × words + overhead`) دقیقاً 7,797,692 B می‌دهند. یعنی خطا در ستون طول بیت‌استریم سند است، نه در Vivado (این ناسازگاری در `data/amd_zynq_usplus_bitstream.csv` از قبل علامت خورده بود).
+**H1 – equal to the documentation:** ❌ rejected (34 of 37 devices with a documented number)
+- `xczu1eg`: the document's "bitstream length" column (2,968,560 B) does not match Vivado's output (2,970,620 B), but **the frame columns of the same document** (`frames × words + overhead`) give exactly 2,970,620 B. So the error is in the document's bitstream-length column, not in Vivado (this inconsistency was already flagged in `data/amd_zynq_usplus_bitstream.csv`).
+- `xczu4ev`: the document's "bitstream length" column (7,658,736 B) does not match Vivado's output (7,797,692 B), but **the frame columns of the same document** (`frames × words + overhead`) give exactly 7,797,692 B. So the error is in the document's bitstream-length column, not in Vivado (this inconsistency was already flagged in `data/amd_zynq_usplus_bitstream.csv`).
+- `xczu5ev`: the document's "bitstream length" column (7,658,736 B) does not match Vivado's output (7,797,692 B), but **the frame columns of the same document** (`frames × words + overhead`) give exactly 7,797,692 B. So the error is in the document's bitstream-length column, not in Vivado (this inconsistency was already flagged in `data/amd_zynq_usplus_bitstream.csv`).
 
-**H2 – دای مشترک → اندازه‌ی یکسان:** ✅ تأیید شد (13 گروه)
+**H2 – shared die → same size:** ✅ confirmed (13 groups)
 
-**H3 – نصف منابع ≠ نصف اندازه:** ✅ تأیید شد
+**H3 – half the resources ≠ half the size:** ✅ confirmed
 
-جفت‌دیوایس‌هایی که LUTشان تقریباً نصف (۰.۴ تا ۰.۶) است:
+Device pairs whose LUT count is about half (0.4 to 0.6):
 
-| کوچک | بزرگ | نسبت LUT | نسبت اندازه | اندازه ÷ LUT |
+| Small | Large | LUT ratio | Size ratio | Size ÷ LUT |
 |---|---|---|---|---|
 | xc7s6 | xc7s15 | 0.47 | 1.00 | 2.13 |
 | xc7s6 | xc7a12t | 0.47 | 0.43 | 0.93 |
@@ -135,21 +135,21 @@
 | xc7z010 | xc7k70t | 0.43 | 0.69 | 1.61 |
 | xc7z010 | xc7z012s | 0.51 | 0.59 | 1.16 |
 
-- برازش خطی `bytes = a + b·LUT`: a = 551,455 B، b = 76.9 B/LUT، R² = 0.847. عرض از مبدأ غیرصفر یعنی رابطه **تناسبی** نیست.
+- Linear fit `bytes = a + b·LUT`: a = 551,455 B, b = 76.9 B/LUT, R² = 0.847. A non-zero intercept means the relation is **not proportional**.
 
-**H4 – پکیج بی‌اثر است:** ✅ تأیید شد (xc7a35t: 2,192,012 در برابر 2,192,012 بایت)
+**H4 – the package has no effect:** ✅ confirmed (xc7a35t: 2,192,012 against 2,192,012 bytes)
 
-**H5 – اندازه‌ی فشرده با دای رشد می‌کند:** ✅ تأیید شد
+**H5 – compressed size grows with the die:** ✅ confirmed
 
-- فشرده روی کوچک‌ترین دای (xc7s6): 306,004 B؛ روی بزرگ‌ترین (xcku025): 2,874,060 B (9.4×).
-- برازش `compressed = a + b·uncompressed`: b = 0.224 (کف تقریبی سهم دای)، R² = 0.819.
+- Compressed on the smallest die (xc7s6): 306,004 B; on the largest (xcku025): 2,874,060 B (9.4×).
+- Fit `compressed = a + b·uncompressed`: b = 0.224 (approximate floor of the die share), R² = 0.819.
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- اندازه‌ی بیت‌استریم تابع **دای فیزیکی** است؛ پارت‌های هم‌دای با منابع متفاوت اندازه‌ی یکسان دارند.
-- «نصف منابع = نصف اندازه» فقط تصادفی ممکن است؛ ستون «اندازه ÷ LUT» در جدول جفت‌ها آن را نشان می‌دهد.
-- دیوایس‌هایی که در Vivado نصب نبودند در این مطالعه نیستند؛ برای تکمیل، device support آن‌ها را نصب و `run S02` را دوباره اجرا کنید (نقاط انجام‌شده تکرار نمی‌شوند).
+- The bitstream size is a function of the **physical die**; parts that share a die have the same size despite different resources.
+- "Half the resources = half the size" can only happen by chance; the "Size ÷ LUT" column of the pair table shows this.
+- Devices that were not installed in Vivado are not in this study; to complete it, install their device support and run `run S02` again (finished points are not repeated).
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

@@ -1,46 +1,46 @@
-# S19 — جست‌وجوی هوشمند (هوش مصنوعی) در برابر جست‌وجوی تصادفی برای کمینه کردن بیت‌استریم
+# S19 — Smart search (AI) against random search for minimizing the bitstream
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-آیا یک بهینه‌ساز مبتنی بر مدل جانشین (surrogate، random forest) با همان بودجه‌ی اجرای Vivado، پیکربندی‌ای پیدا می‌کند که بیت‌استریم فشرده‌ی کوچک‌تری (با timing برآورده) نسبت به جست‌وجوی تصادفی و تنظیمات پیش‌فرض بدهد؟
+With the same budget of Vivado runs, does a surrogate-model optimizer (random forest) find a configuration that gives a smaller compressed bitstream (with timing met) than random search and the default settings?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: بهترین نتیجه‌ی هر دو روش از پیکربندی پیش‌فرض کوچک‌تر است.
-- H2: با بودجه‌ی برابر، بهترین نتیجه‌ی AI از بهترین نتیجه‌ی تصادفی کوچک‌تر است.
-- H3: AI زودتر (در دورهای کمتر) به ۹۹٪ بهترین نتیجه می‌رسد.
-- H4: پیکربندی‌های برنده‌ی AI قابل تفسیرند (مثلاً pblock فشرده و هم‌تراز) و با یافته‌های S10 تا S12 سازگارند.
+- H1: The best result of both methods is smaller than the default configuration.
+- H2: With an equal budget, the best AI result is smaller than the best random result.
+- H3: AI reaches 99% of the best result sooner (in fewer rounds).
+- H4: The winning AI configurations are interpretable (for example a compact, aligned pblock) and agree with the findings of S10 to S12.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | پیکربندی پیاده‌سازی: directive سنتز، opt، power_opt، place، phys_opt، route، pblock (fill، ارتفاع، هم‌ترازی، محل). ۸ دور × (۴ AI + ۴ تصادفی)، دور ۰ = پیش‌فرض + ۷ تصادفی. |
-| متغیرهای کنترل | RTL ثابت (طراحی ترکیبی ۳۰٪ LUT با DSP/BRAM/حافظه/SRL)، دیوایس، کلاک ۸ ns، گزینه‌های bitstream. |
-| خروجی‌ها | اندازه‌ی فشرده، WNS، منابع، ستون×CR؛ منحنی بهترین-تا-این‌جا برای هر روش. |
+| Independent variable | Implementation configuration: synthesis directive, opt, power_opt, place, phys_opt, route, pblock (fill, height, alignment, location). 8 rounds × (4 AI + 4 random), round 0 = default + 7 random. |
+| Controlled variables | Fixed RTL (mixed design, 30% LUT with DSP/BRAM/memory/SRL), device, 8 ns clock, bitstream options. |
+| Outputs | Compressed size, WNS, resources, column×CR; best-so-far curve for each method. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-بهینه‌سازی مبتنی بر مدل جانشین (Bayesian optimisation / SMAC) برای تنظیم ابزار FPGA در ادبیات برای timing/مساحت استفاده شده است؛ برای اندازه‌ی بیت‌استریم/زمان کانفیگ نمونه‌ای پیدا نشد.
+Surrogate-model optimization (Bayesian optimisation / SMAC) has been used in the literature to tune FPGA tools for timing/area; no example for bitstream size/configuration time was found.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S19/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S19/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S19 -j 8     # 8 rounds; each round is proposed from the previous results
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

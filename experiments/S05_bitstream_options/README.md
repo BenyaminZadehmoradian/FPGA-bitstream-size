@@ -1,47 +1,47 @@
-# S05 — گزینه‌های تولید بیت‌استریم (عوامل غیر RTL)
+# S05 — Bitstream generation options (non-RTL factors)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-روی **یک** طراحیِ مسیریابی‌شده‌ی ثابت، کدام گزینه‌های `write_bitstream` اندازه را تغییر می‌دهند و چقدر؟
+On **one** fixed routed design, which `write_bitstream` options change the size, and by how much?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: `USERID` و `CONFIGRATE` فقط محتوا را عوض می‌کنند، نه اندازه را.
-- H2: `PERFRAMECRC` اندازه را حدود ۴٪ بزرگ می‌کند (Yan 2017: +۴.۳٪).
-- H3: `DEBUGBITSTREAM` اندازه را به‌شدت بزرگ می‌کند (نوشتن frame به frame).
-- H4: `SPI_BUSWIDTH`، `SPI_32BIT_ADDR` و `CRC=Disable` فقط چند کلمه‌ی فرمان اضافه/کم می‌کنند.
-- H5: رمزنگاری (AES) اندازه را تقریباً ثابت نگه می‌دارد.
+- H1: `USERID` and `CONFIGRATE` change only the content, not the size.
+- H2: `PERFRAMECRC` makes the size about 4% larger (Yan 2017: +4.3%).
+- H3: `DEBUGBITSTREAM` makes the size much larger (frame-by-frame writing).
+- H4: `SPI_BUSWIDTH`, `SPI_32BIT_ADDR` and `CRC=Disable` only add or remove a few command words.
+- H5: Encryption (AES) keeps the size nearly constant.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | گزینه‌ی bitstream (هر variant یک گزینه نسبت به پایه). |
-| متغیرهای کنترل | یک طراحی ثابت (۵۰٪ LUT + ۱۶ BRAM تصادفی) که **یک بار** مسیریابی شده؛ هر variant از یک open_checkpoint تازه نوشته می‌شود تا گزینه‌ها به هم نشت نکنند. |
-| خروجی‌ها | اندازه‌ی `.bin`، اختلاف با پایه (بایت و درصد)، md5. |
+| Independent variable | Bitstream option (each variant one option relative to the base). |
+| Controlled variables | One fixed design (50% LUT + 16 random BRAMs) routed **once**; each variant is written from a fresh open_checkpoint so that options do not leak into each other. |
+| Outputs | `.bin` size, difference from the base (bytes and percent), md5. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG908 پیوست C؛ Yan 2017: per-frame CRC +۴.۳٪.
+UG908 Appendix C; Yan 2017: per-frame CRC +4.3%.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S05/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S05/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S05 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

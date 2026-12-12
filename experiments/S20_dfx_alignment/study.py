@@ -5,20 +5,20 @@ from studylib import header, failures, ok_rows, verdict, pick
 
 META = {
     "id": "S20",
-    "title": "بیت‌استریم partial: ارتفاع و هم‌ترازی pblock، compression و RESET_AFTER_RECONFIG",
+    "title": "Partial bitstream: pblock height and alignment, compression and RESET_AFTER_RECONFIG",
     "flow": "dfx",
     "tcl": "dfx.tcl",
-    "question": "اندازه‌ی partial (و زمان بازپیکربندی) به هم‌ترازی ناحیه با ردیف‌های frame چگونه وابسته است؟ و با compression، آیا محتوای RM هم مهم می‌شود؟",
+    "question": "How does the partial size (and the reconfiguration time) depend on the alignment of the region with the frame rows? And with compression, does the RM content start to matter?",
     "hypotheses": [
-        "H1: بدون compression، همه‌ی RMهای یک pblock partial هم‌اندازه دارند (تکرار S07).",
-        "H2: pblock با نصف ارتفاع CR، اگر داخل یک CR باشد، همان تعداد frame و همان اندازه‌ی partial را دارد که pblock با ارتفاع کامل (frame کل ارتفاع CR را می‌پوشاند).",
-        "H3: pblockی که از مرز CR عبور کند، تعداد frame partial را تقریباً دو برابر می‌کند.",
-        "H4: با compression، اندازه‌ی partial به محتوای RM وابسته می‌شود (RM بزرگ‌تر → partial بزرگ‌تر)؛ blank کوچک‌ترین است.",
-        "H5: RESET_AFTER_RECONFIG اندازه‌ی partial را تغییر می‌دهد (GSR/GRESTORE در partial).",
+        "H1: Without compression, all RMs of one pblock have partials of the same size (repeat of S07).",
+        "H2: A pblock with half a CR height, if inside one CR, has the same number of frames and the same partial size as a pblock with the full height (a frame covers the full height of a CR).",
+        "H3: A pblock that crosses a CR boundary about doubles the number of partial frames.",
+        "H4: With compression, the partial size depends on the RM content (larger RM → larger partial); blank is the smallest.",
+        "H5: RESET_AFTER_RECONFIG changes the partial size (GSR/GRESTORE in the partial).",
     ],
-    "independent": "شکل pblock (ارتفاع ۱ یا ۰٫۵ CR، جابه‌جایی ۰، ۰٫۲۵، ۰٫۵، ۰٫۷۵ CR) × compression × RESET_AFTER_RECONFIG.",
-    "controls": "دیوایس، طراحی static، پهنای pblock (۵۰٪ ستون‌های CR)، RMها (شمارنده، ۴ و ۱۲ lane، blank).",
-    "measured": "اندازه و frame partial و full برای هر RM، md5.",
+    "independent": "pblock shape (height 1 or 0.5 CR, offset 0, 0.25, 0.5, 0.75 CR) × compression × RESET_AFTER_RECONFIG.",
+    "controls": "Device, static design, pblock width (50% of the CR columns), RMs (counter, 4 and 12 lanes, blank).",
+    "measured": "Size and frames of partial and full for each RM, md5.",
 }
 DEVICES = ["xc7a35t", "xc7a50t", "xc7a100t", "xc7z020"]
 RMS = [["cnt", {"LANES": 0}], ["l4", {"LANES": 4, "HETERO": 1}], ["l12", {"LANES": 12, "HETERO": 1}]]
@@ -55,8 +55,8 @@ def report(rows, env):
     part = [r for r in ok if r.get("kind") == "partial"]
     tab = [[r["point"], r.get("pblock_range", "")[:34], r["variant"], lib.fnum(r["bin_bytes"]), lib.fnum(r.get("frames")),
             r.get("bin_md5", "")[:8]] for r in sorted(part, key=lambda r: (r["point"], r["variant"]))]
-    L += ["## ۳. نتایج (partial)", "", lib.md_table(["نقطه", "محدوده‌ی pblock", "RM", "اندازه (B)", "frame", "md5"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 3. Results (partial)", "", lib.md_table(["Point", "pblock range", "RM", "Size (B)", "Frames", "md5"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     by = {}
     for r in part:
         by.setdefault(r["point"], {})[r["variant"]] = lib.to_int(r["bin_bytes"])
@@ -67,18 +67,18 @@ def report(rows, env):
     size = lambda p: min(by.get(p, {}).values()) if by.get(p) else None
     a, h, m = size("r100_o00_u"), size("r050_o00_u"), size("r050_o25_u")
     if a and h:
-        L.append("- **H2**: ارتفاع کامل %s B، نصف (پایین) %s B، نصف (وسط) %s B → %s" % (
+        L.append("- **H2**: full height %s B, half (bottom) %s B, half (middle) %s B → %s" % (
             lib.fnum(a), lib.fnum(h), lib.fnum(m), verdict(a == h and (m is None or m == a))))
     x1, x2 = size("r100_o50_u"), size("r050_o75_u")
     if a and x1:
-        L.append("- **H3**: عبور از مرز CR: ارتفاع کامل %s (%s×)، نصف %s (%s×)" % (
+        L.append("- **H3**: crossing a CR boundary: full height %s (%s×), half %s (%s×)" % (
             lib.fnum(x1), "%.2f" % (x1 / float(a)), lib.fnum(x2), "%.2f" % (x2 / float(a)) if x2 else "—"))
     comp = {p: v for p, v in by.items() if p.endswith("_c")}
     for p, v in sorted(comp.items()):
-        L.append("- **H4** %s: %s" % (p, "، ".join("%s=%s" % (k, lib.fnum(x)) for k, x in sorted(v.items(), key=lambda kv: kv[1]))))
+        L.append("- **H4** %s: %s" % (p, ", ".join("%s=%s" % (k, lib.fnum(x)) for k, x in sorted(v.items(), key=lambda kv: kv[1]))))
     rs = size("r100_o00_u_reset")
     if a and rs:
-        L.append("- **H5**: RESET_AFTER_RECONFIG %s B در برابر %s B (%s)" % (lib.fnum(rs), lib.fnum(a), lib.pct(rs / float(a) - 1, 2)))
-    L += ["", "## ۵. جمع‌بندی", "",
-          "- اگر H2 و H3 تأیید شوند، قاعده‌ی طراحی ساده است: ناحیه‌ی قابل بازپیکربندی را با ردیف‌های clock region هم‌تراز کنید؛ ارتفاع کمتر از یک CR صرفه‌جویی ندارد و عبور از مرز هزینه را دو برابر می‌کند.", ""]
+        L.append("- **H5**: RESET_AFTER_RECONFIG %s B against %s B (%s)" % (lib.fnum(rs), lib.fnum(a), lib.pct(rs / float(a) - 1, 2)))
+    L += ["", "## 5. Summary", "",
+          "- If H2 and H3 hold, the design rule is simple: align the reconfigurable region with the clock-region rows; a height of less than one CR saves nothing, and crossing a boundary doubles the cost.", ""]
     return "\n".join(L + failures(rows))

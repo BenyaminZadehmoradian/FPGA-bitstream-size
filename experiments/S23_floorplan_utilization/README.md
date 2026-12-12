@@ -1,45 +1,45 @@
-# S23 — floorplan در برابر utilization و دیوایس: پنجره‌ی کارایی جایابی آگاه از پیکربندی
+# S23 — Floorplan against utilization and device: the working window of configuration-aware placement
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-سود pblock هم‌تراز (S10، ۱۲ تا ۴۰٪ در طراحی‌های ۵ تا ۱۲٪) با بزرگ شدن طراحی چه می‌شود؟ آیا روی دیوایس بزرگ‌تر 7-series و UltraScale+ هم برقرار است؟ (S03: اندازه‌ی فشرده‌ی جایابی آزاد از حدود ۴۲٪ LUT اشباع می‌شود.)
+What happens to the gain of an aligned pblock (S10, 12 to 40% in designs of 5 to 12%) as the design grows? Does it hold on a larger 7-series device and on UltraScale+? (S03: the compressed size of free placement saturates from about 42% LUT.)
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: در هر utilization، pblock هم‌تراز کوچک‌تر یا برابر جایابی آزاد است.
-- H2: سود نسبی با utilization کم می‌شود و نزدیک اشباع (> ۴۵٪ LUT) به صفر می‌رسد، چون جایابی آزاد هم همه‌ی ستون‌ها را لمس می‌کند.
-- H3: pblock با کمینه‌ی ردیف‌های CR (هم‌تراز) از pblock تمام‌ارتفاع کوچک‌تر یا برابر است.
-- H4: روی دیوایس بزرگ‌تر (xc7a200t) سود نسبی در همان utilization بیشتر است (ستون‌های بیشتری خالی می‌ماند).
+- H1: At every utilization, an aligned pblock is smaller than or equal to free placement.
+- H2: The relative gain decreases with utilization and reaches zero near saturation (> 45% LUT), because free placement also touches all columns.
+- H3: A pblock with the minimum number of CR rows (aligned) is smaller than or equal to a full-height pblock.
+- H4: On a larger device (xc7a200t) the relative gain at the same utilization is larger (more columns remain empty).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | utilization (۵ تا ۶۰٪ LUT) × جایابی (آزاد، pblock تمام‌ارتفاع، pblock با کمینه‌ی ردیف CR) × دیوایس (xc7a100t، xc7a200t، xczu3eg). |
-| متغیرهای کنترل | RTL (lane ناهمگن)، کلاک ۱۰ ns، directiveهای پیش‌فرض، fill = ۰٫۸۵. |
-| خروجی‌ها | اندازه‌ی فشرده، frame غیرصفر، ستون×CR، WNS. |
+| Independent variable | Utilization (5 to 60% LUT) × placement (free, full-height pblock, pblock with minimum CR rows) × device (xc7a100t, xc7a200t, xczu3eg). |
+| Controlled variables | RTL (heterogeneous lanes), 10 ns clock, default directives, fill = 0.85. |
+| Outputs | Compressed size, non-zero frames, column×CR, WNS. |
 | flow | `build` (`experiments/common/build.tcl`) |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-S03 (اشباع اندازه‌ی فشرده از حدود ۴۲٪ LUT)؛ S10؛ Tan و DeMara 2006 فقط طراحی‌های کوچک.
+S03 (compressed size saturates from about 42% LUT); S10; Tan and DeMara 2006 only small designs.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S23/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S23/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S23 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

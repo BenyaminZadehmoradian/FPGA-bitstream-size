@@ -5,17 +5,17 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat
 
 META = {
     "id": "S13",
-    "title": "جاروب قید کلاک (فشار timing)",
+    "title": "Clock-constraint sweep (timing pressure)",
     "flow": "build",
-    "question": "وقتی RTL ثابت است و فقط قید کلاک سخت‌تر می‌شود، اندازه‌ی فشرده چگونه تغییر می‌کند (تکثیر رجیستر، پخش منطق، مسیرهای بلندتر)؟",
+    "question": "When the RTL is fixed and only the clock constraint becomes tighter, how does the compressed size change (register replication, spread logic, longer routes)?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده ثابت است.",
-        "H2: با سخت‌تر شدن قید، اندازه‌ی فشرده رشد می‌کند (Spearman مثبت بین فرکانس و اندازه).",
-        "H3: بدون قید کلاک، اندازه‌ی فشرده نزدیک به قید آسان (۲۰ ns) است.",
+        "H1: The uncompressed size is constant.",
+        "H2: As the constraint becomes tighter, the compressed size grows (positive Spearman between frequency and size).",
+        "H3: Without a clock constraint, the compressed size is close to the easy constraint (20 ns).",
     ],
-    "independent": "دوره‌ی کلاک: بدون قید، ۲۰، ۱۰، ۸، ۶، ۵، ۴، ۳٫۳، ۲٫۵ ns.",
-    "controls": "RTL (ترکیبی مصنوعی و ترکیب واقعی)، دیوایس، گزینه‌های پیش‌فرض.",
-    "measured": "WNS، TNS، LUT/FF، ستون×CR، اندازه‌ی بدون/با compression.",
+    "independent": "Clock period: no constraint, 20, 10, 8, 6, 5, 4, 3.3, 2.5 ns.",
+    "controls": "RTL (synthetic mix and real combination), device, default options.",
+    "measured": "WNS, TNS, LUT/FF, column×CR, size without/with compression.",
 }
 DEVICES = DEV7
 PERIODS = [0, 20, 10, 8, 6, 5, 4, 3.3, 2.5]
@@ -52,7 +52,7 @@ def report(rows, env):
     by_d = {}
     for x in recs:
         by_d.setdefault(x["a"].get("design"), []).append(x)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     for d, xs in sorted(by_d.items()):
         base = next((x for x in xs if lib.to_float(x["a"].get("period_ns")) == 20 and x["cb"]), None)
         for x in xs:
@@ -64,10 +64,10 @@ def report(rows, env):
         c = [x for x in xs if x["cb"] and lib.to_float(x["a"].get("mhz"))]
         if len(c) >= 4:
             r = spearman([lib.to_float(x["a"]["mhz"]) for x in c], [x["cb"] for x in c])
-            L.append("- **H2** Spearman(فرکانس، اندازه‌ی فشرده) = %s → %s" % (
+            L.append("- **H2** Spearman(frequency, compressed size) = %s → %s" % (
                 "%.3f" % r if r is not None else "—", "✅" if r and r > 0.5 else "❌/⚪"))
         n = next((x for x in xs if not lib.to_float(x["a"].get("period_ns")) and x["cb"]), None)
         if n and base:
-            L.append("- **H3** بدون قید در برابر ۲۰ ns: %s" % lib.pct(n["cb"] / float(base["cb"]) - 1, 2))
+            L.append("- **H3** no constraint against 20 ns: %s" % lib.pct(n["cb"] / float(base["cb"]) - 1, 2))
         L.append("")
     return "\n".join(L + failures(rows))

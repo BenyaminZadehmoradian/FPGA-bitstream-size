@@ -1,45 +1,45 @@
-# S08 — زمان کانفیگ: مدل datasheet و `calc_config_time`
+# S08 — Configuration time: datasheet model and `calc_config_time`
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-با اندازه‌های واقعی همین طراحی، زمان کانفیگ کامل برای رابط‌های مختلف چقدر است، و compression چه سهمی از آن را کم می‌کند وقتی بخش ثابت (`TPL`) را هم حساب کنیم؟
+With the real sizes of this design, what is the full configuration time for different interfaces, and how much of it does compression remove when the fixed part (`TPL`) is included?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: بدون compression، زمان کانفیگ برای همه‌ی طراحی‌های یک دیوایس یکسان است (چون اندازه یکسان است) — از S01 نتیجه می‌شود و این‌جا با `calc_config_time` چک می‌شود.
-- H2: سود زمانی compression از سود اندازه‌ای کمتر است، چون `TPL` ثابت است؛ و هر چه رابط سریع‌تر باشد، این اختلاف بیشتر می‌شود.
-- H3: `calc_config_time` (اگر در این نسخه‌ی Vivado موجود باشد) با مدل `TPL + bits/(width × f)` سازگار است.
+- H1: Without compression, the configuration time is the same for all designs of one device (because the size is the same); this follows from S01 and is checked here with `calc_config_time`.
+- H2: The time gain of compression is smaller than its size gain because `TPL` is fixed; the faster the interface, the larger this difference.
+- H3: `calc_config_time` (if available in this Vivado version) agrees with the model `TPL + bits/(width × f)`.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | دیوایس × حالت کانفیگ (SPIx1، SPIx4، BPI16، SelectMAP32) × compression. |
-| متغیرهای کنترل | RTL (۳۰٪ LUT ناهمگن + شمارنده)، Vivado، directiveها. |
-| خروجی‌ها | اندازه‌ی بیت‌استریم، `calc_config_time` (typical/min/max، با clk_freq و POR ramp) برای هر CONFIG_MODE، زمان مدل datasheet. |
+| Independent variable | Device × configuration mode (SPIx1, SPIx4, BPI16, SelectMAP32) × compression. |
+| Controlled variables | RTL (30% heterogeneous LUT + counter), Vivado, directives. |
+| Outputs | Bitstream size, `calc_config_time` (typical/min/max, with clk_freq and POR ramp) for each CONFIG_MODE, datasheet model time. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a100t`, `xc7a200t`, `xc7z020`, `xc7k160t`, `xcau25p`, `xcku3p`, `xczu3eg` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a100t`, `xc7a200t`, `xc7z020`, `xc7k160t`, `xcau25p`, `xcku3p`, `xczu3eg` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG470/UG570 (calc_config_time)؛ DS181–183، DS922/923/925 (TPL/TPOR)؛ Meyer 2011.
+UG470/UG570 (calc_config_time); DS181–183, DS922/923/925 (TPL/TPOR); Meyer 2011.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S08/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S08/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S08 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

@@ -1,46 +1,46 @@
-# S22 — جست‌وجوی هوشمند (AI) در برابر تصادفی — نسخه‌ی ۲ با ۳ تکرار مستقل
+# S22 — Smart search (AI) against random — version 2 with 3 independent replicates
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-با مدل جانشین random forest، طراحی کوچک‌تر (۱۲٪ LUT) که floorplan در آن شدنی است، و پیش‌بررسی شدنی بودن برای هر دو روش، آیا AI با بودجه‌ی برابر بهتر از جست‌وجوی تصادفی است؟ (۳ تکرار مستقل)
+With a random-forest surrogate model, a smaller design (12% LUT) in which a floorplan is feasible, and a feasibility pre-check for both methods, is AI better than random search with an equal budget? (3 independent replicates)
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: در هر تکرار، بهترین نتیجه‌ی هر دو روش کوچک‌تر از پیکربندی پیش‌فرض است.
-- H2: در اکثر تکرارها (≥ ۲ از ۳) بهترین نتیجه‌ی AI کوچک‌تر یا برابر تصادفی است.
-- H3: AI در میانگین زودتر به نتیجه‌ی خوب (۱٪ بهترین آن تکرار) می‌رسد.
-- H4: پیکربندی‌های برنده pblock فشرده و هم‌تراز دارند (سازگار با S10).
+- H1: In each replicate, the best result of both methods is smaller than the default configuration.
+- H2: In most replicates (≥ 2 of 3) the best AI result is smaller than or equal to random.
+- H3: On average, AI reaches a good result (within 1% of the best of that replicate) sooner.
+- H4: The winning configurations have a compact, aligned pblock (consistent with S10).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | روش (AI / تصادفی) × تکرار (۳ seed) × دور (۶). |
-| متغیرهای کنترل | RTL ثابت (ترکیبی ۱۲٪ LUT با DSP/BRAM/حافظه/SRL)، xc7a35t، کلاک ۸ ns، فضای جست‌وجوی S19. |
-| خروجی‌ها | اندازه‌ی فشرده، WNS، ستون×CR؛ منحنی بهترین-تا-این‌جا برای هر روش و تکرار. |
+| Independent variable | Method (AI / random) × replicate (3 seeds) × round (6). |
+| Controlled variables | Fixed RTL (mixed, 12% LUT with DSP/BRAM/memory/SRL), xc7a35t, 8 ns clock, the search space of S19. |
+| Outputs | Compressed size, WNS, column×CR; best-so-far curve for each method and replicate. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-S19 (نسخه‌ی ۱، AI بدتر از تصادفی)؛ بهینه‌سازی مبتنی بر مدل جانشین (SMAC/BO).
+S19 (version 1, AI worse than random); surrogate-model optimization (SMAC/BO).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S22/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S22/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S22 -j 8     # 18 rounds; each round is proposed from the previous results
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

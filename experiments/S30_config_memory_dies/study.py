@@ -15,17 +15,17 @@ from studylib import build_point, header, by_point, resources, lanes_for, COMPRE
 
 META = {
     "id": "S30",
-    "title": "مدل حافظه‌ی پیکربندی و بازنویسی فایل فشرده روی دای‌های دیگر 7-series (ایده‌های ۹ و ۱۰)",
+    "title": "Configuration-memory model and re-packing of the compressed file on other 7-series dies (ideas 9 and 10)",
     "flow": "build",
-    "question": "آیا مدل نرم‌افزاری حافظه‌ی پیکربندی و بازنویسی فایل فشرده، که روی xc7a35t درست بود، روی دای‌های دیگر 7-series (Spartan-7، Artix-7 بزرگ‌تر، Zynq-7000، Kintex-7) هم دقیقاً درست است و همان کاهش اندازه را می‌دهد؟",
+    "question": "Is the software model of the configuration memory and the re-packing of the compressed file, which was exact on xc7a35t, also exact on other 7-series dies (Spartan-7, larger Artix-7, Zynq-7000, Kintex-7), and does it give the same size reduction?",
     "hypotheses": [
-        "H1: برای هر دای، بازپخش فایل غیرفشرده و فایل فشرده‌ی Vivado دقیقاً همان محتوای حافظه را می‌دهد.",
-        "H2: فایل بازنویسی‌شده (keep_zero) همان حافظه را می‌دهد و از فایل فشرده‌ی Vivado کوچک‌تر است.",
-        "H3: با رد کردن frameهای صفر (skip_zero) کاهش بیشتر است و با سهم frameهای خالی رشد می‌کند.",
+        "H1: For each die, replaying the uncompressed file and Vivado's compressed file gives exactly the same memory content.",
+        "H2: The re-packed file (keep_zero) gives the same memory and is smaller than Vivado's compressed file.",
+        "H3: Skipping zero frames (skip_zero) gives a larger reduction that grows with the share of empty frames.",
     ],
-    "independent": "دای (xc7s50، xc7a100t، xc7a200t، xc7z020، xc7k70t؛ هرکدام نصب باشد) × ۶ طراحی S01.",
-    "controls": "RTL و پارامترهای S01 (نسبت به منابع هر دیوایس)، نسخه‌ی Vivado، directiveهای پیش‌فرض.",
-    "measured": "اندازه‌ی v_u.bin، v_c.bin و v_dbg.bin؛ بازپخش و بازنویسی با tools/cfgmem7.py بعد از اجرا.",
+    "independent": "Die (xc7s50, xc7a100t, xc7a200t, xc7z020, xc7k70t; whichever is installed) × 6 S01 designs.",
+    "controls": "RTL and parameters of S01 (relative to the resources of each device), Vivado version, default directives.",
+    "measured": "Size of v_u.bin, v_c.bin and v_dbg.bin; replay and re-packing with tools/cfgmem7.py after the run.",
 }
 
 DEVICES = ["xc7s50", "xc7a100t", "xc7a200t", "xc7z020", "xc7k70t"]
@@ -65,7 +65,7 @@ def report(rows, env):
         tab.append([p, u[p].get("part", ""), lib.fnum(lib.to_int(u[p]["bin_bytes"])),
                     lib.fnum(lib.to_int(c[p]["bin_bytes"])) if p in c else "—",
                     lib.fnum(lib.to_int(d[p]["bin_bytes"])) if p in d else "—"])
-    L += ["## نتایج Vivado", "", lib.md_table(["نقطه", "پارت", "u (B)", "c (B)", "debug (B)"], tab), "",
-          "بازپخش و بازنویسی: `python3 -I experiments/analysis/repack_study.py --dies work/S30 "
-          "results/S30_config_memory_dies` (نتیجه در `repack.csv` و `repack.md` همین پوشه).", ""]
+    L += ["## Vivado results", "", lib.md_table(["Point", "Part", "u (B)", "c (B)", "debug (B)"], tab), "",
+          "Replay and re-packing: `python3 -I experiments/analysis/repack_study.py --dies work/S30 "
+          "results/S30_config_memory_dies` (results in `repack.csv` and `repack.md` in this folder).", ""]
     return "\n".join(L)

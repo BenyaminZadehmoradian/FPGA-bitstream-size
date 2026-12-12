@@ -10,19 +10,19 @@ from studylib import (point2, header, failures, pick, resources, mixed_generics,
 
 META = {
     "id": "S19",
-    "title": "جست‌وجوی هوشمند (هوش مصنوعی) در برابر جست‌وجوی تصادفی برای کمینه کردن بیت‌استریم",
+    "title": "Smart search (AI) against random search for minimizing the bitstream",
     "flow": "build",
     "adaptive": {"rounds": 8},
-    "question": "آیا یک بهینه‌ساز مبتنی بر مدل جانشین (surrogate، random forest) با همان بودجه‌ی اجرای Vivado، پیکربندی‌ای پیدا می‌کند که بیت‌استریم فشرده‌ی کوچک‌تری (با timing برآورده) نسبت به جست‌وجوی تصادفی و تنظیمات پیش‌فرض بدهد؟",
+    "question": "With the same budget of Vivado runs, does a surrogate-model optimizer (random forest) find a configuration that gives a smaller compressed bitstream (with timing met) than random search and the default settings?",
     "hypotheses": [
-        "H1: بهترین نتیجه‌ی هر دو روش از پیکربندی پیش‌فرض کوچک‌تر است.",
-        "H2: با بودجه‌ی برابر، بهترین نتیجه‌ی AI از بهترین نتیجه‌ی تصادفی کوچک‌تر است.",
-        "H3: AI زودتر (در دورهای کمتر) به ۹۹٪ بهترین نتیجه می‌رسد.",
-        "H4: پیکربندی‌های برنده‌ی AI قابل تفسیرند (مثلاً pblock فشرده و هم‌تراز) و با یافته‌های S10 تا S12 سازگارند.",
+        "H1: The best result of both methods is smaller than the default configuration.",
+        "H2: With an equal budget, the best AI result is smaller than the best random result.",
+        "H3: AI reaches 99% of the best result sooner (in fewer rounds).",
+        "H4: The winning AI configurations are interpretable (for example a compact, aligned pblock) and agree with the findings of S10 to S12.",
     ],
-    "independent": "پیکربندی پیاده‌سازی: directive سنتز، opt، power_opt، place، phys_opt، route، pblock (fill، ارتفاع، هم‌ترازی، محل). ۸ دور × (۴ AI + ۴ تصادفی)، دور ۰ = پیش‌فرض + ۷ تصادفی.",
-    "controls": "RTL ثابت (طراحی ترکیبی ۳۰٪ LUT با DSP/BRAM/حافظه/SRL)، دیوایس، کلاک ۸ ns، گزینه‌های bitstream.",
-    "measured": "اندازه‌ی فشرده، WNS، منابع، ستون×CR؛ منحنی بهترین-تا-این‌جا برای هر روش.",
+    "independent": "Implementation configuration: synthesis directive, opt, power_opt, place, phys_opt, route, pblock (fill, height, alignment, location). 8 rounds × (4 AI + 4 random), round 0 = default + 7 random.",
+    "controls": "Fixed RTL (mixed design, 30% LUT with DSP/BRAM/memory/SRL), device, 8 ns clock, bitstream options.",
+    "measured": "Compressed size, WNS, resources, column×CR; best-so-far curve for each method.",
 }
 DEVICES = DEV7_SMALL
 PER_ARM = 4
@@ -229,9 +229,9 @@ def report(rows, env):
     L = header(META, env, rows)
     obs = [o for o in objective(rows) if o.get("x")]
     default = next((o for o in obs if o["pid"] == "r00_init_0"), None)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     if not obs:
-        return "\n".join(L + ["هنوز نتیجه‌ای نیست."] + failures(rows))
+        return "\n".join(L + ["No results yet."] + failures(rows))
     rounds = sorted({o["round"] for o in obs if o["round"] is not None})
     tab = []
     curves = {}
@@ -246,28 +246,28 @@ def report(rows, env):
         curves[arm] = cur
     for i, r in enumerate(rounds):
         tab.append([r, lib.fnum(curves["ai"][i]), lib.fnum(curves["rand"][i])])
-    L += ["**بهترین اندازه‌ی فشرده‌ی تا این دور (B؛ نقاط ناموفق یا با WNS<0 جریمه شده‌اند):**", "",
-          lib.md_table(["دور", "AI", "تصادفی"], tab), ""]
+    L += ["**Best compressed size so far by round (B; failed points or points with WNS<0 are penalized):**", "",
+          lib.md_table(["Round", "AI", "Random"], tab), ""]
     feas = sorted((o for o in obs if o["feasible"]), key=lambda o: o["cb"])
-    L += ["**۱۰ پیکربندی برتر (با timing برآورده):**", "",
-          lib.md_table(["نقطه", "روش", "دور", "اندازه (B)", "WNS", "پیکربندی"],
+    L += ["**Top 10 configurations (timing met):**", "",
+          lib.md_table(["Point", "Method", "Round", "Size (B)", "WNS", "Configuration"],
                        [[o["pid"], o["arm"], o["round"], lib.fnum(o["cb"]), lib.fnum(o["wns"], 3), o["x"][:150]] for o in feas[:10]]), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 4. Hypothesis checks", ""]
     if default and default["feasible"]:
         for arm in ("ai", "rand"):
             b = min([o["cb"] for o in feas if o["arm"] in (arm, "init")] or [None]) if feas else None
             if b:
-                L.append("- **H1** (%s): بهترین %s B در برابر پیش‌فرض %s B → %s" % (
+                L.append("- **H1** (%s): best %s B against default %s B → %s" % (
                     arm, lib.fnum(b), lib.fnum(default["cb"]), lib.pct(b / default["cb"] - 1, 2)))
     if curves.get("ai") and curves.get("rand"):
         a, r = curves["ai"][-1], curves["rand"][-1]
-        L.append("- **H2**: AI %s B، تصادفی %s B → %s (%s)" % (lib.fnum(a), lib.fnum(r), "✅" if a < r else "❌", lib.pct(a / r - 1, 2)))
+        L.append("- **H2**: AI %s B, random %s B → %s (%s)" % (lib.fnum(a), lib.fnum(r), "✅" if a < r else "❌", lib.pct(a / r - 1, 2)))
         target = min(a, r) * 1.01
         first = {arm: next((rounds[i] for i, v in enumerate(curves[arm]) if v <= target), None) for arm in ("ai", "rand")}
-        L.append("- **H3**: اولین دوری که به ۱٪ بهترین رسید: AI = %s، تصادفی = %s" % (first["ai"], first["rand"]))
+        L.append("- **H3**: first round that came within 1%% of the best: AI = %s, random = %s" % (first["ai"], first["rand"]))
     if feas:
-        L.append("- **H4**: پیکربندی برنده: `%s`" % feas[0]["x"])
-    L += ["", "## ۵. جمع‌بندی", "",
-          "- این مطالعه پاسخ تجربی به «آیا هوش مصنوعی کمک می‌کند؟» است: با بودجه‌ی برابر اجرای Vivado، مدل جانشین + انتخاب هوشمند را با تصادفی مقایسه می‌کند.",
-          "- برای اعتبار آماری، این مطالعه را می‌توان با seedهای دیگر تکرار کرد (تغییر `1000 + k` در `propose`).", ""]
+        L.append("- **H4**: winning configuration: `%s`" % feas[0]["x"])
+    L += ["", "## 5. Summary", "",
+          "- This study is an empirical answer to \"does AI help?\": with an equal budget of Vivado runs, it compares a surrogate model + smart selection with random search.",
+          "- For statistical validity, this study can be repeated with other seeds (change `1000 + k` in `propose`).", ""]
     return "\n".join(L + failures(rows))

@@ -1,39 +1,39 @@
-# S13 — جاروب قید کلاک (فشار timing)
+# S13 — Clock-constraint sweep (timing pressure)
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S13`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S13`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** وقتی RTL ثابت است و فقط قید کلاک سخت‌تر می‌شود، اندازه‌ی فشرده چگونه تغییر می‌کند (تکثیر رجیستر، پخش منطق، مسیرهای بلندتر)؟
+**Question:** When the RTL is fixed and only the clock constraint becomes tighter, how does the compressed size change (register replication, spread logic, longer routes)?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده ثابت است.
-- H2: با سخت‌تر شدن قید، اندازه‌ی فشرده رشد می‌کند (Spearman مثبت بین فرکانس و اندازه).
-- H3: بدون قید کلاک، اندازه‌ی فشرده نزدیک به قید آسان (۲۰ ns) است.
+- H1: The uncompressed size is constant.
+- H2: As the constraint becomes tighter, the compressed size grows (positive Spearman between frequency and size).
+- H3: Without a clock constraint, the compressed size is close to the easy constraint (20 ns).
 
-**متغیر مستقل:** دوره‌ی کلاک: بدون قید، ۲۰، ۱۰، ۸، ۶، ۵، ۴، ۳٫۳، ۲٫۵ ns.
+**Independent variable:** Clock period: no constraint, 20, 10, 8, 6, 5, 4, 3.3, 2.5 ns.
 
-**متغیرهای ثابت (کنترل):** RTL (ترکیبی مصنوعی و ترکیب واقعی)، دیوایس، گزینه‌های پیش‌فرض.
+**Fixed (controlled) variables:** RTL (synthetic mix and real combination), device, default options.
 
-**خروجی‌های اندازه‌گیری‌شده:** WNS، TNS، LUT/FF، ستون×CR، اندازه‌ی بدون/با compression.
+**Measured outputs:** WNS, TNS, LUT/FF, column×CR, size without/with compression.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-28T22:48:05 / 2026-10-28T23:21:15 |
-| نقاط اجراشده (موفق/کل) | 18 / 18 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-28T22:48:05 / 2026-10-28T23:21:15 |
+| Points run (successful/total) | 18 / 18 |
 
-## ۳. نتایج
+## 3. Results
 
 ### `real`
 
-| نقطه | period_ns | mhz | m_tns | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | period_ns | mhz | m_tns | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | real_none | 0 | 0 |  | 12,504 | 10,021 | 0.0 | 0 | — | 132.944 | 36.8% | 226 | 1,663,240 | -4.93% | 403 |
 | real_20ns | 20 | 50.0 | 0.000 | 12,329 | 10,021 | 0.0 | 0 | 5.287 | 0.175 | 39.2% | 236 | 1,749,424 | 0.00% | 522 |
@@ -45,26 +45,26 @@
 | real_10ns | 10 | 100.0 | -131.227 | 12,423 | 10,021 | 0.0 | 0 | -1.975 | 0.268 | 38.1% | 230 | 1,711,388 | -2.17% | 717 |
 | real_8ns | 8 | 125.0 | -7781.222 | 12,861 | 10,021 | 0.0 | 0 | -4.214 | 0.314 | 39.6% | 243 | 1,767,232 | 1.02% | 810 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | -0.177 | 9 |
-| frame غیرصفر | 1.000 | 9 |
-| ستون×CR جایابی | 0.998 | 9 |
-| ستون×CR مسیریابی | 0.997 | 9 |
-| ستون×CR کل | 0.997 | 9 |
+| Non-zero frames | 1.000 | 9 |
+| Placement column×CR | 0.998 | 9 |
+| Routing column×CR | 0.997 | 9 |
+| Total column×CR | 0.997 | 9 |
 | WNS | 0.241 | 8 |
-| توان | -0.094 | 9 |
+| Power | -0.094 | 9 |
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (3,825,788)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 49.60% (1,278,608 تا 1,912,824 B)
-  - کوچک‌ترین: `real_3p3ns`؛ بزرگ‌ترین: `real_4ns`.
-  - کوچک‌ترین با timing برآورده (WNS ≥ 0): `real_20ns` = 1,749,424 B.
-- **H2** Spearman(فرکانس، اندازه‌ی فشرده) = -0.167 → ❌/⚪
-- **H3** بدون قید در برابر ۲۰ ns: -4.93%
+- **H1 – constant uncompressed size:** ✅ confirmed (3,825,788)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 49.60% (1,278,608 to 1,912,824 B)
+  - Smallest: `real_3p3ns`; largest: `real_4ns`.
+  - Smallest with timing met (WNS ≥ 0): `real_20ns` = 1,749,424 B.
+- **H2** Spearman(frequency, compressed size) = -0.167 → ❌/⚪
+- **H3** no constraint against 20 ns: -4.93%
 
 ### `syn`
 
-| نقطه | period_ns | mhz | m_tns | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | period_ns | mhz | m_tns | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | syn_none | 0 | 0 |  | 11,648 | 11,438 | 10.0 | 16 | — | 455.591 | 38.0% | 219 | 1,708,624 | 4.04% | 311 |
 | syn_10ns | 10 | 100.0 | 0.000 | 10,328 | 11,438 | 10.0 | 16 | 0.944 | 0.629 | 36.3% | 205 | 1,635,668 | -0.41% | 456 |
@@ -76,24 +76,24 @@
 | syn_2p5ns | 2.5 | 400.0 | -7213.727 | 11,886 | 11,473 | 10.0 | 16 | -4.796 | 2.321 | 31.4% | 178 | 1,457,868 | -11.23% | 752 |
 | syn_3p3ns | 3.3 | 303.0 | -3015.635 | 10,931 | 11,441 | 10.0 | 16 | -3.688 | 1.769 | 30.9% | 179 | 1,437,172 | -12.49% | 798 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.007 | 9 |
 | FF | -0.359 | 9 |
-| frame غیرصفر | 0.999 | 9 |
-| ستون×CR جایابی | 0.995 | 9 |
-| ستون×CR مسیریابی | 0.989 | 9 |
-| ستون×CR کل | 0.989 | 9 |
+| Non-zero frames | 0.999 | 9 |
+| Placement column×CR | 0.995 | 9 |
+| Routing column×CR | 0.989 | 9 |
+| Total column×CR | 0.989 | 9 |
 | WNS | 0.610 | 8 |
-| توان | 0.444 | 9 |
+| Power | 0.444 | 9 |
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (3,825,788)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 33.72% (1,277,772 تا 1,708,624 B)
-  - کوچک‌ترین: `syn_4ns`؛ بزرگ‌ترین: `syn_none`.
-  - کوچک‌ترین با timing برآورده (WNS ≥ 0): `syn_8ns` = 1,537,164 B.
-- **H2** Spearman(فرکانس، اندازه‌ی فشرده) = -0.714 → ❌/⚪
-- **H3** بدون قید در برابر ۲۰ ns: 4.04%
+- **H1 – constant uncompressed size:** ✅ confirmed (3,825,788)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 33.72% (1,277,772 to 1,708,624 B)
+  - Smallest: `syn_4ns`; largest: `syn_none`.
+  - Smallest with timing met (WNS ≥ 0): `syn_8ns` = 1,537,164 B.
+- **H2** Spearman(frequency, compressed size) = -0.714 → ❌/⚪
+- **H3** no constraint against 20 ns: 4.04%
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

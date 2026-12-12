@@ -1,39 +1,39 @@
-# S20 — بیت‌استریم partial: ارتفاع و هم‌ترازی pblock، compression و RESET_AFTER_RECONFIG
+# S20 — Partial bitstream: pblock height and alignment, compression and RESET_AFTER_RECONFIG
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S20`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S20`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** اندازه‌ی partial (و زمان بازپیکربندی) به هم‌ترازی ناحیه با ردیف‌های frame چگونه وابسته است؟ و با compression، آیا محتوای RM هم مهم می‌شود؟
+**Question:** How does the partial size (and the reconfiguration time) depend on the alignment of the region with the frame rows? And with compression, does the RM content start to matter?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: بدون compression، همه‌ی RMهای یک pblock partial هم‌اندازه دارند (تکرار S07).
-- H2: pblock با نصف ارتفاع CR، اگر داخل یک CR باشد، همان تعداد frame و همان اندازه‌ی partial را دارد که pblock با ارتفاع کامل (frame کل ارتفاع CR را می‌پوشاند).
-- H3: pblockی که از مرز CR عبور کند، تعداد frame partial را تقریباً دو برابر می‌کند.
-- H4: با compression، اندازه‌ی partial به محتوای RM وابسته می‌شود (RM بزرگ‌تر → partial بزرگ‌تر)؛ blank کوچک‌ترین است.
-- H5: RESET_AFTER_RECONFIG اندازه‌ی partial را تغییر می‌دهد (GSR/GRESTORE در partial).
+- H1: Without compression, all RMs of one pblock have partials of the same size (repeat of S07).
+- H2: A pblock with half a CR height, if inside one CR, has the same number of frames and the same partial size as a pblock with the full height (a frame covers the full height of a CR).
+- H3: A pblock that crosses a CR boundary about doubles the number of partial frames.
+- H4: With compression, the partial size depends on the RM content (larger RM → larger partial); blank is the smallest.
+- H5: RESET_AFTER_RECONFIG changes the partial size (GSR/GRESTORE in the partial).
 
-**متغیر مستقل:** شکل pblock (ارتفاع ۱ یا ۰٫۵ CR، جابه‌جایی ۰، ۰٫۲۵، ۰٫۵، ۰٫۷۵ CR) × compression × RESET_AFTER_RECONFIG.
+**Independent variable:** pblock shape (height 1 or 0.5 CR, offset 0, 0.25, 0.5, 0.75 CR) × compression × RESET_AFTER_RECONFIG.
 
-**متغیرهای ثابت (کنترل):** دیوایس، طراحی static، پهنای pblock (۵۰٪ ستون‌های CR)، RMها (شمارنده، ۴ و ۱۲ lane، blank).
+**Fixed (controlled) variables:** Device, static design, pblock width (50% of the CR columns), RMs (counter, 4 and 12 lanes, blank).
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه و frame partial و full برای هر RM، md5.
+**Measured outputs:** Size and frames of partial and full for each RM, md5.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-29T01:24:48 / 2026-10-29T01:38:24 |
-| نقاط اجراشده (موفق/کل) | 11 / 11 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-29T01:24:48 / 2026-10-29T01:38:24 |
+| Points run (successful/total) | 11 / 11 |
 
-## ۳. نتایج (partial)
+## 3. Results (partial)
 
-| نقطه | محدوده‌ی pblock | RM | اندازه (B) | frame | md5 |
+| Point | pblock range | RM | Size (B) | Frames | md5 |
 |---|---|---|---|---|---|
 | r050_o00_c | SLICE_X43Y50:SLICE_X57Y74 | blank | 49,080 | 43 | 5268e688 |
 | r050_o00_c | SLICE_X43Y50:SLICE_X57Y74 | cnt | 53,040 | 54 | 8e6aff59 |
@@ -80,22 +80,22 @@
 | r100_o50_u | SLICE_X43Y75:SLICE_X57Y124 | l12 | 435,928 | 1,078 | cd06267c |
 | r100_o50_u | SLICE_X43Y75:SLICE_X57Y124 | l4 | 435,928 | 1,078 | 31235ca2 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- **H1**: ✅ تأیید شد
-- **H2**: ارتفاع کامل 325,168 B، نصف (پایین) 325,168 B، نصف (وسط) 325,168 B → ✅ تأیید شد
-- **H3**: عبور از مرز CR: ارتفاع کامل 435,928 (1.34×)، نصف 435,928 (1.34×)
-- **H4** r050_o00_c: blank=49,080، cnt=53,040، l4=148,512، l12=159,056
-- **H4** r050_o25_c: blank=53,568، cnt=56,272، l4=156,236، l12=162,060
-- **H4** r050_o75_c: blank=62,184، cnt=65,264، l4=190,240، l12=233,092
-- **H4** r100_o00_c: blank=49,080، cnt=53,040، l4=135,724، l12=156,168
-- **H4** r100_o50_c: blank=61,608، cnt=65,824، l4=148,792، l12=229,576
-- **H5**: RESET_AFTER_RECONFIG 378,596 B در برابر 325,168 B (16.43%)
+- **H1**: ✅ confirmed
+- **H2**: full height 325,168 B, half (bottom) 325,168 B, half (middle) 325,168 B → ✅ confirmed
+- **H3**: crossing a CR boundary: full height 435,928 (1.34×), half 435,928 (1.34×)
+- **H4** r050_o00_c: blank=49,080, cnt=53,040, l4=148,512, l12=159,056
+- **H4** r050_o25_c: blank=53,568, cnt=56,272, l4=156,236, l12=162,060
+- **H4** r050_o75_c: blank=62,184, cnt=65,264, l4=190,240, l12=233,092
+- **H4** r100_o00_c: blank=49,080, cnt=53,040, l4=135,724, l12=156,168
+- **H4** r100_o50_c: blank=61,608, cnt=65,824, l4=148,792, l12=229,576
+- **H5**: RESET_AFTER_RECONFIG 378,596 B against 325,168 B (16.43%)
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- اگر H2 و H3 تأیید شوند، قاعده‌ی طراحی ساده است: ناحیه‌ی قابل بازپیکربندی را با ردیف‌های clock region هم‌تراز کنید؛ ارتفاع کمتر از یک CR صرفه‌جویی ندارد و عبور از مرز هزینه را دو برابر می‌کند.
+- If H2 and H3 hold, the design rule is simple: align the reconfigurable region with the clock-region rows; a height of less than one CR saves nothing, and crossing a boundary doubles the cost.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

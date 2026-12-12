@@ -1,8 +1,8 @@
-# تکرارها: معناداری آماری صرفه‌جویی cafe
+# Replicates: statistical significance of the cafe saving
 
-هر جفت: baseline و floorplan انتخابی cafe، هر کدام 5 بار دیگر با دوره‌ی کلاک ۰٫۲٪ تا 1.0٪ شل‌تر پیاده‌سازی شده‌اند.
+Each pair: the baseline and cafe's chosen floorplan, each implemented 5 more times with a clock period 0.2% to 1.0% looser.
 
-| طراحی | دیوایس | n | baseline میانگین (B) | CV٪ | cafe میانگین (B) | CV٪ | صرفه‌جویی میانگین‌ها (٪) | بدترین cafe در برابر بهترین baseline (٪) | Welch p | کمینه‌ی WNS پایه/cafe |
+| Design | Device | n | baseline mean (B) | CV% | cafe mean (B) | CV% | Saving of the means (%) | Worst cafe against best baseline (%) | Welch p | Min WNS base/cafe |
 |---|---|---|---|---|---|---|---|---|---|---|
 | aes2 | a100t | 6/6 | 966719 | 4.0 | 945699 | 8.9 | **2.2** | -12.5 | 0.6 | 0.138 / 0.123 |
 | aes2 | a200t | 6/6 | 1587934 | 4.8 | 1431881 | 0.9 | **9.8** | 3.6 | 0.0036 | 0.217 / 0.138 |
@@ -38,4 +38,4 @@
 | sha4 | a200t | 6/6 | 1731963 | 4.2 | 1296047 | 1.1 | **25.2** | 21.1 | 1.7e-05 | 0.393 / 0.559 |
 | sha4 | zu3eg | 6/6 | 2275621 | 8.4 | 1991227 | 2.9 | **12.5** | 2.3 | 0.014 | 0.164 / 0.133 |
 
-میانگین صرفه‌جویی میانگین‌ها: 21.5٪؛ معنادار (p < 0.05) در 32 از 33 جفت.
+Mean saving of the means: 21.5%; significant (p < 0.05) in 32 of 33 pairs.

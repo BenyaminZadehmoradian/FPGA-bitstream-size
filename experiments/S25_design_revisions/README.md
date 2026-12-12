@@ -1,46 +1,46 @@
-# S25 — دو نسخه‌ی یک طراحی: چند frame عوض می‌شود؟ (هزینه‌ی بازپیکربندی مبتنی بر تفاوت)
+# S25 — Two versions of one design: how many frames change? (cost of difference-based reconfiguration)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-وقتی طراحی کمی تغییر می‌کند (یک lane بیشتر، یک ضرب‌کننده، یا seed دیگر)، بیت‌استریم جدید در چند frame با قبلی فرق دارد؟ جایابی آزاد، pblock هم‌تراز و پیاده‌سازی incremental (`read_checkpoint -incremental`) چه اثری روی این تعداد دارند؟ این تعداد همان اندازه‌ی partial مبتنی بر تفاوت (difference-based) است.
+When a design changes a little (one more lane, one multiplier, or another seed), in how many frames does the new bitstream differ from the old one? What effect do free placement, an aligned pblock and incremental implementation (`read_checkpoint -incremental`) have on this number? This number is the size of a difference-based partial.
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: با جایابی آزاد و پیاده‌سازی تازه، حتی یک تغییر کوچک بخش بزرگی از frameهای استفاده‌شده را عوض می‌کند (جایابی کل طراحی جابه‌جا می‌شود).
-- H2: پیاده‌سازی incremental تعداد frameهای متفاوت را به‌شدت کم می‌کند.
-- H3: pblock هم‌تراز frameهای متفاوت را به داخل ناحیه‌ی pblock محدود می‌کند (کمتر از حالت آزاد).
-- H4: کمترین تفاوت با pblock + incremental است.
+- H1: With free placement and a fresh implementation, even a small change alters a large part of the used frames (the placement of the whole design moves).
+- H2: Incremental implementation greatly reduces the number of differing frames.
+- H3: An aligned pblock confines the differing frames to the pblock region (fewer than the free case).
+- H4: The smallest difference is with pblock + incremental.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | نوع تغییر (افزودن یک lane، افزودن یک ضرب‌کننده، seed دیگر) × جایابی (آزاد، pblock) × پیاده‌سازی (تازه، incremental) × طراحی (۵٪ و ۱۲٪ LUT). |
-| متغیرهای کنترل | دیوایس xc7a100t، کلاک ۱۰ ns، گزینه‌های پیش‌فرض. |
-| خروجی‌ها | frameهای متفاوت بین دو بیت‌استریم غیرفشرده، تعداد run، اندازه‌ی تخمینی partial تفاوت، اندازه‌ی فشرده‌ی هر دو نسخه. |
+| Independent variable | Type of change (one added lane, one added multiplier, another seed) × placement (free, pblock) × implementation (fresh, incremental) × design (5% and 12% LUT). |
+| Controlled variables | Device xc7a100t, 10 ns clock, default options. |
+| Outputs | Frames that differ between the two uncompressed bitstreams, number of runs, estimated size of the difference partial, compressed size of both versions. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-IEEE 4595554 (جایابی برای کمینه کردن داده‌ی بازپیکربندی)؛ configuration sharing؛ UG904 (incremental implementation).
+IEEE 4595554 (placement to minimize reconfiguration data); configuration sharing; UG904 (incremental implementation).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S25/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S25/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S25 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

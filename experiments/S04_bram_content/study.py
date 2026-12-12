@@ -4,17 +4,17 @@ from studylib import build_point, header, failures, by_point, verdict, pick, res
 
 META = {
     "id": "S04",
-    "title": "اثر محتوای اولیه‌ی BRAM",
+    "title": "Effect of the initial BRAM content",
     "flow": "build",
-    "question": "محتوای مقداردهی BRAM (صفر، ثابت، شمارنده، پراکنده، تصادفی) چه اثری روی اندازه‌ی بیت‌استریم بدون و با compression دارد؟ BRAM چه سهمی از بیت‌استریم دارد؟",
+    "question": "What effect does the BRAM initialization content (zero, constant, counter, sparse, random) have on the bitstream size without and with compression? What share of the bitstream is BRAM?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده مستقل از تعداد و محتوای BRAM است (frameهای محتوای BRAM همیشه نوشته می‌شوند).",
-        "H2: با compression، BRAM با محتوای صفر تقریباً هیچ هزینه‌ای ندارد و BRAM تصادفی بیشترین هزینه را دارد (Duhem 2012؛ Koch 2007).",
-        "H3: هزینه‌ی هر BRAM36 تصادفی در بیت‌استریم فشرده تقریباً برابر داده‌ای است که در آن نوشته‌ایم (۱۰۲۴ × ۳۲ بیت = ۴,۰۹۶ بایت؛ بیت‌های parity صفر می‌مانند).",
+        "H1: The uncompressed size is independent of the number and content of BRAMs (BRAM content frames are always written).",
+        "H2: With compression, a BRAM with zero content costs almost nothing and a random BRAM costs the most (Duhem 2012; Koch 2007).",
+        "H3: The cost of each random BRAM36 in the compressed bitstream is about the data written into it (1024 × 32 bits = 4,096 bytes; the parity bits stay zero).",
     ],
-    "independent": "حالت محتوای BRAM (zero / const / counter / sparse / random) و تعداد BRAM (۰، ۳۲٪، ۶۴٪).",
-    "controls": "دیوایس (xc7a35t یا جایگزین)، منطق ثابت (۱۰ lane)، Vivado، گزینه‌ها.",
-    "measured": "اندازه‌ی بدون/با compression، frame غیرصفر، gzip، تعداد BRAM استفاده‌شده.",
+    "independent": "BRAM content mode (zero / const / counter / sparse / random) and number of BRAMs (0, 32%, 64%).",
+    "controls": "Device (xc7a35t or substitute), fixed logic (10 lanes), Vivado, options.",
+    "measured": "Size without/with compression, non-zero frames, gzip, number of BRAMs used.",
 }
 DEVICES = ["xc7a35t", "xc7a50t", "xc7a100t", "xc7z020"]
 MODES = ["zero", "const", "counter", "sparse", "random"]
@@ -60,31 +60,31 @@ def report(rows, env):
         tab.append([x["p"], x["mode"], x["nb"], lib.fnum(x["bram_used"], 1), lib.fnum(x["ub"]), lib.fnum(x["cb"]),
                     lib.pct(x["cb"] / x["ub"]) if x["cb"] else "—", lib.fnum(d),
                     lib.fnum(d / x["nb"]) if d is not None and x["nb"] else "—", lib.pct(x["nz"]), lib.pct(x["gz"])])
-    L += ["## ۳. نتایج", "",
-          lib.md_table(["نقطه", "محتوا", "BRAM (پارامتر)", "BRAM (Vivado)", "بدون comp. (B)", "با comp. (B)",
-                        "نسبت", "Δ نسبت به بدون BRAM (B)", "Δ به‌ازای هر BRAM (B)", "frame غیرصفر", "gzip"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 3. Results", "",
+          lib.md_table(["Point", "Content", "BRAM (parameter)", "BRAM (Vivado)", "Uncompressed (B)", "Compressed (B)",
+                        "Ratio", "Δ vs no BRAM (B)", "Δ per BRAM (B)", "Non-zero frames", "gzip"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     h1 = len({x["ub"] for x in recs}) == 1 if len(recs) > 1 else None
-    L += ["**H1 – غیرفشرده مستقل از BRAM:** %s" % verdict(h1), ""]
+    L += ["**H1 – uncompressed independent of BRAM:** %s" % verdict(h1), ""]
     z = next((x for x in recs if x["mode"] == "zero"), None)
     rnd = [x for x in recs if x["mode"] == "random"]
     if z and rnd and base and z["cb"] and base["cb"]:
         r0 = min(rnd, key=lambda x: x["nb"])
         h2 = (z["cb"] - base["cb"]) < 0.2 * (r0["cb"] - base["cb"])
-        L.append("**H2 – صفر ارزان، تصادفی گران:** %s (Δ صفر = %s B، Δ تصادفی = %s B)" % (
+        L.append("**H2 – zero cheap, random expensive:** %s (Δ zero = %s B, Δ random = %s B)" % (
             verdict(h2), lib.fnum(z["cb"] - base["cb"]), lib.fnum(r0["cb"] - base["cb"])))
         per = (r0["cb"] - base["cb"]) / r0["nb"]
         h3 = 0.6 * 4096 <= per <= 1.6 * 4096
-        L += ["", "**H3 – هزینه‌ی هر BRAM36 تصادفی ≈ ظرفیت آن:** %s (%s B به‌ازای هر BRAM؛ داده‌ی نوشته‌شده در هر بانک = ۴,۰۹۶ B)" % (
+        L += ["", "**H3 – cost of each random BRAM36 ≈ its capacity:** %s (%s B per BRAM; data written per bank = 4,096 B)" % (
             verdict(h3), lib.fnum(per)), ""]
         if r0["ub"]:
-            L.append("- سهم محتوای BRAM تصادفی از کل بیت‌استریم غیرفشرده: %s از %s B = %s (مقایسه: Spartan-6 UG380 ۱۶ تا ۲۲٪، Koch ۱۴٪)." % (
+            L.append("- Share of random BRAM content in the whole uncompressed bitstream: %s of %s B = %s (comparison: Spartan-6 UG380 16 to 22%%, Koch 14%%)." % (
                 lib.fnum(r0["cb"] - base["cb"]), lib.fnum(r0["ub"]), lib.pct((r0["cb"] - base["cb"]) / r0["ub"])))
             L.append("")
     # ---- usage cost vs content cost
-    L += ["## ۵. تحلیل: هزینه‌ی «استفاده» در برابر هزینه‌ی «محتوا»", "",
-          "اختلاف اندازه‌ی فشرده دو بخش دارد: (۱) **استفاده** از BRAM (frameهای interconnect ستون BRAM و routing تا آن‌ها) = BRAM صفر − بدون BRAM؛ "
-          "(۲) **محتوا** = BRAM تصادفی − BRAM صفر با همان تعداد.", ""]
+    L += ["## 5. Analysis: cost of \"use\" against cost of \"content\"", "",
+          "The compressed-size difference has two parts: (1) **use** of BRAM (interconnect frames of the BRAM column and routing to them) = zero BRAM − no BRAM; "
+          "(2) **content** = random BRAM − zero BRAM with the same count.", ""]
     ut = []
     for nbv in sorted({x["nb"] for x in recs if x["nb"]}):
         zz = next((x for x in recs if x["nb"] == nbv and x["mode"] == "zero"), None)
@@ -94,11 +94,11 @@ def report(rows, env):
             ut.append([nbv, lib.fnum(use), lib.fnum(use / nbv), lib.fnum(cont), lib.fnum(cont / nbv),
                        lib.fnum(cont / 404, 0)])
     if ut:
-        L += [lib.md_table(["BRAM", "هزینه‌ی استفاده (B)", "به‌ازای هر BRAM", "هزینه‌ی محتوا (B)", "به‌ازای هر BRAM",
-                            "معادل frame (۴۰۴ B)"], ut), "",
-              "- اگر هزینه‌ی محتوا به‌ازای هر BRAM با دو برابر شدن تعداد BRAM **کم شود**، یعنی هزینه به **frameهای ستون BRAM** بسته است، نه به خود BRAM: "
-              "هر frame محتوای BRAM بین چند بلوک مشترک است و با اولین بیت غیرصفر کل frame (۴۰۴ بایت) باید نوشته شود.",
-              "- حالت‌های `sparse` و `random` اگر اندازه‌ی فشرده‌ی یکسان دارند، یعنی MFW فقط «صفر یا تکراری بودن کل frame» را می‌بیند و آنتروپی داخل frame برایش مهم نیست (gzip تفاوت را نشان می‌دهد).", ""]
-    L += ["## ۶. جمع‌بندی", "",
-          "- این مطالعه جدا می‌کند که چه مقدار از تغییر اندازه‌ی فشرده فقط از **داده‌ی** حافظه می‌آید، نه از منطق.", ""]
+        L += [lib.md_table(["BRAM", "Use cost (B)", "Per BRAM", "Content cost (B)", "Per BRAM",
+                            "Frame equivalent (404 B)"], ut), "",
+              "- If the content cost per BRAM **drops** when the number of BRAMs doubles, the cost is tied to the **frames of the BRAM column**, not to the BRAM itself: "
+              "each BRAM content frame is shared by several blocks, and with the first non-zero bit the whole frame (404 bytes) has to be written.",
+              "- If the `sparse` and `random` modes have the same compressed size, MFW only sees \"the whole frame is zero or repeated\" and the entropy inside a frame does not matter to it (gzip shows the difference).", ""]
+    L += ["## 6. Summary", "",
+          "- This study separates how much of the change in compressed size comes only from the memory **data**, not from the logic.", ""]
     return "\n".join(L + failures(rows))

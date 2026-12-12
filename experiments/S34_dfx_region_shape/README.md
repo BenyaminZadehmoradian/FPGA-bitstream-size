@@ -1,45 +1,45 @@
-# S34 — بهترین شکل ناحیه‌ی قابل‌تعویض (ایده‌ی ۱۲)
+# S34 — Best shape of the reconfigurable region (idea 12)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-برای یک ناحیه‌ی DFX با چند ماژول (RM)، کدام شکل (پهنا × ارتفاع، هم‌تراز با ردیف frame) مجموع اندازه‌ی partialها را کمینه می‌کند، به شرط اینکه همه‌ی RMها جا شوند؟
+For one DFX region with several modules (RMs), which shape (width × height, aligned with the frame rows) minimizes the total size of the partials, provided that all RMs fit?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی partial (بدون compression) فقط به شکل ناحیه بستگی دارد، نه به RM.
-- H2: کوچک‌ترین ناحیه‌ی هم‌ترازی که بزرگ‌ترین RM را جا می‌دهد، کمترین مجموع را دارد.
-- H3: با compression، مجموع به محتوای RMها هم بستگی دارد و شکل بهینه ممکن است عوض شود.
+- H1: The partial size (without compression) depends only on the region shape, not on the RM.
+- H2: The smallest aligned region that fits the largest RM has the lowest total.
+- H3: With compression, the total also depends on the content of the RMs and the best shape may change.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | پهنای ناحیه (۰٫۳، ۰٫۵، ۰٫۷، ۱٫۰ ستون‌های CR) × ارتفاع (۰٫۵ و ۱ CR، هم‌تراز) × compression. |
-| متغیرهای کنترل | دیوایس، طراحی static، RMها (شمارنده، ۴، ۱۲ و ۲۴ lane). |
-| خروجی‌ها | اندازه‌ی partial هر RM، جا شدن یا نشدن (خطای Vivado)، مجموع روی RMها. |
+| Independent variable | Region width (0.3, 0.5, 0.7, 1.0 of the CR columns) × height (0.5 and 1 CR, aligned) × compression. |
+| Controlled variables | Device, static design, RMs (counter, 4, 12 and 24 lanes). |
+| Outputs | Partial size of each RM, whether it fits (Vivado error), total over the RMs. |
 | flow | `dfx` (`experiments/common/dfx.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a35t`, `xc7a50t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a35t`, `xc7a50t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
 —
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S34/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S34/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S34 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

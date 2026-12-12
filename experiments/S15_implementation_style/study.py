@@ -6,19 +6,19 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat
 
 META = {
     "id": "S15",
-    "title": "سبک پیاده‌سازی یک تابع: حافظه (BRAM/LUTRAM/FF)، ضرب (DSP/LUT)، شیفت (SRL/FF)",
+    "title": "Implementation style of one function: memory (BRAM/LUTRAM/FF), multiply (DSP/LUT), shift (SRL/FF)",
     "flow": "build",
-    "question": "اگر تابع ثابت بماند و فقط منبع سخت‌افزاری که آن را پیاده می‌کند عوض شود، اندازه‌ی فشرده چه تغییری می‌کند؟ کدام منبع «ارزان‌ترین» در بیت‌استریم است؟",
+    "question": "If the function stays fixed and only the hardware resource that implements it changes, how does the compressed size change? Which resource is the \"cheapest\" in the bitstream?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده ثابت است.",
-        "H2: حافظه در BRAM کمترین اندازه‌ی فشرده را دارد (frameهای BRAM فقط با محتوای غیرصفر پر می‌شوند)؛ LUTRAM و FF بیشتر.",
-        "H3: ضرب در DSP از ضرب در LUT کوچک‌تر است (frameهای DSP کم‌تعداد و تنظیمات ساده).",
-        "H4: SRL از زنجیره‌ی FF کوچک‌تر است (یک LUT به‌جای ۳۲ FF).",
-        "H5: اثرها تقریباً جمع‌پذیرند (برهم‌کنش کوچک در طرح فاکتوریل).",
+        "H1: The uncompressed size is constant.",
+        "H2: Memory in BRAM has the smallest compressed size (BRAM frames are filled only with non-zero content); LUTRAM and FF more.",
+        "H3: Multiplication in DSP is smaller than multiplication in LUTs (few DSP frames and simple settings).",
+        "H4: SRL is smaller than an FF chain (one LUT instead of 32 FFs).",
+        "H5: The effects are about additive (small interaction in the factorial design).",
     ],
-    "independent": "طرح فاکتوریل کامل: MEM_STYLE (block/distributed/registers) × MULT_STYLE (DSP/LUT) × SR_STYLE (SRL/FF) = ۱۲ نقطه.",
-    "controls": "تابع (۸ حافظه‌ی ۲۵۶×۳۲، ۱۶ ضرب‌کننده، ۶۴ زنجیره‌ی ۶۴ بیتی، ۵٪ lane)، دیوایس، کلاک ۱۰ ns.",
-    "measured": "LUT/FF/LUTRAM/SRL/BRAM/DSP، WNS، توان، ستون×CR، اندازه‌ی بدون/با compression.",
+    "independent": "Full factorial design: MEM_STYLE (block/distributed/registers) × MULT_STYLE (DSP/LUT) × SR_STYLE (SRL/FF) = 12 points.",
+    "controls": "Function (8 memories of 256×32, 16 multipliers, 64 chains of 64 bits, 5% lanes), device, 10 ns clock.",
+    "measured": "LUT/FF/LUTRAM/SRL/BRAM/DSP, WNS, power, column×CR, size without/with compression.",
 }
 DEVICES = DEV7
 MEM = {0: "block", 1: "dist", 2: "regs"}
@@ -48,8 +48,8 @@ def report(rows, env):
     for x in recs:
         if base and x["cb"]:
             x["delta"] = x["cb"] / float(base["cb"]) - 1
-    L += ["## ۳. نتایج", "", ofat_table(recs, ["mem_style", "mult_style", "sr_style", "m_lutram", "m_srl"]), ""]
-    L += correlations(recs) + ["## ۴. بررسی فرضیه‌ها", ""] + generic_checks(recs)
+    L += ["## 3. Results", "", ofat_table(recs, ["mem_style", "mult_style", "sr_style", "m_lutram", "m_srl"]), ""]
+    L += correlations(recs) + ["## 4. Hypothesis checks", ""] + generic_checks(recs)
     ok = [x for x in recs if x["cb"]]
 
     def main_effect(key, a, b):
@@ -61,7 +61,7 @@ def report(rows, env):
     for h, key, a, others in (("H2", "mem_style", "block", ("dist", "regs")), ("H3", "mult_style", "dsp", ("lut",)),
                               ("H4", "sr_style", "srl", ("ff",))):
         effs = [(b, main_effect(key, a, b)) for b in others]
-        txt = "، ".join("%s نسبت به %s: %s" % (b, a, lib.pct(e, 2)) for b, e in effs if e is not None)
+        txt = ", ".join("%s against %s: %s" % (b, a, lib.pct(e, 2)) for b, e in effs if e is not None)
         okh = all(e is not None and e > 0 for _, e in effs) if effs else None
         L.append("- **%s**: %s — %s" % (h, "✅" if okh else ("⚪" if okh is None else "❌"), txt or "—"))
     # additivity: predict every point from main effects
@@ -75,7 +75,7 @@ def report(rows, env):
         for x in ok:
             pred = base["cb"] * (1 + sum(eff[(k, x["a"].get(k))] for k in ("mem_style", "mult_style", "sr_style")))
             errs.append(abs(x["cb"] / pred - 1))
-        L.append("- **H5** (جمع‌پذیری): میانگین خطای مدل اثرهای اصلی = %s، بیشینه = %s" % (
+        L.append("- **H5** (additivity): mean error of the main-effects model = %s, max = %s" % (
             lib.pct(lib.mean(errs), 2), lib.pct(max(errs), 2)))
     L.append("")
     return "\n".join(L + failures(rows))

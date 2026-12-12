@@ -1,10 +1,10 @@
-# S27 — فشرده‌سازهای ادبیات روی بیت‌استریم‌های واقعی این پروژه (بدون Vivado)
+# S27 — Compressors from the literature on the real bitstreams of this project (no Vivado)
 
-> `python3 experiments/run.py compressors`. ورودی: `v_u.bin` (بیت‌استریم کامل غیرفشرده) 400 اجرا از مطالعه‌های S01, S02, S03, S04, S06, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S21, S22, S23, S24, S25, S26. نسبت = اندازه ÷ داده‌ی خام frame (FDRI).
+> `python3 experiments/run.py compressors`. Input: `v_u.bin` (full uncompressed bitstream) of 400 runs from studies S01, S02, S03, S04, S06, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S21, S22, S23, S24, S25, S26. Ratio = size ÷ raw frame data (FDRI).
 
-## ۱. نسبت فشرده‌سازی
+## 1. Compression ratio
 
-| روش | n | کمینه | میانه | میانگین | بیشینه |
+| Method | n | Min | Median | Mean | Max |
 |---|---|---|---|---|---|
 | zero_frame_removal | 400 | 0.6% | 28.4% | 28.7% | 68.9% |
 | frame_dedup | 400 | 0.5% | 28.0% | 28.8% | 70.0% |
@@ -15,9 +15,9 @@
 | zfr_then_zlib | 400 | 0.0% | 6.1% | 6.7% | 25.9% |
 | mfw_actual | 400 | 9.3% | 35.4% | 36.6% | 73.4% |
 
-## ۲. هر روش نسبت به compression خود Xilinx (MFW)
+## 2. Each method relative to Xilinx's own compression (MFW)
 
-| روش | اندازه نسبت به MFW (میانگین) | سهم اجراهایی که از MFW کوچک‌تر است |
+| Method | Size relative to MFW (mean) | Share of runs where it is smaller than MFW |
 |---|---|---|
 | zero_frame_removal | -25.1% | 100% |
 | frame_dedup | -24.9% | 100% |
@@ -27,9 +27,9 @@
 | bz2_9 | -83.7% | 100% |
 | zfr_then_zlib | -82.6% | 100% |
 
-## ۳. همبستگی با جای‌پای فیزیکی (ستون×CR)
+## 3. Correlation with the physical footprint (column×CR)
 
-| روش | r با ستون×CR |
+| Method | r with column×CR |
 |---|---|
 | zero_frame_removal | 0.895 |
 | frame_dedup | 0.903 |
@@ -40,9 +40,9 @@
 | zfr_then_zlib | 0.896 |
 | mfw_actual | 0.797 |
 
-اگر همبستگی همه‌ی روش‌ها با جای‌پا بالا باشد، floorplan آگاه از پیکربندی مستقل از نوع فشرده‌ساز مفید است.
+If all methods correlate strongly with the footprint, configuration-aware floorplanning is useful independently of the compressor.
 
-## ۴. تفسیر
+## 4. Interpretation
 
-- MFW فقط frameهای کاملاً صفر یا کاملاً تکراری را حذف می‌کند؛ LZ/BWT آنتروپی داخل frame را هم می‌بینند ولی به decompressor سخت‌افزاری (روی ICAP/PCAP) نیاز دارند (Koch 2009، Qin 2011، Iša 2017).
-- فاصله‌ی `zero_frame_removal` تا `mfw_actual` سهم frameهای تکراری (dedup) را نشان می‌دهد.
+- MFW only removes frames that are completely zero or completely repeated; LZ/BWT also see the entropy inside a frame, but need a hardware decompressor (on ICAP/PCAP) (Koch 2009, Qin 2011, Iša 2017).
+- The gap between `zero_frame_removal` and `mfw_actual` shows the share of repeated frames (dedup).

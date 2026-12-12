@@ -1,57 +1,57 @@
-# S28: بازتحلیل داده‌ی منتشرشده (پاسخ به بازبینی، بندهای M1 تا M4 و M7)
+# S28: re-analysis of the published data (response to the review, items M1 to M4 and M7)
 
-این صفحه با `python3 -m cafe.eval.reanalyze` از همان فایل‌های این پوشه ساخته شده است و Vivado لازم ندارد.
+This page is built with `python3 -m cafe.eval.reanalyze` from the files in this folder and does not need Vivado.
 
-## M1. قدرت پیش‌بینی مدل تحلیلی درون هر طراحی
+## M1. Predictive power of the analytic model within each design
 
-روی 33 جفت، بین ۶ floorplan هر جفت:
+Over 33 pairs, between the 6 floorplans of each pair:
 
-| معیار | میانه | میانگین | کمینه | جفت‌های منفی |
+| Metric | Median | Mean | Min | Negative pairs |
 |---|---|---|---|---|
-| Pearson r(est_cost، بایت) | 0.55 | 0.45 | -0.71 | 5 |
-| Spearman ρ(est_cost، بایت) | 0.58 | 0.46 | -0.39 | 5 |
-| Pearson r((ستون، CR) پس از route، بایت) | 0.940 | 0.865 | 0.408 | 0 |
+| Pearson r(est_cost, bytes) | 0.55 | 0.45 | -0.71 | 5 |
+| Spearman ρ(est_cost, bytes) | 0.58 | 0.46 | -0.39 | 5 |
+| Pearson r((column, CR) after route, bytes) | 0.940 | 0.865 | 0.408 | 0 |
 
-- ارزان‌ترین تخمین فقط در **6 از 33** جفت واقعاً کوچک‌ترین floorplan بود؛ فاصله‌ی میانه‌ی آن تا بهترین 2.8٪ است.
-- نتیجه: سازوکار (تعداد (ستون، CR) لمس‌شده پس از route) اندازه را درون هر طراحی خیلی خوب توضیح می‌دهد، ولی تخمین پیش از اجرا فقط رتبه‌بندی تقریبی می‌دهد. به همین دلیل cafe چند کاندید را واقعاً اجرا می‌کند و عدد r ≈ ۰٫۹۷ که قبلاً گزارش شده بود همبستگی بین طراحی‌ها و اندازه‌های مختلف است، نه قدرت انتخاب درون یک طراحی.
+- The cheapest estimate was really the smallest floorplan in only **6 of 33** pairs; its median distance to the best is 2.8%.
+- Conclusion: the mechanism (number of (column, CR) touched after route) explains the size within each design very well, but the estimate before the run gives only an approximate ranking. That is why cafe really implements several candidates, and the r ≈ 0.97 reported earlier is the correlation across designs and pblock sizes, not the selection power within one design.
 
-## M2. WNS انتخاب cafe در برابر baseline
+## M2. WNS of cafe's choice against the baseline
 
-- WNS انتخاب cafe در **18 از 33** جفت از WNS baseline کمتر است (بیشترین افت: dsp@a200t، -1.257 ns)، ولی در همه‌ی جفت‌ها WNS ≥ ۰ است.
-- پس ادعای درست «بدون نقض timing» است، نه «timing بدتر نمی‌شود». برای حالت دوم اکنون `--timing no-worse` (و `--wns-tol`) وجود دارد.
+- The WNS of cafe's choice is lower than the baseline WNS in **18 of 33** pairs (largest drop: dsp@a200t, -1.257 ns), but WNS ≥ 0 in every pair.
+- So the correct claim is "without timing violation", not "timing does not get worse". For the latter there is now `--timing no-worse` (and `--wns-tol`).
 
-## M3. صرفه‌جویی از تکرارهای تازه
+## M3. Saving from fresh replicates
 
-منبع: داده‌ی خام تکرارهای تازه (`noise_runs.csv`). اجرای انتخاب‌شده کمینه‌ی ۷ اجرا (۶ floorplan و baseline) است و در هیچ آماری نیامده. هر گروه 5 تکرار تازه دارد (کلاک در گام‌های ۰٫۲٪ شل‌تر).
+Source: raw data of the fresh replicates (`noise_runs.csv`). The selected run is the minimum of 7 runs (6 floorplans and the baseline) and is not in any statistic. Each group has 5 fresh replicates (clock 0.2% looser per step).
 
-| معیار | مقدار |
+| Metric | Value |
 |---|---|
-| صرفه‌جویی تک‌اجرا (میانگین 33 جفت) | 22.76٪ |
-| **صرفه‌جویی میانگین تکرارهای تازه** | **21.25٪** (میانه 17.64٪) |
-| همان، تخمین‌زده از خلاصه‌ی کارزار اول (پیش از داده‌ی خام) | 21.25٪ |
-| اجرای انتخابی cafe نسبت به میانگین تکرارهای تازه‌ی خودش | 1.96٪ کوچک‌تر (تا 12.4٪) |
-| همین فاصله برای baseline | -0.17٪ |
-| کمترین صرفه‌جویی تازه | aes2@a100t: -0.12٪ |
+| Single-run saving (mean of 33 pairs) | 22.76% |
+| **Mean saving of the fresh replicates** | **21.25%** (median 17.64%) |
+| Same, estimated from the first campaign's summary (before raw data) | 21.25% |
+| cafe's selected run against the mean of its own fresh replicates | 1.96% smaller (up to 12.4%) |
+| Same gap for the baseline | -0.17% |
+| Lowest fresh saving | aes2@a100t: -0.12% |
 
-## M4. آزمون‌های چندگانه
+## M4. Multiple tests
 
-- Welch روی تکرارهای تازه، بدون تصحیح: 31 از 33 معنادار.
-- پس از Holm: **26 از 33**؛ پس از Bonferroni (p < 0.05/33): **21 از 33**.
-- آزمون جایگشت دقیق: 32 از 33 بدون تصحیح، 0 از 33 پس از Holm. با 5 در برابر 5 اجرا کوچک‌ترین p ممکن ۰٫۰۰۷۹ است، پس این آزمون در سطح هر جفت پس از تصحیح نمی‌تواند معنادار شود.
-- آزمون جفتی Wilcoxon روی 33 جفت (میانگین تازه‌ی baseline در برابر cafe): **p = 5.9e-07**. این آزمون اصلی در سطح کارزار است.
-- تخمین پیشین (۶ اجرا، شامل اجرای انتخابی) Holm را ۳۲ از ۳۳ نشان می‌داد؛ با داده‌ی خام عدد درست بالاست.
-- تکرارها نمونه‌ی تصادفی مستقل نیستند (گام‌های منظم کلاک)؛ این آزمون‌ها پراکندگی جایابی را می‌سنجند.
+- Welch on fresh replicates, uncorrected: 31 of 33 significant.
+- After Holm: **26 of 33**; after Bonferroni (p < 0.05/33): **21 of 33**.
+- Exact permutation test: 32 of 33 uncorrected, 0 of 33 after Holm. With 5 against 5 runs the smallest possible p is 0.0079, so this test cannot be significant per pair after correction.
+- Paired Wilcoxon test over 33 pairs (fresh mean of baseline against cafe): **p = 5.9e-07**. This is the main campaign-level test.
+- The earlier estimate (6 runs, including the selected run) gave Holm 32 of 33; with the raw data the correct number is the one above.
+- The replicates are not independent random samples (regular clock steps); these tests measure placement spread.
 
-## M7. ablation روی زیرمجموعه‌ی یکسان
+## M7. Ablation on the same subset
 
-هر حالت فقط روی جفت‌هایی که آن حالت route شد با cafe مقایسه می‌شود:
+Each variant is compared with cafe only on the pairs where that variant routed:
 
-| حالت | n | میانگین حالت (٪) | cafe روی همان جفت‌ها (٪) | انحراف معیار حالت |
+| Variant | n | Variant mean (%) | cafe on the same pairs (%) | Variant std. dev. |
 |---|---|---|---|---|
-| فقط پایه‌ها | 33 | -1.2 | 22.8 | 8.6 |
-| فقط pblock | 33 | 21.6 | 22.8 | 11.7 |
-| pblock ناهم‌تراز | 30 | 11.5 | 23.2 | 12.7 |
+| pins only | 33 | -1.2 | 22.8 | 8.6 |
+| pblock only | 33 | 21.6 | 22.8 | 11.7 |
+| misaligned pblock | 30 | 11.5 | 23.2 | 12.7 |
 | pblock + CONTAIN_ROUTING | 8 | 38.0 | 28.7 | 6.9 |
 
-- هر حالت ablation فقط یک اجرا دارد، در حالی که CV خود baseline تا ۱۴٪ است؛ پس تفاوت‌های کوچک (مثل «فقط پایه‌ها») در حد نویز است.
-- ارزیابی با پایه‌های ثابت و پراکنده (`--pins scatter|far`) در `cafe/eval/run_all2.sh` آمده و باید روی Vivado اجرا شود.
+- Each ablation variant has a single run, while the CV of the baseline itself is up to 14%; so small differences (such as "pins only") are within noise.
+- The evaluation with fixed, scattered pins (`--pins scatter|far`) is in `cafe/eval/run_all2.sh` and must be run on Vivado.

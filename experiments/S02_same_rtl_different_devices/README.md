@@ -1,47 +1,47 @@
-# S02 — یک RTL ثابت روی دیوایس‌های مختلف (مقیاس با منابع)
+# S02 — One fixed RTL on different devices (scaling with resources)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-اگر یک طراحی ثابت روی FPGAهای مختلف پیاده شود، اندازه‌ی بیت‌استریم با منابع دیوایس چه رابطه‌ای دارد؟ آیا نصف منابع یعنی نصف اندازه؟
+If one fixed design is implemented on different FPGAs, how does the bitstream size relate to the device resources? Does half the resources mean half the size?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده‌ی هر دیوایس دقیقاً برابر عدد مستند (UG470 / UG570 / UG1085) است و به طراحی بستگی ندارد.
-- H2: پارت‌هایی که دای مشترک دارند (مثل 7A15T/35T/50T) اندازه‌ی **یکسان** دارند، با وجود منابع متفاوت.
-- H3: اندازه با منابع (LUT) **متناسب نیست**: نسبت اندازه‌ی دو دیوایس با نسبت LUTهایشان برابر نیست.
-- H4: پکیج (package) اندازه را تغییر نمی‌دهد.
-- H5: اندازه‌ی **فشرده‌ی** همین طراحی کوچک با بزرگ شدن دیوایس رشد می‌کند (برخلاف حذف frame خالی)، چون سربار MFW با تعداد frame دای رشد می‌کند (Sellers + UG071).
+- H1: The uncompressed size of each device is exactly the documented number (UG470 / UG570 / UG1085) and does not depend on the design.
+- H2: Parts that share a die (such as 7A15T/35T/50T) have the **same** size despite different resources.
+- H3: The size is **not proportional** to the resources (LUT): the size ratio of two devices is not equal to their LUT ratio.
+- H4: The package does not change the size.
+- H5: The **compressed** size of this small design grows with the device (unlike empty-frame removal), because the MFW overhead grows with the number of frames of the die (Sellers + UG071).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | دیوایس (همه‌ی پارت‌های نصب‌شده از فهرست زیر؛ برای xc7a35t دو پکیج). |
-| متغیرهای کنترل | RTL و پارامترها (۲۰ lane ناهمگن + شمارنده؛ کوچک‌ترین دیوایس را هم جا می‌شود)، نسخه‌ی Vivado، directiveها، گزینه‌های bitstream. |
-| خروجی‌ها | اندازه‌ی `.bin` بدون/با compression، تعداد frame، منابع دیوایس از Vivado (`LUT_ELEMENTS`, `BLOCK_RAMS`, `DSP`). |
+| Independent variable | Device (all installed parts from the list below; two packages for xc7a35t). |
+| Controlled variables | RTL and parameters (20 heterogeneous lanes + counter; fits even the smallest device), Vivado version, directives, bitstream options. |
+| Outputs | `.bin` size without/with compression, number of frames, device resources from Vivado (`LUT_ELEMENTS`, `BLOCK_RAMS`, `DSP`). |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7s6`, `xc7s15`, `xc7s25`, `xc7s50`, `xc7s75`, `xc7s100`, `xc7a12t`, `xc7a15t`, `xc7a25t`, `xc7a35t`, `xc7a50t`, `xc7a75t`, `xc7a100t`, `xc7a200t`, `xc7z007s`, `xc7z010`, `xc7z012s`, `xc7z014s`, `xc7z015`, `xc7z020`, `xc7z030`, `xc7k70t`, `xc7k160t`, `xc7k325t`, `xcku025`, `xcku035`, `xcau10p`, `xcau15p`, `xcau20p`, `xcau25p`, `xcku3p`, `xcku5p`, `xczu1eg`, `xczu2eg`, `xczu3eg`, `xczu4ev`, `xczu5ev`, `xczu2cg`, `xczu3cg` |
+| Candidate devices (in order of preference) | `xc7s6`, `xc7s15`, `xc7s25`, `xc7s50`, `xc7s75`, `xc7s100`, `xc7a12t`, `xc7a15t`, `xc7a25t`, `xc7a35t`, `xc7a50t`, `xc7a75t`, `xc7a100t`, `xc7a200t`, `xc7z007s`, `xc7z010`, `xc7z012s`, `xc7z014s`, `xc7z015`, `xc7z020`, `xc7z030`, `xc7k70t`, `xc7k160t`, `xc7k325t`, `xcku025`, `xcku035`, `xcau10p`, `xcau15p`, `xcau20p`, `xcau25p`, `xcku3p`, `xcku5p`, `xczu1eg`, `xczu2eg`, `xczu3eg`, `xczu4ev`, `xczu5ev`, `xczu2cg`, `xczu3cg` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG470/UG570/UG1085؛ گروه‌های هم‌دای مستند: 7A15T/35T/50T، 7A75T/100T، 7S6/7S15، 7Z010/7Z007S، KU3P/KU5P.
+UG470/UG570/UG1085; documented shared-die groups: 7A15T/35T/50T, 7A75T/100T, 7S6/7S15, 7Z010/7Z007S, KU3P/KU5P.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S02/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S02/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S02 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

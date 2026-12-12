@@ -1,39 +1,39 @@
-# S08 — زمان کانفیگ: مدل datasheet و `calc_config_time`
+# S08 — Configuration time: datasheet model and `calc_config_time`
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S08`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S08`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** با اندازه‌های واقعی همین طراحی، زمان کانفیگ کامل برای رابط‌های مختلف چقدر است، و compression چه سهمی از آن را کم می‌کند وقتی بخش ثابت (`TPL`) را هم حساب کنیم؟
+**Question:** With the real sizes of this design, what is the full configuration time for different interfaces, and how much of it does compression remove when the fixed part (`TPL`) is included?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: بدون compression، زمان کانفیگ برای همه‌ی طراحی‌های یک دیوایس یکسان است (چون اندازه یکسان است) — از S01 نتیجه می‌شود و این‌جا با `calc_config_time` چک می‌شود.
-- H2: سود زمانی compression از سود اندازه‌ای کمتر است، چون `TPL` ثابت است؛ و هر چه رابط سریع‌تر باشد، این اختلاف بیشتر می‌شود.
-- H3: `calc_config_time` (اگر در این نسخه‌ی Vivado موجود باشد) با مدل `TPL + bits/(width × f)` سازگار است.
+- H1: Without compression, the configuration time is the same for all designs of one device (because the size is the same); this follows from S01 and is checked here with `calc_config_time`.
+- H2: The time gain of compression is smaller than its size gain because `TPL` is fixed; the faster the interface, the larger this difference.
+- H3: `calc_config_time` (if available in this Vivado version) agrees with the model `TPL + bits/(width × f)`.
 
-**متغیر مستقل:** دیوایس × حالت کانفیگ (SPIx1، SPIx4، BPI16، SelectMAP32) × compression.
+**Independent variable:** Device × configuration mode (SPIx1, SPIx4, BPI16, SelectMAP32) × compression.
 
-**متغیرهای ثابت (کنترل):** RTL (۳۰٪ LUT ناهمگن + شمارنده)، Vivado، directiveها.
+**Fixed (controlled) variables:** RTL (30% heterogeneous LUT + counter), Vivado, directives.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی بیت‌استریم، `calc_config_time` (typical/min/max، با clk_freq و POR ramp) برای هر CONFIG_MODE، زمان مدل datasheet.
+**Measured outputs:** Bitstream size, `calc_config_time` (typical/min/max, with clk_freq and POR ramp) for each CONFIG_MODE, datasheet model time.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 71b4377 |
-| شروع / پایان | 2026-10-27T16:14:51 / 2026-10-27T16:52:15 |
-| نقاط اجراشده (موفق/کل) | 8 / 8 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 71b4377 |
+| Start / end | 2026-10-27T16:14:51 / 2026-10-27T16:52:15 |
+| Points run (successful/total) | 8 / 8 |
 
-## ۳. اندازه‌ها، `calc_config_time` و مدل
+## 3. Sizes, `calc_config_time` and the model
 
-مدل: `T = TPL + bits / (width × f)`؛ `f` برای حالت‌های master همان CONFIGRATE و برای SelectMAP slave ۱۰۰ MHz است. `calc_config_time` شامل زمان init دستگاه هم هست؛ ستون «POR ramp ۱۰ ms» اثر تغذیه را نشان می‌دهد.
+Model: `T = TPL + bits / (width × f)`; `f` is CONFIGRATE for master modes and 100 MHz for slave SelectMAP. `calc_config_time` also includes the device init time; the "POR ramp 10 ms" column shows the effect of the supply.
 
-| دیوایس | variant | اندازه (B) | مدل (ms) | cct typical (ms) | cct min | cct max | cct POR ramp 10ms | cct ÷ مدل |
+| Device | variant | Size (B) | Model (ms) | cct typical (ms) | cct min | cct max | cct POR ramp 10ms | cct ÷ model |
 |---|---|---|---|---|---|---|---|---|
 | xc7a35t | c_bpi16 | 877,140 | 11.6 | 11.6 | 9.4 | 18.3 | 66.6 | 1.00 |
 | xc7a35t | u_bpi16 | 2,192,012 | 21.6 | 21.6 | 16.1 | 38.2 | 76.6 | 1.00 |
@@ -100,9 +100,9 @@
 | xczu3eg | c_spi4 | 3,584,940 | 119.9 | — | — | — | — | — |
 | xczu3eg | u_spi4 | 5,568,668 | 182.1 | — | — | — | — | — |
 
-## ۴. سود compression در زمان (از `calc_config_time`)
+## 4. Time gain of compression (from `calc_config_time`)
 
-| دیوایس | حالت | کاهش اندازه | کاهش زمان | زمان بدون comp. (ms) | زمان با comp. (ms) |
+| Device | Mode | Size reduction | Time reduction | Time uncompressed (ms) | Time compressed (ms) |
 |---|---|---|---|---|---|
 | xc7a35t | spi1 | 60.4% | 59.2% | 270.7 | 110.3 |
 | xc7a35t | spi4 | 60.4% | 56.1% | 71.4 | 31.3 |
@@ -129,19 +129,19 @@
 | xcku3p | bpi16 | 57.3% | 54.0% | 130.0 | 59.8 |
 | xcku3p | smap32 | 57.3% | 48.0% | 46.1 | 24.0 |
 
-## ۵. بررسی فرضیه‌ها
+## 5. Hypothesis checks
 
-- **H2** (سود زمانی ≤ سود اندازه): ✅ تأیید شد
-  - spi1: میانگین «کاهش زمان ÷ کاهش اندازه» = 99.2%
-  - spi4: میانگین «کاهش زمان ÷ کاهش اندازه» = 97.0%
-  - bpi16: میانگین «کاهش زمان ÷ کاهش اندازه» = 89.2%
-  - smap32: میانگین «کاهش زمان ÷ کاهش اندازه» = 74.2%
-- **H3** (calc_config_time سازگار با مدل): r = 1.000، برازش cct = -0.9 + 1.011 × مدل (R² = 1.000)
+- **H2** (time gain ≤ size gain): ✅ confirmed
+  - spi1: mean of "time reduction ÷ size reduction" = 99.2%
+  - spi4: mean of "time reduction ÷ size reduction" = 97.0%
+  - bpi16: mean of "time reduction ÷ size reduction" = 89.2%
+  - smap32: mean of "time reduction ÷ size reduction" = 74.2%
+- **H3** (calc_config_time agrees with the model): r = 1.000, fit cct = -0.9 + 1.011 × model (R² = 1.000)
 
-## ۶. جمع‌بندی
+## 6. Summary
 
-- این مطالعه زمان را از روی اندازه‌ی واقعی بیت‌استریم **تخمین** می‌زند (مدل datasheet و ابزار رسمی AMD)؛ اندازه‌گیری روی برد در S09 است.
+- This study **estimates** the time from the real bitstream size (datasheet model and AMD's official tool); the measurement on a board is S09.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

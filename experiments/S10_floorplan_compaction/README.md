@@ -1,49 +1,49 @@
-# S10 — جایابی آگاه از پیکربندی: مساحت، شکل، هم‌ترازی و محل pblock
+# S10 — Configuration-aware placement: pblock area, shape, alignment and location
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-اگر همان طراحی را با یک pblock در ناحیه‌ای فشرده و هم‌تراز با ردیف‌های frame جمع کنیم، اندازه‌ی بیت‌استریم فشرده (و زمان کانفیگ) چقدر کم می‌شود و هزینه‌ی timing آن چیست؟
+If the same design is gathered with a pblock into a compact region aligned with the frame rows, how much smaller does the compressed bitstream (and the configuration time) become, and what does it cost in timing?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.
-- H2: pblock فشرده و هم‌تراز (ارتفاع = یک clock region) اندازه‌ی فشرده را نسبت به جایابی آزاد کم می‌کند.
-- H3: در مساحت برابر، pblockی که از مرز clock region عبور می‌کند (هم‌تراز نیست) از pblock هم‌تراز بزرگ‌تر است.
-- H4: pblock کوتاه‌تر و پهن‌تر (۰٫۲۵ یا ۰٫۵ ارتفاع CR) ستون‌های بیشتری را لمس می‌کند و بزرگ‌تر از pblock هم‌تراز با ارتفاع کامل یک CR است.
-- H5: اندازه‌ی فشرده با تعداد (ستون × clock region) لمس‌شده توسط منطق و مسیریابی همبستگی قوی دارد (r > 0.9).
-- H6: محل pblock (چپ/وسط، ردیف CR) در مساحت و شکل برابر اثر کمی دارد (< ۲٪).
-- H7: فشرده‌سازی هزینه‌ی timing دارد (WNS بدتر می‌شود) که با fill بیشتر بیشتر است.
+- H1: The uncompressed size is constant at all points.
+- H2: A compact, aligned pblock (height = one clock region) reduces the compressed size compared with free placement.
+- H3: At equal area, a pblock that crosses a clock-region boundary (not aligned) is larger than an aligned pblock.
+- H4: A shorter and wider pblock (0.25 or 0.5 of a CR height) touches more columns and is larger than an aligned pblock with the full height of one CR.
+- H5: The compressed size is strongly correlated with the number of (column × clock region) touched by logic and routing (r > 0.9).
+- H6: The pblock location (left/middle, CR row) has a small effect at equal area and shape (< 2%).
+- H7: Compaction has a timing cost (WNS gets worse) that grows with the fill.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | pblock: fill (۰٫۵/۰٫۷/۰٫۹)، ارتفاع بر حسب CR (۰٫۲۵/۰٫۵/۱/۲/کل)، جابه‌جایی عمودی (۰ یا ۰٫۵ CR)، محل افقی و ردیف CR، CONTAIN_ROUTING؛ × ۳ طراحی (۵٪ و ۱۲٪ LUT، و ترکیبی با DSP/BRAM)؛ + زیرمجموعه روی UltraScale+. |
-| متغیرهای کنترل | RTL هر طراحی، دیوایس، directiveهای پیش‌فرض، کلاک ۱۰ ns، گزینه‌های bitstream. |
-| خروجی‌ها | اندازه‌ی بدون/با compression، frame غیرصفر، ستون×CR لمس‌شده (جایابی و مسیریابی)، WNS، توان، محدوده‌ی pblock. |
+| Independent variable | pblock: fill (0.5/0.7/0.9), height in CRs (0.25/0.5/1/2/all), vertical offset (0 or 0.5 CR), horizontal location and CR row, CONTAIN_ROUTING; × 3 designs (5% and 12% LUT, and mixed with DSP/BRAM); + a subset on UltraScale+. |
+| Controlled variables | RTL of each design, device, default directives, 10 ns clock, bitstream options. |
+| Outputs | Size without/with compression, non-zero frames, touched column×CR (placement and routing), WNS, power, pblock range. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-«A New Placement Approach to Minimizing FPGA Reconfiguration Data» (IEEE 4595554) ایده‌ی جایابی برای کم کردن داده‌ی بازپیکربندی را برای partial مطرح کرده است؛ Fritzsch 2022 فشرده‌سازی در سطح بیت‌استریم (iCE40، تا ۷۹٪). اندازه‌گیری کنترل‌شده روی compression خود Xilinx (MFW) با pblock هم‌تراز با ردیف frame پیدا نشد.
+"A New Placement Approach to Minimizing FPGA Reconfiguration Data" (IEEE 4595554) proposed placement to reduce reconfiguration data for partials; Fritzsch 2022 compresses at bitstream level (iCE40, up to 79%). No controlled measurement on Xilinx's own compression (MFW) with a pblock aligned to the frame rows was found.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S10/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S10/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S10 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

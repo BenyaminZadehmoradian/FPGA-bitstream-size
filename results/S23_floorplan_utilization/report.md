@@ -1,40 +1,40 @@
-# S23 — floorplan در برابر utilization و دیوایس: پنجره‌ی کارایی جایابی آگاه از پیکربندی
+# S23 — Floorplan against utilization and device: the working window of configuration-aware placement
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S23`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S23`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** سود pblock هم‌تراز (S10، ۱۲ تا ۴۰٪ در طراحی‌های ۵ تا ۱۲٪) با بزرگ شدن طراحی چه می‌شود؟ آیا روی دیوایس بزرگ‌تر 7-series و UltraScale+ هم برقرار است؟ (S03: اندازه‌ی فشرده‌ی جایابی آزاد از حدود ۴۲٪ LUT اشباع می‌شود.)
+**Question:** What happens to the gain of an aligned pblock (S10, 12 to 40% in designs of 5 to 12%) as the design grows? Does it hold on a larger 7-series device and on UltraScale+? (S03: the compressed size of free placement saturates from about 42% LUT.)
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: در هر utilization، pblock هم‌تراز کوچک‌تر یا برابر جایابی آزاد است.
-- H2: سود نسبی با utilization کم می‌شود و نزدیک اشباع (> ۴۵٪ LUT) به صفر می‌رسد، چون جایابی آزاد هم همه‌ی ستون‌ها را لمس می‌کند.
-- H3: pblock با کمینه‌ی ردیف‌های CR (هم‌تراز) از pblock تمام‌ارتفاع کوچک‌تر یا برابر است.
-- H4: روی دیوایس بزرگ‌تر (xc7a200t) سود نسبی در همان utilization بیشتر است (ستون‌های بیشتری خالی می‌ماند).
+- H1: At every utilization, an aligned pblock is smaller than or equal to free placement.
+- H2: The relative gain decreases with utilization and reaches zero near saturation (> 45% LUT), because free placement also touches all columns.
+- H3: A pblock with the minimum number of CR rows (aligned) is smaller than or equal to a full-height pblock.
+- H4: On a larger device (xc7a200t) the relative gain at the same utilization is larger (more columns remain empty).
 
-**متغیر مستقل:** utilization (۵ تا ۶۰٪ LUT) × جایابی (آزاد، pblock تمام‌ارتفاع، pblock با کمینه‌ی ردیف CR) × دیوایس (xc7a100t، xc7a200t، xczu3eg).
+**Independent variable:** Utilization (5 to 60% LUT) × placement (free, full-height pblock, pblock with minimum CR rows) × device (xc7a100t, xc7a200t, xczu3eg).
 
-**متغیرهای ثابت (کنترل):** RTL (lane ناهمگن)، کلاک ۱۰ ns، directiveهای پیش‌فرض، fill = ۰٫۸۵.
+**Fixed (controlled) variables:** RTL (heterogeneous lanes), 10 ns clock, default directives, fill = 0.85.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی فشرده، frame غیرصفر، ستون×CR، WNS.
+**Measured outputs:** Compressed size, non-zero frames, column×CR, WNS.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 3913dd5 |
-| شروع / پایان | 2026-11-02T10:21:50 / 2026-11-02T10:43:29 |
-| نقاط اجراشده (موفق/کل) | 42 / 42 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 3913dd5 |
+| Start / end | 2026-11-02T10:21:50 / 2026-11-02T10:43:29 |
+| Points run (successful/total) | 42 / 42 |
 
-## ۳. نتایج
+## 3. Results
 
 ### `xc7a100t`
 
-| نقطه | util_target | mode | pb_rows | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | util_target | mode | pb_rows | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | xc7a100t_u05_free | 0.05 | free |  | 2,460 | 2,722 | 0.0 | 0 | 3.687 | 0.208 | 11.5% | 77 | 757,376 | — | 332 |
 | xc7a100t_u05_pb_full | 0.05 | pb_full |  | 2,460 | 2,722 | 0.0 | 0 | 1.130 | 0.211 | 6.2% | 46 | 564,440 | — | 352 |
@@ -57,7 +57,7 @@
 
 ### `xc7a200t`
 
-| نقطه | util_target | mode | pb_rows | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | util_target | mode | pb_rows | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | xc7a200t_u05_free | 0.05 | free |  | 5,299 | 5,794 | 0.0 | 0 | 0.495 | 0.380 | 9.5% | 150 | 1,745,904 | — | 460 |
 | xc7a200t_u05_pb_full | 0.05 | pb_full |  | 5,301 | 5,794 | 0.0 | 0 | 0.449 | 0.391 | 4.6% | 81 | 1,298,740 | — | 507 |
@@ -74,7 +74,7 @@
 
 ### `xczu3eg`
 
-| نقطه | util_target | mode | pb_rows | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | util_target | mode | pb_rows | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | xczu3eg_u05_free | 0.05 | free |  | 2,784 | 3,042 | 0.0 | 0 | 7.178 | 0.313 | 15.4% | 65 | 2,016,644 | — | 480 |
 | xczu3eg_u05_pb_full | 0.05 | pb_full |  | 2,784 | 3,042 | 0.0 | 0 | 5.607 | 0.313 | 10.6% | 46 | 1,783,568 | — | 423 |
@@ -89,9 +89,9 @@
 | xczu3eg_u60_pb_rows3 | 0.6 | pb | 3 | 33,403 | 36,130 | 0.0 | 0 | 5.022 | 1.297 | 53.0% | 228 | 3,764,804 | — | 1,135 |
 | xczu3eg_u60_free | 0.6 | free |  | 33,410 | 36,130 | 0.0 | 0 | 4.758 | 1.300 | 60.9% | 258 | 4,126,412 | — | 1,382 |
 
-## ۴. سود floorplan بر حسب utilization
+## 4. Floorplan gain by utilization
 
-| دیوایس | LUT هدف | LUT | آزاد (B) | pblock تمام‌ارتفاع (B) | pblock کمینه‌ی ردیف (B) | بهترین نسبت به آزاد | WNS آزاد | WNS بهترین |
+| Device | Target LUT | LUT | Free (B) | Full-height pblock (B) | Minimum-row pblock (B) | Best vs free | WNS free | WNS best |
 |---|---|---|---|---|---|---|---|---|
 | xc7a100t | 5% | 2,460 | 757,376 | 564,440 | 571,044 | -25.5% | 3.69 | 1.13 |
 | xc7a100t | 10% | 5,011 | 1,074,352 | 692,396 | 770,052 | -35.6% | 3.08 | 0.94 |
@@ -108,8 +108,8 @@
 | xczu3eg | 40% | 22,227 | 3,728,064 | 2,998,704 | 3,409,000 | -19.6% | 4.94 | 5.38 |
 | xczu3eg | 60% | 33,410 | 4,126,412 | 3,764,804 | 3,764,804 | -8.8% | 4.76 | 5.02 |
 
-- H1: هر سطر با «بهترین نسبت به آزاد» ≤ ۰ تأیید می‌شود. H2: روند این ستون با utilization. H4: مقایسه‌ی دیوایس‌ها در LUT برابر.
+- H1: holds for every row with "Best vs free" ≤ 0. H2: the trend of this column with utilization. H4: comparison of the devices at equal LUT.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

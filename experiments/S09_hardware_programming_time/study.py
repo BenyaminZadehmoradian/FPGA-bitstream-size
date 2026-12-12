@@ -5,19 +5,19 @@ from studylib import build_point, header, failures, verdict, lanes_for, resource
 
 META = {
     "id": "S09",
-    "title": "اندازه‌گیری واقعی زمان برنامه‌ریزی روی برد (اختیاری)",
+    "title": "Real measurement of the programming time on a board (optional)",
     "flow": "build",
     "manual": "needs a board: python3 experiments/run.py hw --part <your part>",
     "keep_bit": True,
-    "question": "روی سخت‌افزار واقعی، زمان برنامه‌ریزی (JTAG) برای دو طراحی متفاوت، بدون و با compression، چقدر است؟",
+    "question": "On real hardware, what is the programming time (JTAG) for two different designs, without and with compression?",
     "hypotheses": [
-        "H1: بدون compression، زمان برنامه‌ریزی دو طراحی متفاوت (خالی و ۶۰٪ LUT) برابر است (اختلاف کمتر از نویز اندازه‌گیری).",
-        "H2: با compression، طراحی خالی سریع‌تر از طراحی پر برنامه‌ریزی می‌شود.",
-        "H3: زمان ≈ ثابت + اندازه ÷ پهنای باند JTAG.",
+        "H1: Without compression, the programming time of two different designs (empty and 60% LUT) is equal (difference smaller than the measurement noise).",
+        "H2: With compression, the empty design programs faster than the full design.",
+        "H3: Time ≈ constant + size ÷ JTAG bandwidth.",
     ],
-    "independent": "طراحی (خالی / ۶۰٪ LUT) × compression؛ هر بیت‌استریم چند بار تکرار می‌شود.",
-    "controls": "برد، کابل JTAG و فرکانس آن، Vivado hw_server. طراحی‌ها **هیچ پورت I/O ندارند** (کلاک از STARTUPE2.CFGMCLK)، پس به هیچ پایه‌ای از برد سیگنال نمی‌دهند.",
-    "measured": "زمان `program_hw_devices` (ms)، وضعیت DONE، فرکانس JTAG، اندازه‌ی بیت‌استریم.",
+    "independent": "Design (empty / 60% LUT) × compression; each bitstream is repeated several times.",
+    "controls": "Board, JTAG cable and its frequency, Vivado hw_server. The designs have **no I/O ports** (clock from STARTUPE2.CFGMCLK), so they drive no pin of the board.",
+    "measured": "`program_hw_devices` time (ms), DONE status, JTAG frequency, bitstream size.",
 }
 
 
@@ -91,22 +91,22 @@ def report(rows, env):
         agg.setdefault(r["point"], {"b": lib.to_int(r.get("bin_bytes")), "t": [], "hz": r.get("jtag_hz")})["t"].append(lib.to_float(r["program_ms"]))
     tab = [[k, lib.fnum(v["b"]), len(v["t"]), lib.fnum(lib.mean(v["t"]), 1), lib.fnum(lib.stdev(v["t"]), 1), v["hz"]]
            for k, v in sorted(agg.items())]
-    L += ["## ۳. نتایج", "", lib.md_table(["بیت‌استریم", "اندازه (B)", "تکرار", "میانگین (ms)", "انحراف معیار (ms)", "JTAG Hz"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 3. Results", "", lib.md_table(["Bitstream", "Size (B)", "Repeats", "Mean (ms)", "Std. dev. (ms)", "JTAG Hz"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     g = lambda k: agg.get(k)
     eu, fu, ec, fc = g("hw_empty_u"), g("hw_full60_u"), g("hw_empty_c"), g("hw_full60_c")
     if eu and fu:
         noise = max(lib.stdev(eu["t"]), lib.stdev(fu["t"]), 1.0)
         d = abs(lib.mean(eu["t"]) - lib.mean(fu["t"]))
-        L.append("- **H1**: %s (اختلاف %.1f ms، نویز ~%.1f ms)" % (verdict(d <= 3 * noise), d, noise))
+        L.append("- **H1**: %s (difference %.1f ms, noise ~%.1f ms)" % (verdict(d <= 3 * noise), d, noise))
     if ec and fc:
-        L.append("- **H2**: %s (خالی %.1f ms، پر %.1f ms)" % (verdict(lib.mean(ec["t"]) < lib.mean(fc["t"])),
+        L.append("- **H2**: %s (empty %.1f ms, full %.1f ms)" % (verdict(lib.mean(ec["t"]) < lib.mean(fc["t"])),
                                                         lib.mean(ec["t"]), lib.mean(fc["t"])))
     pts = [(v["b"], lib.mean(v["t"])) for v in agg.values() if v["b"]]
     fit = lib.linfit([p[0] for p in pts], [p[1] for p in pts]) if len(pts) >= 3 else None
     if fit:
         a, b, r2 = fit
-        L.append("- **H3**: برازش `t = %.1f ms + bytes × %.3g ms/B` → پهنای باند مؤثر %s MB/s، R² = %.3f" % (
+        L.append("- **H3**: fit `t = %.1f ms + bytes × %.3g ms/B` → effective bandwidth %s MB/s, R² = %.3f" % (
             a, b, lib.fnum(1 / b / 1000 if b > 0 else None, 2), r2))
     L.append("")
     return "\n".join(L + failures(rows))

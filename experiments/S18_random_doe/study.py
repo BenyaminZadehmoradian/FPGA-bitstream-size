@@ -5,18 +5,18 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, corr
 
 META = {
     "id": "S18",
-    "title": "طراحی آزمایش تصادفی روی همه‌ی عوامل با هم (+ تکرار برای نویز) — داده‌ی یادگیری ماشین",
+    "title": "Random design of experiments over all factors together (+ replicates for noise) — machine-learning data",
     "flow": "build",
-    "question": "وقتی همه‌ی عوامل (RTL، سنتز، پیاده‌سازی، قید کلاک، floorplan) با هم تغییر کنند، کدام‌ها بیشترین سهم را در اندازه‌ی فشرده دارند؟ یک مدل یادگیری ماشین با داده‌های قبل از تولید بیت‌استریم چقدر دقیق آن را پیش‌بینی می‌کند؟ کف نویز (همان پیکربندی، RTL هم‌اندازه با seed دیگر) چقدر است؟",
+    "question": "When all factors (RTL, synthesis, implementation, clock constraint, floorplan) change together, which have the largest share in the compressed size? How accurately does a machine-learning model predict it from data available before bitstream generation? What is the noise floor (same configuration, same-size RTL with another seed)?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.",
-        "H2: کف نویز (CV دوازده تکرار با SEED متفاوت) زیر ۱٪ است.",
-        "H3: منابع (LUT/FF/BRAM/DSP) بیش از ۸۰٪ واریانس اندازه‌ی فشرده را توضیح می‌دهند (R² مدل خطی).",
-        "H4: افزودن ویژگی‌های جای‌پا (ستون×CR) و تنظیمات پیاده‌سازی، خطای پیش‌بینی را به‌طور معنادار کم می‌کند (در `run.py ml`).",
+        "H1: The uncompressed size is constant at all points.",
+        "H2: The noise floor (CV of twelve replicates with different SEED) is below 1%.",
+        "H3: Resources (LUT/FF/BRAM/DSP) explain more than 80% of the variance of the compressed size (R² of a linear model).",
+        "H4: Adding footprint features (column×CR) and implementation settings significantly reduces the prediction error (in `run.py ml`).",
     ],
-    "independent": "نمونه‌ی تصادفی (seed ثابت ۲۰۲۶) از: LANES، HETERO، MULT_LANES، NBRAM و محتوای آن، MEM_N/MEM_STYLE، SR_N، SEED، directive سنتز، opt، power_opt، place، phys_opt، route، دوره‌ی کلاک، pblock (fill، ارتفاع، هم‌ترازی).",
-    "controls": "دیوایس (xc7a35t)، Vivado، گزینه‌های bitstream.",
-    "measured": "همه‌ی ستون‌ها: منابع، WNS/TNS، توان، ستون×CR جایابی/مسیریابی، frame غیرصفر، اندازه‌ی بدون/با compression.",
+    "independent": "Random sample (fixed seed 2026) of: LANES, HETERO, MULT_LANES, NBRAM and its content, MEM_N/MEM_STYLE, SR_N, SEED, synthesis directive, opt, power_opt, place, phys_opt, route, clock period, pblock (fill, height, alignment).",
+    "controls": "Device (xc7a35t), Vivado, bitstream options.",
+    "measured": "All columns: resources, WNS/TNS, power, placement/routing column×CR, non-zero frames, size without/with compression.",
 }
 DEVICES = DEV7_SMALL
 N_POINTS = 160
@@ -86,20 +86,20 @@ def report(rows, env):
     recs = ofat_rows(rows)
     doe = [x for x in recs if x["a"].get("block") == "doe" and x["cb"]]
     noise = [x for x in recs if x["a"].get("block") == "noise" and x["cb"]]
-    L += ["## ۳. نتایج", "", "- نقاط موفق DoE: %d از %d؛ تکرارهای نویز: %d" % (
+    L += ["## 3. Results", "", "- Successful DoE points: %d of %d; noise replicates: %d" % (
         len(doe), N_POINTS, len(noise)), ""]
     if doe:
         cs = [x["cb"] for x in doe]
-        L.append("- اندازه‌ی فشرده: کمینه %s، بیشینه %s، میانگین %s B" % (lib.fnum(min(cs)), lib.fnum(max(cs)), lib.fnum(lib.mean(cs))))
+        L.append("- Compressed size: min %s, max %s, mean %s B" % (lib.fnum(min(cs)), lib.fnum(max(cs)), lib.fnum(lib.mean(cs))))
         L.append("")
         L += correlations(doe)
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 4. Hypothesis checks", ""]
     us = {x["ub"] for x in recs if x["ub"]}
     L.append("- **H1**: %s (%s)" % ("✅" if len(us) == 1 else "❌", ", ".join(lib.fnum(u) for u in sorted(us))))
     if len(noise) >= 3:
         cs = [x["cb"] for x in noise]
         cv = lib.stdev(cs) / lib.mean(cs)
-        L.append("- **H2** کف نویز: CV = %s، بازه = %s (n = %d) → %s" % (
+        L.append("- **H2** noise floor: CV = %s, range = %s (n = %d) → %s" % (
             lib.pct(cv, 2), lib.pct((max(cs) - min(cs)) / float(min(cs)), 2), len(cs), "✅" if cv < 0.01 else "❌"))
     if len(doe) >= 10:
         # tiny least-squares on resources (pure python, normal equations)
@@ -110,9 +110,9 @@ def report(rows, env):
             pred = [sum(b * v for b, v in zip(beta, row)) for row in X]
             my = lib.mean(y)
             r2 = 1 - sum((a - b) ** 2 for a, b in zip(y, pred)) / sum((a - my) ** 2 for a in y)
-            L.append("- **H3** R² مدل خطی (LUT، FF، BRAM، DSP) = %.3f → %s؛ ضرایب (B به ازای هر واحد): LUT %s، FF %s، BRAM %s، DSP %s" % (
+            L.append("- **H3** R² of the linear model (LUT, FF, BRAM, DSP) = %.3f → %s; coefficients (B per unit): LUT %s, FF %s, BRAM %s, DSP %s" % (
                 r2, "✅" if r2 > 0.8 else "❌", lib.fnum(beta[1], 1), lib.fnum(beta[2], 1), lib.fnum(beta[3]), lib.fnum(beta[4])))
-    L += ["- **H4**: با `python3 experiments/run.py ml` بررسی می‌شود (`experiments/ml/results/report.md`).", ""]
+    L += ["- **H4**: checked with `python3 experiments/run.py ml` (`experiments/ml/results/report.md`).", ""]
     return "\n".join(L + failures(rows))
 
 

@@ -1,39 +1,39 @@
-# S15 — سبک پیاده‌سازی یک تابع: حافظه (BRAM/LUTRAM/FF)، ضرب (DSP/LUT)، شیفت (SRL/FF)
+# S15 — Implementation style of one function: memory (BRAM/LUTRAM/FF), multiply (DSP/LUT), shift (SRL/FF)
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S15`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S15`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** اگر تابع ثابت بماند و فقط منبع سخت‌افزاری که آن را پیاده می‌کند عوض شود، اندازه‌ی فشرده چه تغییری می‌کند؟ کدام منبع «ارزان‌ترین» در بیت‌استریم است؟
+**Question:** If the function stays fixed and only the hardware resource that implements it changes, how does the compressed size change? Which resource is the "cheapest" in the bitstream?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده ثابت است.
-- H2: حافظه در BRAM کمترین اندازه‌ی فشرده را دارد (frameهای BRAM فقط با محتوای غیرصفر پر می‌شوند)؛ LUTRAM و FF بیشتر.
-- H3: ضرب در DSP از ضرب در LUT کوچک‌تر است (frameهای DSP کم‌تعداد و تنظیمات ساده).
-- H4: SRL از زنجیره‌ی FF کوچک‌تر است (یک LUT به‌جای ۳۲ FF).
-- H5: اثرها تقریباً جمع‌پذیرند (برهم‌کنش کوچک در طرح فاکتوریل).
+- H1: The uncompressed size is constant.
+- H2: Memory in BRAM has the smallest compressed size (BRAM frames are filled only with non-zero content); LUTRAM and FF more.
+- H3: Multiplication in DSP is smaller than multiplication in LUTs (few DSP frames and simple settings).
+- H4: SRL is smaller than an FF chain (one LUT instead of 32 FFs).
+- H5: The effects are about additive (small interaction in the factorial design).
 
-**متغیر مستقل:** طرح فاکتوریل کامل: MEM_STYLE (block/distributed/registers) × MULT_STYLE (DSP/LUT) × SR_STYLE (SRL/FF) = ۱۲ نقطه.
+**Independent variable:** Full factorial design: MEM_STYLE (block/distributed/registers) × MULT_STYLE (DSP/LUT) × SR_STYLE (SRL/FF) = 12 points.
 
-**متغیرهای ثابت (کنترل):** تابع (۸ حافظه‌ی ۲۵۶×۳۲، ۱۶ ضرب‌کننده، ۶۴ زنجیره‌ی ۶۴ بیتی، ۵٪ lane)، دیوایس، کلاک ۱۰ ns.
+**Fixed (controlled) variables:** Function (8 memories of 256×32, 16 multipliers, 64 chains of 64 bits, 5% lanes), device, 10 ns clock.
 
-**خروجی‌های اندازه‌گیری‌شده:** LUT/FF/LUTRAM/SRL/BRAM/DSP، WNS، توان، ستون×CR، اندازه‌ی بدون/با compression.
+**Measured outputs:** LUT/FF/LUTRAM/SRL/BRAM/DSP, WNS, power, column×CR, size without/with compression.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | b22bf84 |
-| شروع / پایان | 2026-10-31T11:20:06 / 2026-10-31T11:48:56 |
-| نقاط اجراشده (موفق/کل) | 12 / 12 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | b22bf84 |
+| Start / end | 2026-10-31T11:20:06 / 2026-10-31T11:48:56 |
+| Points run (successful/total) | 12 / 12 |
 
-## ۳. نتایج
+## 3. Results
 
-| نقطه | mem_style | mult_style | sr_style | m_lutram | m_srl | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | mem_style | mult_style | sr_style | m_lutram | m_srl | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | mem_block__mul_lut__sr_srl | block | lut | srl | 0 | 128 | 3,518 | 3,883 | 4.0 | 16 | 1.484 | 0.286 | 16.7% | 111 | 934,732 | -18.36% | 453 |
 | mem_dist__mul_lut__sr_ff | dist | lut | ff | 1760 | 0 | 5,077 | 8,189 | 0.0 | 16 | 1.737 | 0.334 | 20.1% | 130 | 1,056,012 | -7.77% | 600 |
@@ -48,28 +48,28 @@
 | mem_regs__mul_lut__sr_srl | regs | lut | srl | 0 | 128 | 21,973 | 24,347 | 0.0 | 16 | 0.828 | 0.758 | 68.6% | 404 | 2,801,052 | 144.64% | 1,236 |
 | mem_regs__mul_lut__sr_ff | regs | lut | ff | 0 | 0 | 21,843 | 28,379 | 0.0 | 16 | 1.071 | 0.789 | 68.8% | 411 | 2,808,028 | 145.25% | 1,142 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.961 | 12 |
 | FF | 0.969 | 12 |
 | BRAM | -0.496 | 12 |
-| frame غیرصفر | 1.000 | 12 |
-| ستون×CR جایابی | 1.000 | 12 |
-| ستون×CR مسیریابی | 0.998 | 12 |
-| ستون×CR کل | 0.998 | 12 |
+| Non-zero frames | 1.000 | 12 |
+| Placement column×CR | 1.000 | 12 |
+| Routing column×CR | 0.998 | 12 |
+| Total column×CR | 0.998 | 12 |
 | WNS | -0.701 | 12 |
-| توان | 0.975 | 12 |
+| Power | 0.975 | 12 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (3,825,788)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 200.41% (934,732 تا 2,808,028 B)
-  - کوچک‌ترین: `mem_block__mul_lut__sr_srl`؛ بزرگ‌ترین: `mem_regs__mul_lut__sr_ff`.
-- **H2**: ✅ — dist نسبت به block: 2.71%، regs نسبت به block: 123.52%
-- **H3**: ✅ — lut نسبت به dsp: 6.72%
-- **H4**: ✅ — ff نسبت به srl: 3.35%
-- **H5** (جمع‌پذیری): میانگین خطای مدل اثرهای اصلی = 8.92%، بیشینه = 23.50%
+- **H1 – constant uncompressed size:** ✅ confirmed (3,825,788)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 200.41% (934,732 to 2,808,028 B)
+  - Smallest: `mem_block__mul_lut__sr_srl`; largest: `mem_regs__mul_lut__sr_ff`.
+- **H2**: ✅ — dist against block: 2.71%, regs against block: 123.52%
+- **H3**: ✅ — lut against dsp: 6.72%
+- **H4**: ✅ — ff against srl: 3.35%
+- **H5** (additivity): mean error of the main-effects model = 8.92%, max = 23.50%
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

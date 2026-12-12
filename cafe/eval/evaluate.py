@@ -196,19 +196,19 @@ def report():
         print("no results yet")
         return
     analysis.write_csv(OUT / "eval.csv", recs)
-    L = ["# S28: ارزیابی cafe", "",
-         f"{len(recs)} جفت (طراحی، دیوایس). دوره‌ی کلاک هر جفت طوری تنظیم شده که baseline بدون floorplan با حدود ۱۰٪ حاشیه timing را برآورده کند.",
-         "صرفه‌جویی‌ها نسبت به baseline پیش‌فرض (بدون floorplan، directive پیش‌فرض) و فقط برای اجراهای مجاز است: routing کامل و WNS و WHS ≥ ۰ (یا اگر baseline منفی باشد، نه بدتر از آن). WNS ممکن است از baseline کمتر باشد؛ ستون‌های WNS را ببینید.", "",
-         "| روش | میانگین صرفه‌جویی (٪) | کمینه | بیشینه | n |", "|---|---|---|---|---|"]
-    for k, lab in (("bestdir_saving_pct", "بهترین از ۵ directive (بدون floorplan)"),
-                   ("analytic_saving_pct", "فقط مدل تحلیلی (ارزان‌ترین floorplan، بدون انتخاب)"),
-                   ("cafe_saving_pct", "**cafe**"), ("oracle_saving_pct", "oracle (کوچک‌ترین مجاز از همه‌ی اجراها)")):
+    L = ["# S28: cafe evaluation", "",
+         f"{len(recs)} (design, device) pairs. The clock period of each pair is set so that the baseline without a floorplan meets timing with about 10% margin.",
+         "Savings are relative to the default baseline (no floorplan, default directive) and count only valid runs: fully routed and WNS and WHS ≥ 0 (or, if the baseline is negative, not worse than it). WNS may be lower than the baseline; see the WNS columns.", "",
+         "| Method | Mean saving (%) | Min | Max | n |", "|---|---|---|---|---|"]
+    for k, lab in (("bestdir_saving_pct", "Best of 5 directives (no floorplan)"),
+                   ("analytic_saving_pct", "Analytic model only (cheapest floorplan, no selection)"),
+                   ("cafe_saving_pct", "**cafe**"), ("oracle_saving_pct", "oracle (smallest valid of all runs)")):
         v = [r[k] for r in recs if r.get(k) is not None]
         m, n = mean(v)
         L.append(f"| {lab} | {m:.1f} | {min(v):.1f} | {max(v):.1f} | {n} |" if v else f"| {lab} | - | - | - | 0 |")
     an = [r for r in recs if r["analytic_cid"]]
-    L += ["", f"floorplan ارزان‌ترین (بدون Vivado) در {sum(r['analytic_feasible'] for r in an)} از {len(an)} جفت timing را نقض نکرد.", "",
-          "| طراحی | دیوایس | دوره (ns) | baseline (B) | WNS | بهترین directive (٪) | cafe (٪) | WNS cafe | oracle (٪) | r مدل | پراکندگی directiveها (٪) | floorplan مجاز/کل |",
+    L += ["", f"The cheapest floorplan (no Vivado) did not violate timing in {sum(r['analytic_feasible'] for r in an)} of {len(an)} pairs.", "",
+          "| Design | Device | Period (ns) | baseline (B) | WNS | Best directive (%) | cafe (%) | cafe WNS | oracle (%) | model r | Directive spread (%) | Valid/total floorplans |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in recs:
         g = lambda k: "" if r.get(k) is None else r[k]
@@ -341,12 +341,12 @@ def cmd_noise(a):
     analysis.write_csv(OUT / "noise_runs.csv", raw)
     # campaign level: is the saving consistent across the pairs? (paired over pairs)
     _, p_pairs = S.wilcoxon_signed_rank([r["base_mean"] - r["cafe_mean"] for r in recs]) if recs else (None, None)
-    L = ["# تکرارها: معناداری آماری صرفه‌جویی cafe", "",
-         f"برای هر جفت، baseline و floorplan انتخابی cafe هر کدام {a.n} بار دیگر پیاده‌سازی شده‌اند؛ "
-         f"دوره‌ی کلاک در هر تکرار ۰٫۲٪ شل‌تر است (۰٫۲٪ تا {0.2 * a.n:.1f}٪). "
-         "اجرای اصلی cafe در هیچ آماری نیامده، چون کمینه‌ی ۷ اجرا بوده و سوگیری انتخاب دارد. "
-         "آزمون‌ها: Welch و جایگشت دقیق (دوطرفه). p-ها با روش Holm روی همه‌ی جفت‌ها تصحیح شده‌اند. داده‌ی خام: `noise_runs.csv`.", "",
-         "| طراحی | دیوایس | n | baseline میانگین (B) | CV٪ | cafe میانگین (B) | CV٪ | صرفه‌جویی میانگین‌ها (٪) | تک‌اجرا (٪) | بدترین cafe / بهترین baseline (٪) | Welch p (Holm) | جایگشت p (Holm) |",
+    L = ["# Replicates: statistical significance of the cafe saving", "",
+         f"For every pair, the baseline and cafe's chosen floorplan were each implemented {a.n} more times; "
+         f"the clock period is 0.2% looser in each replicate (0.2% to {0.2 * a.n:.1f}%). "
+         "cafe's original run is not in any statistic, because it is the minimum of 7 runs and has a selection bias. "
+         "Tests: Welch and exact permutation (two-sided). p-values are Holm-corrected over all pairs. Raw data: `noise_runs.csv`.", "",
+         "| Design | Device | n | baseline mean (B) | CV% | cafe mean (B) | CV% | Saving of the means (%) | Single run (%) | Worst cafe / best baseline (%) | Welch p (Holm) | Permutation p (Holm) |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in recs:
         L.append(f"| {r['design']} | {r['device']} | {r['n_base']}/{r['n_cafe']} | {r['base_mean']} | {r['base_cv_pct']} | {r['cafe_mean']} | {r['cafe_cv_pct']} | "
@@ -355,12 +355,12 @@ def cmd_noise(a):
     if recs:
         sv = [r["saving_of_means_pct"] for r in recs]
         cnt = lambda k: sum(1 for r in recs if r[k] is not None and r[k] < 0.05 and r["saving_of_means_pct"] > 0)
-        L += ["", f"- میانگین صرفه‌جویی (تکرارهای تازه): **{S.mean(sv):.1f}٪** (میانه {sorted(sv)[len(sv) // 2]:.1f}٪).",
-              f"- معنادار با Welch (p < 0.05): {cnt('welch_p')} از {len(recs)}؛ پس از تصحیح Holm: {cnt('welch_p_holm')}.",
-              f"- معنادار با آزمون جایگشت دقیق: {cnt('perm_p')}؛ پس از Holm: {cnt('perm_p_holm')}. "
-              f"(با ۵ در برابر ۵ اجرا کوچک‌ترین p ممکن ۰٫۰۰۷۹ است.)",
-              f"- در سطح کارزار (Wilcoxon علامت‌رتبه روی میانگین‌های {len(recs)} جفت): p = {p_pairs:.2g}.",
-              "- تکرارها مستقل و تصادفی نیستند (گام‌های منظم کلاک)؛ این آزمون‌ها پراکندگی جایابی را می‌سنجند، نه نمونه‌ی تصادفی از همه‌ی محیط‌ها."]
+        L += ["", f"- Mean saving (fresh replicates): **{S.mean(sv):.1f}%** (median {sorted(sv)[len(sv) // 2]:.1f}%).",
+              f"- Significant with Welch (p < 0.05): {cnt('welch_p')} of {len(recs)}; after Holm correction: {cnt('welch_p_holm')}.",
+              f"- Significant with the exact permutation test: {cnt('perm_p')}; after Holm: {cnt('perm_p_holm')}. "
+              f"(With 5 against 5 runs the smallest possible p is 0.0079.)",
+              f"- At campaign level (Wilcoxon signed-rank on the means of {len(recs)} pairs): p = {p_pairs:.2g}.",
+              "- The replicates are not independent random samples (regular clock steps); these tests measure placement spread, not a random sample of all environments."]
     (OUT / "noise.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -416,15 +416,15 @@ def cmd_ablate(a):
             rec[n + "_status"] = "ok" if ok_ else ("not run" if n not in names else (r.get("error", "failed")[:60]))
         recs.append(rec)
     analysis.write_csv(OUT / "ablate.csv", recs)
-    L = ["# حذف یک‌به‌یک اجزا (ablation)", "",
-         "درصدها صرفه‌جویی بیت‌استریم فشرده نسبت به baseline پیش‌فرض است (منفی یعنی بزرگ‌تر). داخل پرانتز WNS.", "",
-         "| طراحی | دیوایس | cafe کامل | فقط پایه‌ها (بدون pblock) | فقط pblock (پایه‌ها آزاد) | pblock ناهم‌تراز | CONTAIN_ROUTING |",
+    L = ["# Ablation (one component at a time)", "",
+         "Percentages are the compressed-bitstream saving relative to the default baseline (negative means larger). WNS in parentheses.", "",
+         "| Design | Device | full cafe | pins only (no pblock) | pblock only (pins free) | misaligned pblock | CONTAIN_ROUTING |",
          "|---|---|---|---|---|---|---|"]
     cell = lambda r, n: f"{r[n + '_pct']} ({r[n + '_wns']})" if r.get(n + "_pct") is not None else r.get(n + "_status", "")
     for r in recs:
         L.append(f"| {r['design']} | {r['device']} | **{r['cafe_pct']}** ({r['cafe_wns']}) | {cell(r, 'io_only')} | {cell(r, 'pb_only')} | {cell(r, 'misaligned')} | {cell(r, 'contain')} |")
     if recs:
-        L.append("| **میانگین** | | " + " | ".join(
+        L.append("| **Mean** | | " + " | ".join(
             (lambda v: f"{sum(v) / len(v):.1f} (n={len(v)})" if v else "-")([r[k] for r in recs if r.get(k) is not None])
             for k in ("cafe_pct", "io_only_pct", "pb_only_pct", "misaligned_pct", "contain_pct")) + " |")
     (OUT / "ablate.md").write_text("\n".join(L) + "\n")

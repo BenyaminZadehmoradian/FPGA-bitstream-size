@@ -1,46 +1,46 @@
-# S18 — طراحی آزمایش تصادفی روی همه‌ی عوامل با هم (+ تکرار برای نویز) — داده‌ی یادگیری ماشین
+# S18 — Random design of experiments over all factors together (+ replicates for noise) — machine-learning data
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-وقتی همه‌ی عوامل (RTL، سنتز، پیاده‌سازی، قید کلاک، floorplan) با هم تغییر کنند، کدام‌ها بیشترین سهم را در اندازه‌ی فشرده دارند؟ یک مدل یادگیری ماشین با داده‌های قبل از تولید بیت‌استریم چقدر دقیق آن را پیش‌بینی می‌کند؟ کف نویز (همان پیکربندی، RTL هم‌اندازه با seed دیگر) چقدر است؟
+When all factors (RTL, synthesis, implementation, clock constraint, floorplan) change together, which have the largest share in the compressed size? How accurately does a machine-learning model predict it from data available before bitstream generation? What is the noise floor (same configuration, same-size RTL with another seed)?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.
-- H2: کف نویز (CV دوازده تکرار با SEED متفاوت) زیر ۱٪ است.
-- H3: منابع (LUT/FF/BRAM/DSP) بیش از ۸۰٪ واریانس اندازه‌ی فشرده را توضیح می‌دهند (R² مدل خطی).
-- H4: افزودن ویژگی‌های جای‌پا (ستون×CR) و تنظیمات پیاده‌سازی، خطای پیش‌بینی را به‌طور معنادار کم می‌کند (در `run.py ml`).
+- H1: The uncompressed size is constant at all points.
+- H2: The noise floor (CV of twelve replicates with different SEED) is below 1%.
+- H3: Resources (LUT/FF/BRAM/DSP) explain more than 80% of the variance of the compressed size (R² of a linear model).
+- H4: Adding footprint features (column×CR) and implementation settings significantly reduces the prediction error (in `run.py ml`).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | نمونه‌ی تصادفی (seed ثابت ۲۰۲۶) از: LANES، HETERO، MULT_LANES، NBRAM و محتوای آن، MEM_N/MEM_STYLE، SR_N، SEED، directive سنتز، opt، power_opt، place، phys_opt، route، دوره‌ی کلاک، pblock (fill، ارتفاع، هم‌ترازی). |
-| متغیرهای کنترل | دیوایس (xc7a35t)، Vivado، گزینه‌های bitstream. |
-| خروجی‌ها | همه‌ی ستون‌ها: منابع، WNS/TNS، توان، ستون×CR جایابی/مسیریابی، frame غیرصفر، اندازه‌ی بدون/با compression. |
+| Independent variable | Random sample (fixed seed 2026) of: LANES, HETERO, MULT_LANES, NBRAM and its content, MEM_N/MEM_STYLE, SR_N, SEED, synthesis directive, opt, power_opt, place, phys_opt, route, clock period, pblock (fill, height, alignment). |
+| Controlled variables | Device (xc7a35t), Vivado, bitstream options. |
+| Outputs | All columns: resources, WNS/TNS, power, placement/routing column×CR, non-zero frames, size without/with compression. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-Yan 2017 (r ≈ ۰٫۹۸ بین LUT٪ و gzip روی Zynq partial)؛ این مطالعه همه‌ی عوامل را با هم و با کف نویز می‌سنجد.
+Yan 2017 (r ≈ 0.98 between LUT% and gzip on Zynq partials); this study measures all factors together and with the noise floor.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S18/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S18/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S18 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

@@ -1,43 +1,43 @@
-# S17 — درجه‌ی سرعت، دما، ولتاژ پایین و نسخه‌های خودرویی/نظامی یک دای
+# S17 — Speed grade, temperature, low voltage and automotive/defense versions of one die
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-پارت‌هایی که دای مشترک دارند ولی درجه‌ی سرعت، دما یا ولتاژشان فرق دارد، بیت‌استریم هم‌اندازه دارند؟ اندازه‌ی فشرده‌ی همان RTL روی آن‌ها چقدر فرق می‌کند (فقط از مسیر timing-driven)؟
+Do parts that share a die but differ in speed grade, temperature or voltage have bitstreams of the same size? How much does the compressed size of the same RTL differ on them (only through the timing-driven path)?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده برای همه‌ی پارت‌های یک دای یکسان است (xc/xa/xq، -1/-2/-3/-2L، i/l).
-- H2: اندازه‌ی فشرده بین درجه‌های سرعت کمی (< ۲٪) فرق می‌کند، چون جایابی timing-driven با مدل تأخیر دیگری انجام می‌شود.
+- H1: The uncompressed size is the same for all parts of one die (xc/xa/xq, -1/-2/-3/-2L, i/l).
+- H2: The compressed size differs a little (< 2%) between speed grades, because timing-driven placement uses a different delay model.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | پارت (همه‌ی درجه‌ها و نسخه‌های نصب‌شده‌ی دای 7A100T و 7A35T/50T و در صورت امکان ZU3EG). |
-| متغیرهای کنترل | RTL (۳۰٪ LUT ناهمگن)، پکیج تا جای ممکن یکسان، کلاک ۵ ns (تا timing-driven بودن اثر داشته باشد). |
-| خروجی‌ها | اندازه‌ی بدون/با compression، WNS، frame غیرصفر. |
+| Independent variable | Part (all installed grades and versions of the 7A100T and 7A35T/50T dies, and ZU3EG if possible). |
+| Controlled variables | RTL (30% heterogeneous LUT), package as identical as possible, 5 ns clock (so that timing-driven decisions have an effect). |
+| Outputs | Size without/with compression, WNS, non-zero frames. |
 | flow | `build` (`experiments/common/build.tcl`) |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG470 جدول ۱-۱ (اندازه فقط به دای وابسته است)؛ DS181/DS925 (درجه‌ها).
+UG470 Table 1-1 (the size depends only on the die); DS181/DS925 (grades).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S17/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S17/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S17 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

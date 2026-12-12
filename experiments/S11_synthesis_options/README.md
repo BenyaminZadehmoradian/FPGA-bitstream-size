@@ -1,46 +1,46 @@
-# S11 — گزینه‌های سنتز (synth_design) یکی‌یکی
+# S11 — Synthesis options (synth_design) one at a time
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-کدام گزینه‌های سنتز اندازه‌ی فشرده‌ی بیت‌استریم (و در نتیجه زمان کانفیگ) را تغییر می‌دهند، چقدر، و با چه هزینه‌ای در منابع و timing؟
+Which synthesis options change the compressed bitstream size (and therefore the configuration time), by how much, and at what cost in resources and timing?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده برای همه‌ی گزینه‌ها ثابت است.
-- H2: دست‌کم یک گزینه اندازه‌ی فشرده را بیش از ۱٪ تغییر می‌دهد.
-- H3: گزینه‌هایی که منابع را کم می‌کنند (AreaOptimized_*، resource_sharing) اندازه‌ی فشرده را کم می‌کنند؛ گزینه‌هایی که منطق را به LUT منتقل می‌کنند (max_dsp 0، max_bram 0، no_srlextract) آن را زیاد می‌کنند.
-- H4: اثر هر گزینه از طریق تعداد ستون×CR لمس‌شده توضیح داده می‌شود (r بالا).
+- H1: The uncompressed size is constant for all options.
+- H2: At least one option changes the compressed size by more than 1%.
+- H3: Options that reduce resources (AreaOptimized_*, resource_sharing) reduce the compressed size; options that move logic into LUTs (max_dsp 0, max_bram 0, no_srlextract) increase it.
+- H4: The effect of each option is explained by the number of touched column×CR (high r).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | یک گزینه‌ی synth_design در هر نقطه (directive، flatten_hierarchy، fsm_extraction، resource_sharing، shreg_min_size، max_bram/dsp، no_lc، control_set_opt_threshold، keep_equivalent_registers، retiming، cascade_dsp، bufg، fanout_limit، no_srlextract). |
-| متغیرهای کنترل | RTL (دو طراحی: ترکیبی مصنوعی و ترکیب واقعی PicoRV32+SHA-256+AES)، دیوایس، کلاک ۱۰ ns، directiveهای پیاده‌سازی پیش‌فرض. |
-| خروجی‌ها | LUT/FF/BRAM/DSP، WNS، توان، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression. |
+| Independent variable | One synth_design option per point (directive, flatten_hierarchy, fsm_extraction, resource_sharing, shreg_min_size, max_bram/dsp, no_lc, control_set_opt_threshold, keep_equivalent_registers, retiming, cascade_dsp, bufg, fanout_limit, no_srlextract). |
+| Controlled variables | RTL (two designs: a synthetic mix and a real combination PicoRV32+SHA-256+AES), device, 10 ns clock, default implementation directives. |
+| Outputs | LUT/FF/BRAM/DSP, WNS, power, non-zero frames, column×CR, size without/with compression. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG901 (گزینه‌های synth_design)؛ اثر روی اندازه‌ی بیت‌استریم در ادبیات اندازه‌گیری نشده است.
+UG901 (synth_design options); the effect on bitstream size has not been measured in the literature.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S11/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S11/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S11 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

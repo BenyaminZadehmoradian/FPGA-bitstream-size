@@ -1,45 +1,45 @@
-# S13 — جاروب قید کلاک (فشار timing)
+# S13 — Clock-constraint sweep (timing pressure)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-وقتی RTL ثابت است و فقط قید کلاک سخت‌تر می‌شود، اندازه‌ی فشرده چگونه تغییر می‌کند (تکثیر رجیستر، پخش منطق، مسیرهای بلندتر)؟
+When the RTL is fixed and only the clock constraint becomes tighter, how does the compressed size change (register replication, spread logic, longer routes)?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده ثابت است.
-- H2: با سخت‌تر شدن قید، اندازه‌ی فشرده رشد می‌کند (Spearman مثبت بین فرکانس و اندازه).
-- H3: بدون قید کلاک، اندازه‌ی فشرده نزدیک به قید آسان (۲۰ ns) است.
+- H1: The uncompressed size is constant.
+- H2: As the constraint becomes tighter, the compressed size grows (positive Spearman between frequency and size).
+- H3: Without a clock constraint, the compressed size is close to the easy constraint (20 ns).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | دوره‌ی کلاک: بدون قید، ۲۰، ۱۰، ۸، ۶، ۵، ۴، ۳٫۳، ۲٫۵ ns. |
-| متغیرهای کنترل | RTL (ترکیبی مصنوعی و ترکیب واقعی)، دیوایس، گزینه‌های پیش‌فرض. |
-| خروجی‌ها | WNS، TNS، LUT/FF، ستون×CR، اندازه‌ی بدون/با compression. |
+| Independent variable | Clock period: no constraint, 20, 10, 8, 6, 5, 4, 3.3, 2.5 ns. |
+| Controlled variables | RTL (synthetic mix and real combination), device, default options. |
+| Outputs | WNS, TNS, LUT/FF, column×CR, size without/with compression. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG903/UG906؛ فرض: فشار timing منطق را تکثیر و پخش می‌کند.
+UG903/UG906; assumption: timing pressure replicates and spreads logic.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S13/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S13/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S13 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

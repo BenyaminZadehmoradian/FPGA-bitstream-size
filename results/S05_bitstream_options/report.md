@@ -1,67 +1,67 @@
-# S05 — گزینه‌های تولید بیت‌استریم (عوامل غیر RTL)
+# S05 — Bitstream generation options (non-RTL factors)
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S05`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S05`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** روی **یک** طراحیِ مسیریابی‌شده‌ی ثابت، کدام گزینه‌های `write_bitstream` اندازه را تغییر می‌دهند و چقدر؟
+**Question:** On **one** fixed routed design, which `write_bitstream` options change the size, and by how much?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: `USERID` و `CONFIGRATE` فقط محتوا را عوض می‌کنند، نه اندازه را.
-- H2: `PERFRAMECRC` اندازه را حدود ۴٪ بزرگ می‌کند (Yan 2017: +۴.۳٪).
-- H3: `DEBUGBITSTREAM` اندازه را به‌شدت بزرگ می‌کند (نوشتن frame به frame).
-- H4: `SPI_BUSWIDTH`، `SPI_32BIT_ADDR` و `CRC=Disable` فقط چند کلمه‌ی فرمان اضافه/کم می‌کنند.
-- H5: رمزنگاری (AES) اندازه را تقریباً ثابت نگه می‌دارد.
+- H1: `USERID` and `CONFIGRATE` change only the content, not the size.
+- H2: `PERFRAMECRC` makes the size about 4% larger (Yan 2017: +4.3%).
+- H3: `DEBUGBITSTREAM` makes the size much larger (frame-by-frame writing).
+- H4: `SPI_BUSWIDTH`, `SPI_32BIT_ADDR` and `CRC=Disable` only add or remove a few command words.
+- H5: Encryption (AES) keeps the size nearly constant.
 
-**متغیر مستقل:** گزینه‌ی bitstream (هر variant یک گزینه نسبت به پایه).
+**Independent variable:** Bitstream option (each variant one option relative to the base).
 
-**متغیرهای ثابت (کنترل):** یک طراحی ثابت (۵۰٪ LUT + ۱۶ BRAM تصادفی) که **یک بار** مسیریابی شده؛ هر variant از یک open_checkpoint تازه نوشته می‌شود تا گزینه‌ها به هم نشت نکنند.
+**Fixed (controlled) variables:** One fixed design (50% LUT + 16 random BRAMs) routed **once**; each variant is written from a fresh open_checkpoint so that options do not leak into each other.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی `.bin`، اختلاف با پایه (بایت و درصد)، md5.
+**Measured outputs:** `.bin` size, difference from the base (bytes and percent), md5.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | e1d57d8 |
-| شروع / پایان | 2026-10-27T14:42:15 / 2026-10-27T14:54:07 |
-| نقاط اجراشده (موفق/کل) | 1 / 1 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | e1d57d8 |
+| Start / end | 2026-10-27T14:42:15 / 2026-10-27T14:54:07 |
+| Points run (successful/total) | 1 / 1 |
 
-## ۳. نتایج
+## 3. Results
 
-دیوایس: `xc7a35tcpg236-1`
+Device: `xc7a35tcpg236-1`
 
-| variant | اندازه (B) | Δ بایت | Δ ٪ | md5 نسبت به پایه | توضیح |
+| variant | Size (B) | Δ bytes | Δ % | md5 vs base | Note |
 |---|---|---|---|---|---|
-| base | 2,192,012 | 0 | 0.00% | یکسان |  |
-| userid | 2,192,012 | 0 | 0.00% | متفاوت | فقط مقدار رجیستر USERID |
-| configrate33 | 2,192,012 | 0 | 0.00% | متفاوت | فقط مقدار رجیستر COR |
-| compress | 1,072,212 | -1,119,800 | -51.09% | متفاوت | Multiple Frame Write |
-| perframecrc | 2,298,000 | 105,988 | 4.84% | متفاوت | CRC بعد از هر frame |
-| crc_disable | 2,192,012 | 0 | 0.00% | متفاوت | حذف فرمان‌های CRC |
-| spi_x4 | 2,192,012 | 0 | 0.00% | متفاوت | فرمان bus-width |
-| spi_32bit | 2,192,012 | 0 | 0.00% | متفاوت | فرمان آدرس ۳۲ بیتی |
-| spi_x4_compress | 1,072,212 | -1,119,800 | -51.09% | متفاوت | ترکیب |
-| debug | 2,256,908 | 64,896 | 2.96% | متفاوت | LOUT/FAR برای هر frame |
-| encrypt | 2,192,012 | 0 | 0.00% | متفاوت | AES-256 + HMAC |
-| encrypt_compress | 1,072,212 | -1,119,800 | -51.09% | متفاوت | ترکیب |
+| base | 2,192,012 | 0 | 0.00% | same |  |
+| userid | 2,192,012 | 0 | 0.00% | different | only the value of the USERID register |
+| configrate33 | 2,192,012 | 0 | 0.00% | different | only the value of the COR register |
+| compress | 1,072,212 | -1,119,800 | -51.09% | different | Multiple Frame Write |
+| perframecrc | 2,298,000 | 105,988 | 4.84% | different | CRC after every frame |
+| crc_disable | 2,192,012 | 0 | 0.00% | different | CRC commands removed |
+| spi_x4 | 2,192,012 | 0 | 0.00% | different | bus-width command |
+| spi_32bit | 2,192,012 | 0 | 0.00% | different | 32-bit address command |
+| spi_x4_compress | 1,072,212 | -1,119,800 | -51.09% | different | combination |
+| debug | 2,256,908 | 64,896 | 2.96% | different | LOUT/FAR for every frame |
+| encrypt | 2,192,012 | 0 | 0.00% | different | AES-256 + HMAC |
+| encrypt_compress | 1,072,212 | -1,119,800 | -51.09% | different | combination |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- **H1** (USERID/CONFIGRATE بی‌اثر بر اندازه): ✅ تأیید شد
-- **H2** (PERFRAMECRC ≈ +۴٪): ✅ تأیید شد (4.84%)
-- **H3** (DEBUGBITSTREAM بزرگ): ❌ رد شد (3.0%)
-- **H4** (فرمان‌ها فقط چند کلمه): ✅ تأیید شد (بیشترین |Δ| = 0.000%)
-- **H5** (رمزنگاری تقریباً هم‌اندازه): ✅ تأیید شد (0.000%)
+- **H1** (USERID/CONFIGRATE do not affect size): ✅ confirmed
+- **H2** (PERFRAMECRC ≈ +4%): ✅ confirmed (4.84%)
+- **H3** (DEBUGBITSTREAM large): ❌ rejected (3.0%)
+- **H4** (commands only a few words): ✅ confirmed (largest |Δ| = 0.000%)
+- **H5** (encryption about the same size): ✅ confirmed (0.000%)
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- این مطالعه نشان می‌دهد «اندازه‌ی ثابت بیت‌استریم» فقط برای **یک مجموعه گزینه‌ی ثابت** صادق است؛ گزینه‌ها مستقل از RTL اندازه را تغییر می‌دهند.
+- This study shows that a "fixed bitstream size" holds only for **one fixed set of options**; the options change the size independently of the RTL.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

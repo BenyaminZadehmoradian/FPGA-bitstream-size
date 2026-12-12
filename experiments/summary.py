@@ -40,46 +40,46 @@ def ok(rows, variant=None):
 def main(studies):
     S = {s.META["id"]: s for s in studies}
     R = {k: rows_of(s) for k, s in S.items()}
-    L = ["# جمع‌بندی همه‌ی مطالعه‌ها", "",
-         "> این فایل با `python3 experiments/run.py summary` از `results.csv` هر مطالعه ساخته می‌شود. "
-         "هر مطالعه جدا اجرا و جدا گزارش شده است؛ این‌جا فقط اعداد کلیدی کنار هم قرار گرفته‌اند.", "",
-         "## وضعیت مطالعه‌ها", ""]
+    L = ["# Summary of all studies", "",
+         "> This file is built with `python3 experiments/run.py summary` from the `results.csv` of each study. "
+         "Each study was run and reported separately; here only the key numbers are placed side by side.", "",
+         "## Status of the studies", ""]
     st = []
     for k, s in sorted(S.items()):
         rows = R[k]
         n = len({r.get("point") for r in rows}); n_ok = len({r.get("point") for r in rows if r.get("status") == "OK"})
         rp = os.path.join(res_dir(s), "report.md")
         rep = os.path.relpath(rp, PUB)
-        st.append([k, s.META["title"], "%d/%d" % (n_ok, n) if rows else "اجرا نشده",
+        st.append([k, s.META["title"], "%d/%d" % (n_ok, n) if rows else "not run",
                    "[report](%s)" % rep if os.path.isfile(rp) else "—"])
     # studies that are not run.py study modules
     if os.path.isfile(os.path.join(PUB, "S27_compressors", "report.md")):
         n27 = len(_csv(os.path.join(PUB, "S27_compressors", "compressors.csv")))
-        st.append(["S27", "فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده (`run.py compressors`)",
-                   "%d بیت‌استریم" % n27, "[report](S27_compressors/report.md)"])
+        st.append(["S27", "Compressors from the literature on the generated bitstreams (`run.py compressors`)",
+                   "%d bitstreams" % n27, "[report](S27_compressors/report.md)"])
     ev = _csv(os.path.join(PUB, "S28_cafe_evaluation", "eval.csv"))
     if ev:
-        st.append(["S28", "ارزیابی فریم‌ورک cafe (`cafe/eval/evaluate.py`)", "%d جفت" % len(ev),
+        st.append(["S28", "Evaluation of the cafe framework (`cafe/eval/evaluate.py`)", "%d pairs" % len(ev),
                    "[README](S28_cafe_evaluation/README.md)"])
-    L += [lib.md_table(["مطالعه", "عنوان", "نقاط موفق", "گزارش"], st), ""]
+    L += [lib.md_table(["Study", "Title", "Successful points", "Report"], st), ""]
 
-    L += ["## سؤال ۱: یک FPGA، RTL متفاوت → اندازه و زمان عوض می‌شود؟", ""]
+    L += ["## Question 1: one FPGA, different RTL → do size and time change?", ""]
     u = ok(R.get("S01", []), "u"); c = ok(R.get("S01", []), "c")
     if u:
         sizes = sorted({lib.to_int(r["bin_bytes"]) for r in u})
-        L.append("- S01، بدون compression: %d طراحی → %d اندازه‌ی متمایز (%s B)." % (
+        L.append("- S01, without compression: %d designs → %d distinct sizes (%s B)." % (
             len(u), len(sizes), ", ".join(lib.fnum(x) for x in sizes)))
     if c:
         cs = [lib.to_int(r["bin_bytes"]) for r in c]
-        L.append("- S01، با compression: %s تا %s B (%.2f×)." % (lib.fnum(min(cs)), lib.fnum(max(cs)), max(cs) / min(cs)))
+        L.append("- S01, with compression: %s to %s B (%.2f×)." % (lib.fnum(min(cs)), lib.fnum(max(cs)), max(cs) / min(cs)))
     c6 = ok(R.get("S06", []), "c")
     if len(c6) > 1:
         cs6 = [lib.to_int(r["bin_bytes"]) for r in c6]
-        L.append("- S06 (کف نویز پیاده‌سازی، همان RTL): CV = %s، بازه %s." % (
+        L.append("- S06 (implementation noise floor, same RTL): CV = %s, range %s." % (
             lib.pct(lib.stdev(cs6) / lib.mean(cs6), 2), lib.pct((max(cs6) - min(cs6)) / min(cs6), 2)))
         if c:
             cs = [lib.to_int(r["bin_bytes"]) for r in c]
-            L.append("  → اختلاف ناشی از RTL در S01 (%s) در برابر نویز (%s)." % (
+            L.append("  → difference caused by the RTL in S01 (%s) against noise (%s)." % (
                 lib.pct((max(cs) - min(cs)) / min(cs), 1), lib.pct((max(cs6) - min(cs6)) / min(cs6), 2)))
     u3 = ok(R.get("S03", []), "u"); c3 = {r["point"]: r for r in ok(R.get("S03", []), "c")}
     for style in ("homo", "hetero"):
@@ -87,10 +87,10 @@ def main(studies):
         if len(s) >= 3:
             r_ = lib.pearson([lib.to_float(x.get("lut_pct")) for x in s],
                              [lib.to_int(c3[x["point"]]["bin_bytes"]) / lib.to_int(x["bin_bytes"]) for x in s])
-            L.append("- S03 (%s): r(LUT٪، نسبت compression) = %s" % (style, "%.3f" % r_ if r_ is not None else "—"))
+            L.append("- S03 (%s): r(LUT%%, compression ratio) = %s" % (style, "%.3f" % r_ if r_ is not None else "—"))
     L.append("")
 
-    L += ["## سؤال ۲: نصف منابع → نصف اندازه؟", ""]
+    L += ["## Question 2: half the resources → half the size?", ""]
     u2 = ok(R.get("S02", []), "u")
     if u2:
         groups = {}
@@ -100,38 +100,38 @@ def main(studies):
             if dev not in g:   # one device in two packages appears once (review D4)
                 g.append(dev)
         multi = [", ".join(v) for v in groups.values() if len(v) > 1]
-        L.append("- S02: %d پارت (%d دیوایس)، %d اندازه‌ی متمایز؛ گروه‌های هم‌دای: %s" % (
-            len(u2), len({r.get("device") for r in u2}), len(groups), "؛ ".join(multi) if multi else "—"))
+        L.append("- S02: %d parts (%d devices), %d distinct sizes; shared-die groups: %s" % (
+            len(u2), len({r.get("device") for r in u2}), len(groups), "; ".join(multi) if multi else "—"))
         match = [r for r in u2 if r.get("match_doc") not in ("", None)]
-        L.append("- برابری با سند: %d از %d" % (sum(1 for r in match if r["match_doc"] == "1"), len(match)))
+        L.append("- Equal to the documentation: %d of %d" % (sum(1 for r in match if r["match_doc"] == "1"), len(match)))
     L.append("")
 
-    L += ["## سؤال ۳: زمان کانفیگ", ""]
+    L += ["## Question 3: configuration time", ""]
     if R.get("S08"):
-        L.append("- S08: جدول مدل زمان و خروجی `calc_config_time` در گزارش S08.")
+        L.append("- S08: model time table and `calc_config_time` output in the S08 report.")
     if R.get("S09"):
-        L.append("- S09: اندازه‌گیری واقعی روی برد در گزارش S09.")
+        L.append("- S09: real measurement on a board in the S09 report.")
     o7 = [r for r in R.get("S07", []) if r.get("status") == "OK" and r.get("kind") == "partial"]
     if o7:
         byp = {}
         for r in o7:
             byp.setdefault(r["point"], set()).add(r["bin_bytes"])
-        L.append("- S07 (DFX): اندازه‌ی partial در هر pblock: %s" % "؛ ".join(
+        L.append("- S07 (DFX): partial size in each pblock: %s" % "; ".join(
             "%s: %s" % (k, ", ".join(lib.fnum(x) for x in sorted(v, key=int))) for k, v in sorted(byp.items())))
     L.append("")
 
-    L += ["## floorplan آگاه از پیکربندی (S10، S23، S24، S28)", ""]
+    L += ["## Configuration-aware floorplanning (S10, S23, S24, S28)", ""]
     for sid, lbl in (("S10", "S10"), ("S23", "S23"), ("S24", "S24")):
         if R.get(sid):
-            L.append("- %s: %d نقطه؛ جزئیات در گزارش همان مطالعه." % (lbl, len({r.get("point") for r in R[sid]})))
+            L.append("- %s: %d points; details in the report of that study." % (lbl, len({r.get("point") for r in R[sid]})))
     if ev:
         sv = [lib.to_float(r["cafe_saving_pct"]) for r in ev]
         bd = [lib.to_float(r["bestdir_saving_pct"]) for r in ev]
-        L.append("- S28 (cafe): %d جفت؛ صرفه‌جویی اجرای انتخابی %s٪ (بهترین directive خود Vivado %s٪)." % (
+        L.append("- S28 (cafe): %d pairs; saving of the selected run %s%% (Vivado's own best directive %s%%)." % (
             len(ev), "%.1f" % lib.mean(sv), "%.1f" % lib.mean(bd)))
         rea = os.path.join(PUB, "S28_cafe_evaluation", "reanalysis.md")
         if os.path.isfile(rea):
-            L.append("  میانگین تکرارهای تازه (بدون اثر انتخاب)، آزمون‌های چندگانه و قدرت مدل تحلیلی درون هر طراحی: "
+            L.append("  Mean of the fresh replicates (without selection effect), multiple tests and the predictive power of the analytic model within each design: "
                      "[`S28_cafe_evaluation/reanalysis.md`](S28_cafe_evaluation/reanalysis.md).")
     L.append("")
     os.makedirs(PUB, exist_ok=True)

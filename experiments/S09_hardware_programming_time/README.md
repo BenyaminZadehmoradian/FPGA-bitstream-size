@@ -1,44 +1,44 @@
-# S09 — اندازه‌گیری واقعی زمان برنامه‌ریزی روی برد (اختیاری)
+# S09 — Real measurement of the programming time on a board (optional)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-روی سخت‌افزار واقعی، زمان برنامه‌ریزی (JTAG) برای دو طراحی متفاوت، بدون و با compression، چقدر است؟
+On real hardware, what is the programming time (JTAG) for two different designs, without and with compression?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: بدون compression، زمان برنامه‌ریزی دو طراحی متفاوت (خالی و ۶۰٪ LUT) برابر است (اختلاف کمتر از نویز اندازه‌گیری).
-- H2: با compression، طراحی خالی سریع‌تر از طراحی پر برنامه‌ریزی می‌شود.
-- H3: زمان ≈ ثابت + اندازه ÷ پهنای باند JTAG.
+- H1: Without compression, the programming time of two different designs (empty and 60% LUT) is equal (difference smaller than the measurement noise).
+- H2: With compression, the empty design programs faster than the full design.
+- H3: Time ≈ constant + size ÷ JTAG bandwidth.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | طراحی (خالی / ۶۰٪ LUT) × compression؛ هر بیت‌استریم چند بار تکرار می‌شود. |
-| متغیرهای کنترل | برد، کابل JTAG و فرکانس آن، Vivado hw_server. طراحی‌ها **هیچ پورت I/O ندارند** (کلاک از STARTUPE2.CFGMCLK)، پس به هیچ پایه‌ای از برد سیگنال نمی‌دهند. |
-| خروجی‌ها | زمان `program_hw_devices` (ms)، وضعیت DONE، فرکانس JTAG، اندازه‌ی بیت‌استریم. |
+| Independent variable | Design (empty / 60% LUT) × compression; each bitstream is repeated several times. |
+| Controlled variables | Board, JTAG cable and its frequency, Vivado hw_server. The designs have **no I/O ports** (clock from STARTUPE2.CFGMCLK), so they drive no pin of the board. |
+| Outputs | `program_hw_devices` time (ms), DONE status, JTAG frequency, bitstream size. |
 | flow | `build` (`experiments/common/build.tcl`) |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-Meyer 2011 (Spartan-6، زمان ثابت ۲۰ تا ۳۰ ms)؛ PG213 (زمان = bits/BW بدون TPOR).
+Meyer 2011 (Spartan-6, fixed time 20 to 30 ms); PG213 (time = bits/BW without TPOR).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S09/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S09/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py hw --part <part-of-your-board>   # e.g. xc7a35tcpg236-1
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

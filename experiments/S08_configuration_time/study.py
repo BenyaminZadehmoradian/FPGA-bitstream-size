@@ -4,17 +4,17 @@ from studylib import build_point, header, failures, ok_rows, verdict, lanes_for,
 
 META = {
     "id": "S08",
-    "title": "زمان کانفیگ: مدل datasheet و `calc_config_time`",
+    "title": "Configuration time: datasheet model and `calc_config_time`",
     "flow": "build",
-    "question": "با اندازه‌های واقعی همین طراحی، زمان کانفیگ کامل برای رابط‌های مختلف چقدر است، و compression چه سهمی از آن را کم می‌کند وقتی بخش ثابت (`TPL`) را هم حساب کنیم؟",
+    "question": "With the real sizes of this design, what is the full configuration time for different interfaces, and how much of it does compression remove when the fixed part (`TPL`) is included?",
     "hypotheses": [
-        "H1: بدون compression، زمان کانفیگ برای همه‌ی طراحی‌های یک دیوایس یکسان است (چون اندازه یکسان است) — از S01 نتیجه می‌شود و این‌جا با `calc_config_time` چک می‌شود.",
-        "H2: سود زمانی compression از سود اندازه‌ای کمتر است، چون `TPL` ثابت است؛ و هر چه رابط سریع‌تر باشد، این اختلاف بیشتر می‌شود.",
-        "H3: `calc_config_time` (اگر در این نسخه‌ی Vivado موجود باشد) با مدل `TPL + bits/(width × f)` سازگار است.",
+        "H1: Without compression, the configuration time is the same for all designs of one device (because the size is the same); this follows from S01 and is checked here with `calc_config_time`.",
+        "H2: The time gain of compression is smaller than its size gain because `TPL` is fixed; the faster the interface, the larger this difference.",
+        "H3: `calc_config_time` (if available in this Vivado version) agrees with the model `TPL + bits/(width × f)`.",
     ],
-    "independent": "دیوایس × حالت کانفیگ (SPIx1، SPIx4، BPI16، SelectMAP32) × compression.",
-    "controls": "RTL (۳۰٪ LUT ناهمگن + شمارنده)، Vivado، directiveها.",
-    "measured": "اندازه‌ی بیت‌استریم، `calc_config_time` (typical/min/max، با clk_freq و POR ramp) برای هر CONFIG_MODE، زمان مدل datasheet.",
+    "independent": "Device × configuration mode (SPIx1, SPIx4, BPI16, SelectMAP32) × compression.",
+    "controls": "RTL (30% heterogeneous LUT + counter), Vivado, directives.",
+    "measured": "Bitstream size, `calc_config_time` (typical/min/max, with clk_freq and POR ramp) for each CONFIG_MODE, datasheet model time.",
 }
 DEVICES = ["xc7a35t", "xc7a100t", "xc7a200t", "xc7z020", "xc7k160t", "xcau25p", "xcku3p", "xczu3eg"]
 # calc_config_time (Vivado 2025.2 help, see work/preflight/calc_config_time_help.txt):
@@ -89,9 +89,9 @@ def report(rows, env):
     byp = {}
     for r in ok:
         byp.setdefault(r["point"], {})[r["variant"]] = r
-    L += ["## ۳. اندازه‌ها، `calc_config_time` و مدل", "",
-          "مدل: `T = TPL + bits / (width × f)`؛ `f` برای حالت‌های master همان CONFIGRATE و برای SelectMAP slave ۱۰۰ MHz است. "
-          "`calc_config_time` شامل زمان init دستگاه هم هست؛ ستون «POR ramp ۱۰ ms» اثر تغذیه را نشان می‌دهد.", ""]
+    L += ["## 3. Sizes, `calc_config_time` and the model", "",
+          "Model: `T = TPL + bits / (width × f)`; `f` is CONFIGRATE for master modes and 100 MHz for slave SelectMAP. "
+          "`calc_config_time` also includes the device init time; the \"POR ramp 10 ms\" column shows the effect of the supply.", ""]
     tab, pairs = [], []
     for p, vs in byp.items():
         f = next(iter(vs.values())).get("family") or fam(next(iter(vs.values()))["part"])
@@ -108,9 +108,9 @@ def report(rows, env):
                         ("%.2f" % (typ / tm)) if typ and tm else "—"])
             if typ and tm:
                 pairs.append((tm, typ))
-    L += [lib.md_table(["دیوایس", "variant", "اندازه (B)", "مدل (ms)", "cct typical (ms)", "cct min", "cct max",
-                        "cct POR ramp 10ms", "cct ÷ مدل"], tab), ""]
-    L += ["## ۴. سود compression در زمان (از `calc_config_time`)", ""]
+    L += [lib.md_table(["Device", "variant", "Size (B)", "Model (ms)", "cct typical (ms)", "cct min", "cct max",
+                        "cct POR ramp 10ms", "cct ÷ model"], tab), ""]
+    L += ["## 4. Time gain of compression (from `calc_config_time`)", ""]
     gt, gains = [], []
     for p, vs in byp.items():
         for m in ("spi1", "spi4", "bpi16", "smap32"):
@@ -123,23 +123,23 @@ def report(rows, env):
             if tu and tc:
                 gt.append([p, m, lib.pct(1 - sc / su), lib.pct(1 - tc / tu), lib.fnum(tu, 1), lib.fnum(tc, 1)])
                 gains.append((1 - sc / su, 1 - tc / tu, m))
-    L += [lib.md_table(["دیوایس", "حالت", "کاهش اندازه", "کاهش زمان", "زمان بدون comp. (ms)", "زمان با comp. (ms)"], gt)
-          if gt else "داده‌ای از `calc_config_time` به دست نیامد؛ پیوست خطاها و `work/S08/*/vivado.log` را ببینید.", ""]
-    L += ["## ۵. بررسی فرضیه‌ها", ""]
+    L += [lib.md_table(["Device", "Mode", "Size reduction", "Time reduction", "Time uncompressed (ms)", "Time compressed (ms)"], gt)
+          if gt else "No data was obtained from `calc_config_time`; see the error appendix and `work/S08/*/vivado.log`.", ""]
+    L += ["## 5. Hypothesis checks", ""]
     if gains:
         h2 = all(g[1] <= g[0] + 1e-6 for g in gains)
-        L.append("- **H2** (سود زمانی ≤ سود اندازه): %s" % verdict(h2))
+        L.append("- **H2** (time gain ≤ size gain): %s" % verdict(h2))
         for m in ("spi1", "spi4", "bpi16", "smap32"):
             gm = [g for g in gains if g[2] == m and g[0]]
             if gm:
-                L.append("  - %s: میانگین «کاهش زمان ÷ کاهش اندازه» = %s" % (m, lib.pct(lib.mean([g[1] / g[0] for g in gm]))))
+                L.append("  - %s: mean of \"time reduction ÷ size reduction\" = %s" % (m, lib.pct(lib.mean([g[1] / g[0] for g in gm]))))
     if pairs:
         fit = lib.linfit([p[0] for p in pairs], [p[1] for p in pairs])
         r = lib.pearson([p[0] for p in pairs], [p[1] for p in pairs])
-        L.append("- **H3** (calc_config_time سازگار با مدل): r = %s، برازش cct = %.1f + %.3f × مدل (R² = %.3f)" % (
+        L.append("- **H3** (calc_config_time agrees with the model): r = %s, fit cct = %.1f + %.3f × model (R² = %.3f)" % (
             ("%.3f" % r) if r is not None else "—", fit[0], fit[1], fit[2]) if fit else "- **H3**: —")
     else:
         L.append("- **H3**: " + verdict(None))
-    L += ["", "## ۶. جمع‌بندی", "",
-          "- این مطالعه زمان را از روی اندازه‌ی واقعی بیت‌استریم **تخمین** می‌زند (مدل datasheet و ابزار رسمی AMD)؛ اندازه‌گیری روی برد در S09 است.", ""]
+    L += ["", "## 6. Summary", "",
+          "- This study **estimates** the time from the real bitstream size (datasheet model and AMD's official tool); the measurement on a board is S09.", ""]
     return "\n".join(L + failures(rows))

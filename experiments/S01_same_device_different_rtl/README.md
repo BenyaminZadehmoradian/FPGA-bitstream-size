@@ -1,45 +1,45 @@
-# S01 — یک FPGA ثابت، RTLهای متفاوت
+# S01 — One fixed FPGA, different RTLs
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-اگر دیوایس ثابت بماند و فقط RTL عوض شود، اندازه‌ی بیت‌استریم (بدون و با compression) چقدر تغییر می‌کند؟
+If the device stays fixed and only the RTL changes, how much does the bitstream size (without and with compression) change?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی بیت‌استریم کامل **بدون compression** برای همه‌ی طراحی‌ها بایت‌به‌بایت یکسان و برابر عدد UG470 است.
-- H2: محتوای بیت‌استریم (md5) برای هر طراحی متفاوت است، یعنی اندازه‌ی ثابت به معنای محتوای ثابت نیست.
-- H3: اندازه‌ی بیت‌استریم **با compression** (`BITSTREAM.GENERAL.COMPRESS`) بین طراحی‌ها تغییر می‌کند و با مصرف منابع رشد می‌کند.
+- H1: The full bitstream size **without compression** is byte-for-byte identical for all designs and equal to the UG470 number.
+- H2: The bitstream content (md5) is different for each design, i.e. a fixed size does not mean fixed content.
+- H3: The bitstream size **with compression** (`BITSTREAM.GENERAL.COMPRESS`) changes between designs and grows with resource usage.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | طراحی (۸ مدار: خالی، شمارنده، سه سطح منطق، DSP، BRAM، ترکیبی) — همه از یک فایل RTL پارامتری `experiments/rtl/top.v`. |
-| متغیرهای کنترل | دیوایس (xc7a35t یا اولین جایگزین نصب‌شده)، نسخه‌ی Vivado، directiveهای پیش‌فرض، گزینه‌های bitstream؛ هر طراحی در یک فرایند Vivado جدا. |
-| خروجی‌ها | اندازه‌ی `.bin` بدون/با compression، md5، تعداد frame صفر و یکتا، نسبت gzip/xz، مصرف LUT/FF/BRAM/DSP. |
+| Independent variable | Design (8 circuits: empty, counter, three logic levels, DSP, BRAM, mixed), all from one parametric RTL file `experiments/rtl/top.v`. |
+| Controlled variables | Device (xc7a35t or the first installed substitute), Vivado version, default directives, bitstream options; each design in a separate Vivado process. |
+| Outputs | `.bin` size without/with compression, md5, number of zero and unique frames, gzip/xz ratio, LUT/FF/BRAM/DSP usage. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7s50`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7s50`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG470 جدول ۱-۱: xc7a35t = ۱۷,۵۳۶,۰۹۶ بیت برای هر طراحی؛ Martina 2006، Koch، VERSATILE و ZyCAP همین را برای دیوایس‌های دیگر نشان داده‌اند.
+UG470 Table 1-1: xc7a35t = 17,536,096 bits for every design; Martina 2006, Koch, VERSATILE and ZyCAP show the same for other devices.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S01/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S01/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S01 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

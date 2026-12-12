@@ -52,29 +52,29 @@ def header(meta, env, rows):
     lines = [
         "# %s — %s" % (meta["id"], meta["title"]),
         "",
-        "> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است "
-        "(`python3 experiments/run.py report %s`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است." % meta["id"],
+        "> This report is generated automatically from `results/results.csv` of this study "
+        "(`python3 experiments/run.py report %s`). No data from other studies is read." % meta["id"],
         "",
-        "## ۱. تعریف مطالعه",
+        "## 1. Study definition",
         "",
-        "**سؤال:** " + meta["question"],
+        "**Question:** " + meta["question"],
         "",
-        "**فرضیه‌ها:**",
+        "**Hypotheses:**",
         "",
     ]
     for h in meta["hypotheses"]:
         lines.append("- " + h)
-    lines += ["", "**متغیر مستقل:** " + meta["independent"],
-              "", "**متغیرهای ثابت (کنترل):** " + meta["controls"],
-              "", "**خروجی‌های اندازه‌گیری‌شده:** " + meta["measured"], "",
-              "## ۲. محیط اجرا", "",
-              lib.md_table(["مورد", "مقدار"], [
-                  ["نسخه‌ی Vivado", env.get("vivado_version", "—")],
-                  ["سیستم‌عامل", env.get("os", "—")],
-                  ["CPU / RAM", "%s هسته / %s GB" % (env.get("cpus", "—"), env.get("mem_gb", "—"))],
-                  ["commit مخزن", env.get("git_commit", "—")],
-                  ["شروع / پایان", "%s / %s" % (env.get("started", "—"), env.get("finished", "—"))],
-                  ["نقاط اجراشده (موفق/کل)", "%d / %d" % (n_ok, n_pts)],
+    lines += ["", "**Independent variable:** " + meta["independent"],
+              "", "**Fixed (controlled) variables:** " + meta["controls"],
+              "", "**Measured outputs:** " + meta["measured"], "",
+              "## 2. Run environment", "",
+              lib.md_table(["Item", "Value"], [
+                  ["Vivado version", env.get("vivado_version", "—")],
+                  ["Operating system", env.get("os", "—")],
+                  ["CPU / RAM", "%s cores / %s GB" % (env.get("cpus", "—"), env.get("mem_gb", "—"))],
+                  ["Repository commit", env.get("git_commit", "—")],
+                  ["Start / end", "%s / %s" % (env.get("started", "—"), env.get("finished", "—"))],
+                  ["Points run (successful/total)", "%d / %d" % (n_ok, n_pts)],
               ]), ""]
     return lines
 
@@ -82,10 +82,10 @@ def header(meta, env, rows):
 def failures(rows):
     bad = [r for r in rows if r.get("status") not in ("OK",)]
     if not bad:
-        return ["## پیوست: خطاها", "", "هیچ خطایی ثبت نشد.", ""]
-    lines = ["## پیوست: خطاها و اجراهای ناموفق", "",
-             "این نقاط در تحلیل بالا شرکت داده نشده‌اند. لاگ کامل: `work/<study>/<point>/vivado.log`.", ""]
-    lines.append(lib.md_table(["نقطه", "variant", "وضعیت", "پیام"],
+        return ["## Appendix: errors", "", "No errors were recorded.", ""]
+    lines = ["## Appendix: errors and failed runs", "",
+             "These points are not included in the analysis above. Full log: `work/<study>/<point>/vivado.log`.", ""]
+    lines.append(lib.md_table(["Point", "variant", "Status", "Message"],
                               [[r.get("point"), r.get("variant", ""), r.get("status"),
                                 (r.get("error") or "")[:160].replace("|", "/")] for r in bad]))
     return lines + [""]
@@ -93,8 +93,8 @@ def failures(rows):
 
 def verdict(ok):
     if ok is None:
-        return "⚪ نامشخص (داده کافی نیست)"
-    return "✅ تأیید شد" if ok else "❌ رد شد"
+        return "⚪ undetermined (not enough data)"
+    return "✅ confirmed" if ok else "❌ rejected"
 
 
 def pick(ctx, devices):
@@ -213,8 +213,8 @@ def ofat_rows(rows, base_point=None):
 
 def ofat_table(recs, label_keys, sort="cb"):
     recs = sorted(recs, key=lambda x: (x.get(sort) is None, x.get(sort) or 0))
-    hdr = ["نقطه"] + label_keys + ["LUT", "FF", "BRAM", "DSP", "WNS (ns)", "توان (W)",
-                                   "frame غیرصفر", "ستون×CR", "با comp. (B)", "Δ نسبت به مبنا", "زمان (s)"]
+    hdr = ["Point"] + label_keys + ["LUT", "FF", "BRAM", "DSP", "WNS (ns)", "Power (W)",
+                                   "Non-zero frames", "Column×CR", "Compressed (B)", "Δ vs base", "Time (s)"]
     tab = []
     for x in recs:
         a = x["a"]
@@ -229,9 +229,9 @@ def ofat_table(recs, label_keys, sort="cb"):
 def correlations(recs, target="cb"):
     """Pearson r of the compressed size with every numeric predictor (where available)."""
     L = []
-    for k, name in (("lut", "LUT"), ("ff", "FF"), ("bram", "BRAM"), ("dsp", "DSP"), ("nz", "frame غیرصفر"),
-                    ("pcolcr", "ستون×CR جایابی"), ("rcolcr", "ستون×CR مسیریابی"), ("colcr", "ستون×CR کل"),
-                    ("wns", "WNS"), ("pw", "توان")):
+    for k, name in (("lut", "LUT"), ("ff", "FF"), ("bram", "BRAM"), ("dsp", "DSP"), ("nz", "Non-zero frames"),
+                    ("pcolcr", "Placement column×CR"), ("rcolcr", "Routing column×CR"), ("colcr", "Total column×CR"),
+                    ("wns", "WNS"), ("pw", "Power")):
         pairs = [(x[k], x[target]) for x in recs if x.get(k) is not None and x.get(target)]
         if len(pairs) >= 4 and len({p[0] for p in pairs}) > 1:
             r = lib.pearson([p[0] for p in pairs], [p[1] for p in pairs])
@@ -239,25 +239,25 @@ def correlations(recs, target="cb"):
                 L.append([name, "%.3f" % r, len(pairs)])
     if not L:
         return []
-    return [lib.md_table(["پیش‌بین", "r با اندازه‌ی فشرده", "n"], L), ""]
+    return [lib.md_table(["Predictor", "r with compressed size", "n"], L), ""]
 
 
 def generic_checks(recs, noise=0.01):
     """H-checks shared by all one-factor studies."""
     L = []
     us = {x["ub"] for x in recs if x["ub"]}
-    L.append("- **H1 – اندازه‌ی غیرفشرده ثابت:** %s (%s)" % (
+    L.append("- **H1 – constant uncompressed size:** %s (%s)" % (
         verdict(len(us) == 1) if us else verdict(None), ", ".join(lib.fnum(u) for u in sorted(us))))
     cs = [x["cb"] for x in recs if x["cb"]]
     if len(cs) >= 2:
         spread = (max(cs) - min(cs)) / min(cs)
-        L.append("- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > %s):** %s — بازه %s (%s تا %s B)" % (
+        L.append("- **H2 – the factor affects the compressed size (range > %s):** %s — range %s (%s to %s B)" % (
             lib.pct(noise, 1), verdict(spread > noise), lib.pct(spread, 2), lib.fnum(min(cs)), lib.fnum(max(cs))))
         best = min((x for x in recs if x["cb"]), key=lambda x: x["cb"])
         worst = max((x for x in recs if x["cb"]), key=lambda x: x["cb"])
-        L.append("  - کوچک‌ترین: `%s`؛ بزرگ‌ترین: `%s`." % (best["point"], worst["point"]))
+        L.append("  - Smallest: `%s`; largest: `%s`." % (best["point"], worst["point"]))
     met = [x for x in recs if x["cb"] and x["wns"] is not None and x["wns"] >= 0]
     if met and len(met) < len([x for x in recs if x["cb"]]):
         b = min(met, key=lambda x: x["cb"])
-        L.append("  - کوچک‌ترین با timing برآورده (WNS ≥ 0): `%s` = %s B." % (b["point"], lib.fnum(b["cb"])))
+        L.append("  - Smallest with timing met (WNS ≥ 0): `%s` = %s B." % (b["point"], lib.fnum(b["cb"])))
     return L

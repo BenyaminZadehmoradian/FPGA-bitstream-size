@@ -1,40 +1,40 @@
-# S12 — گزینه‌های پیاده‌سازی (opt، power_opt، place، phys_opt، route) یکی‌یکی
+# S12 — Implementation options (opt, power_opt, place, phys_opt, route) one at a time
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S12`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S12`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** با RTL و سنتز ثابت، کدام مرحله و کدام directive پیاده‌سازی اندازه‌ی فشرده را عوض می‌کند؟ آیا directiveهای مبتنی بر یادگیری ماشینِ خود Vivado (`Auto_1..3`) هم اثری دارند؟
+**Question:** With fixed RTL and synthesis, which implementation step and which directive change the compressed size? Do Vivado's own machine-learning directives (`Auto_1..3`) have an effect?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده ثابت است.
-- H2: directiveهای place بیشترین اثر را دارند (S06: تا +۱۶٪ با AltSpreadLogic_high)؛ route و phys_opt اثر کمتری دارند.
-- H3: power_opt_design اندازه را تغییر می‌دهد (BRAM enable gating و clock gating منطق اضافه می‌کند).
-- H4: directiveهایی که منطق را پخش می‌کنند (SpreadLogic، ExtraNetDelay) ستون×CR و اندازه‌ی فشرده را بالا می‌برند.
+- H1: The uncompressed size is constant.
+- H2: Place directives have the largest effect (S06: up to +16% with AltSpreadLogic_high); route and phys_opt have a smaller effect.
+- H3: power_opt_design changes the size (BRAM enable gating and clock gating add logic).
+- H4: Directives that spread logic (SpreadLogic, ExtraNetDelay) increase column×CR and the compressed size.
 
-**متغیر مستقل:** یک گزینه در هر نقطه: opt_design (۸ directive + بدون opt)، power_opt قبل/بعد از place، place_design (همه‌ی directiveها + no_timing_driven)، phys_opt_design (۹ directive)، route_design (۹ directive + no_timing_driven)، phys_opt بعد از route؛ + Auto_1..3 روی UltraScale+.
+**Independent variable:** One option per point: opt_design (8 directives + no opt), power_opt before/after place, place_design (all directives + no_timing_driven), phys_opt_design (9 directives), route_design (9 directives + no_timing_driven), phys_opt after route; + Auto_1..3 on UltraScale+.
 
-**متغیرهای ثابت (کنترل):** RTL ترکیبی (۲۰٪ LUT، DSP، BRAM، حافظه، SRL)، سنتز پیش‌فرض، دیوایس، کلاک ۸ ns.
+**Fixed (controlled) variables:** Mixed RTL (20% LUT, DSP, BRAM, memory, SRL), default synthesis, device, 8 ns clock.
 
-**خروجی‌های اندازه‌گیری‌شده:** LUT/FF، WNS، توان، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression، زمان اجرا.
+**Measured outputs:** LUT/FF, WNS, power, non-zero frames, column×CR, size without/with compression, run time.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | b22bf84 |
-| شروع / پایان | 2026-10-31T11:48:57 / 2026-10-31T11:57:35 |
-| نقاط اجراشده (موفق/کل) | 56 / 56 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | b22bf84 |
+| Start / end | 2026-10-31T11:48:57 / 2026-10-31T11:57:35 |
+| Points run (successful/total) | 56 / 56 |
 
-## ۳. نتایج
+## 3. Results
 
 ### `syn7`
 
-| نقطه | option | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | option | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | place_AltSpreadLogic_medium | place_AltSpreadLogic_medium | 10,325 | 11,438 | 10.0 | 16 | 0.251 | 0.766 | 31.7% | 187 | 1,470,928 | -4.31% | 702 |
 | opt_skip | opt_skip | 10,330 | 11,438 | 10.0 | 16 | 0.398 | 0.772 | 32.6% | 178 | 1,497,860 | -2.56% | 755 |
@@ -85,30 +85,30 @@
 | opt_RuntimeOptimized | opt_RuntimeOptimized | 10,327 | 11,438 | 10.0 | 16 | 0.139 | 0.765 | 39.5% | 217 | 1,735,428 | 12.90% | 793 |
 | power_opt_pre | power_opt_pre | 10,441 | 11,438 | 10.0 | 16 | 0.076 | 0.748 | 41.8% | 240 | 1,841,060 | 19.77% | 856 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.119 | 48 |
 | FF | 0.068 | 48 |
-| frame غیرصفر | 0.998 | 48 |
-| ستون×CR جایابی | 0.963 | 48 |
-| ستون×CR مسیریابی | 0.935 | 48 |
-| ستون×CR کل | 0.935 | 48 |
+| Non-zero frames | 0.998 | 48 |
+| Placement column×CR | 0.963 | 48 |
+| Routing column×CR | 0.935 | 48 |
+| Total column×CR | 0.935 | 48 |
 | WNS | -0.051 | 48 |
-| توان | -0.286 | 48 |
+| Power | -0.286 | 48 |
 
-**بررسی فرضیه‌ها (syn7):**
+**Hypothesis checks (syn7):**
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (3,825,788)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 25.16% (1,470,928 تا 1,841,060 B)
-  - کوچک‌ترین: `place_AltSpreadLogic_medium`؛ بزرگ‌ترین: `power_opt_pre`.
-  - کوچک‌ترین با timing برآورده (WNS ≥ 0): `place_AltSpreadLogic_medium` = 1,470,928 B.
+- **H1 – constant uncompressed size:** ✅ confirmed (3,825,788)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 25.16% (1,470,928 to 1,841,060 B)
+  - Smallest: `place_AltSpreadLogic_medium`; largest: `power_opt_pre`.
+  - Smallest with timing met (WNS ≥ 0): `place_AltSpreadLogic_medium` = 1,470,928 B.
 
-بیشترین |Δ| در هر مرحله (H2): power = 19.77%، opt = 12.90%، place = 10.75%، route = 10.64%، base = 0.00%، phys = 0.00%، postroute = 0.00%
-- H3 (power_opt): power_opt_pre 19.77%، power_opt_post 0.10%
+Largest |Δ| per step (H2): power = 19.77%, opt = 12.90%, place = 10.75%, route = 10.64%, base = 0.00%, phys = 0.00%, postroute = 0.00%
+- H3 (power_opt): power_opt_pre 19.77%, power_opt_post 0.10%
 
 ### `synUS`
 
-| نقطه | option | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | option | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | us_base | base | 11,307 | 12,594 | 0.0 | 16 | 0.402 | 1.171 | 28.9% | 128 | 2,653,276 | 0.00% | 1,133 |
 | us_place_Auto_2 | place_Auto_2 | 11,307 | 12,594 | 0.0 | 16 | 0.402 | 1.171 | 28.9% | 128 | 2,653,276 | 0.00% | 1,180 |
@@ -119,29 +119,29 @@
 | us_place_Auto_1 | place_Auto_1 | 11,309 | 12,594 | 0.0 | 16 | 0.635 | 1.175 | 35.8% | 163 | 2,979,432 | 12.29% | 1,225 |
 | us_place_AltSpreadLogic_high | place_AltSpreadLogic_high | 11,304 | 12,594 | 0.0 | 16 | 0.305 | 1.175 | 40.0% | 184 | 3,196,504 | 20.47% | 1,162 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | -0.460 | 8 |
-| frame غیرصفر | 1.000 | 8 |
-| ستون×CR جایابی | 0.995 | 8 |
-| ستون×CR مسیریابی | 1.000 | 8 |
-| ستون×CR کل | 1.000 | 8 |
+| Non-zero frames | 1.000 | 8 |
+| Placement column×CR | 0.995 | 8 |
+| Routing column×CR | 1.000 | 8 |
+| Total column×CR | 1.000 | 8 |
 | WNS | -0.296 | 8 |
-| توان | 0.936 | 8 |
+| Power | 0.936 | 8 |
 
-**بررسی فرضیه‌ها (synUS):**
+**Hypothesis checks (synUS):**
 
-- **H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد (5,568,668)
-- **H2 – عامل روی اندازه‌ی فشرده اثر دارد (بازه > 1.0%):** ✅ تأیید شد — بازه 20.47% (2,653,276 تا 3,196,504 B)
-  - کوچک‌ترین: `us_base`؛ بزرگ‌ترین: `us_place_AltSpreadLogic_high`.
+- **H1 – constant uncompressed size:** ✅ confirmed (5,568,668)
+- **H2 – the factor affects the compressed size (range > 1.0%):** ✅ confirmed — range 20.47% (2,653,276 to 3,196,504 B)
+  - Smallest: `us_base`; largest: `us_place_AltSpreadLogic_high`.
 
-بیشترین |Δ| در هر مرحله (H2): place = 20.47%، route = 0.05%، base = 0.00%
+Largest |Δ| per step (H2): place = 20.47%, route = 0.05%, base = 0.00%
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- این جدول «بودجه‌ی» هر مرحله‌ی پیاده‌سازی را روی اندازه‌ی فشرده نشان می‌دهد؛ با کف نویز S18 مقایسه کنید.
-- directiveهای `Auto_n` از مدل یادگیری ماشینی خود Vivado برای انتخاب استراتژی استفاده می‌کنند و فقط روی UltraScale+ و جدیدتر وجود دارند.
+- This table shows the "budget" of each implementation step on the compressed size; compare with the S18 noise floor.
+- The `Auto_n` directives use Vivado's own machine-learning model to choose the strategy and exist only on UltraScale+ and newer.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

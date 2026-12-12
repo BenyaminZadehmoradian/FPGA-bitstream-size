@@ -23,19 +23,19 @@ _spec.loader.exec_module(E)
 REPS, ROUNDS = 3, 6
 META = {
     "id": "S22",
-    "title": "جست‌وجوی هوشمند (AI) در برابر تصادفی — نسخه‌ی ۲ با ۳ تکرار مستقل",
+    "title": "Smart search (AI) against random — version 2 with 3 independent replicates",
     "flow": "build",
     "adaptive": {"rounds": REPS * ROUNDS},
-    "question": "با مدل جانشین random forest، طراحی کوچک‌تر (۱۲٪ LUT) که floorplan در آن شدنی است، و پیش‌بررسی شدنی بودن برای هر دو روش، آیا AI با بودجه‌ی برابر بهتر از جست‌وجوی تصادفی است؟ (۳ تکرار مستقل)",
+    "question": "With a random-forest surrogate model, a smaller design (12% LUT) in which a floorplan is feasible, and a feasibility pre-check for both methods, is AI better than random search with an equal budget? (3 independent replicates)",
     "hypotheses": [
-        "H1: در هر تکرار، بهترین نتیجه‌ی هر دو روش کوچک‌تر از پیکربندی پیش‌فرض است.",
-        "H2: در اکثر تکرارها (≥ ۲ از ۳) بهترین نتیجه‌ی AI کوچک‌تر یا برابر تصادفی است.",
-        "H3: AI در میانگین زودتر به نتیجه‌ی خوب (۱٪ بهترین آن تکرار) می‌رسد.",
-        "H4: پیکربندی‌های برنده pblock فشرده و هم‌تراز دارند (سازگار با S10).",
+        "H1: In each replicate, the best result of both methods is smaller than the default configuration.",
+        "H2: In most replicates (≥ 2 of 3) the best AI result is smaller than or equal to random.",
+        "H3: On average, AI reaches a good result (within 1% of the best of that replicate) sooner.",
+        "H4: The winning configurations have a compact, aligned pblock (consistent with S10).",
     ],
-    "independent": "روش (AI / تصادفی) × تکرار (۳ seed) × دور (۶).",
-    "controls": "RTL ثابت (ترکیبی ۱۲٪ LUT با DSP/BRAM/حافظه/SRL)، xc7a35t، کلاک ۸ ns، فضای جست‌وجوی S19.",
-    "measured": "اندازه‌ی فشرده، WNS، ستون×CR؛ منحنی بهترین-تا-این‌جا برای هر روش و تکرار.",
+    "independent": "Method (AI / random) × replicate (3 seeds) × round (6).",
+    "controls": "Fixed RTL (mixed, 12% LUT with DSP/BRAM/memory/SRL), xc7a35t, 8 ns clock, the search space of S19.",
+    "measured": "Compressed size, WNS, column×CR; best-so-far curve for each method and replicate.",
 }
 DEVICES = DEV7_SMALL
 CR_ROWS = {"xc7a35t": 3, "xc7a50t": 3, "xc7a100t": 4, "xc7z020": 3}
@@ -132,7 +132,7 @@ def points(ctx):
 
 def report(rows, env):
     L = header(META, env, rows)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     summ = []
     for rep in range(REPS):
         rr = [r for r in rows if str(r.get("rep")) == str(rep)]
@@ -153,33 +153,33 @@ def report(rows, env):
         tab = [[r, lib.fnum(curves["ai"][r]), lib.fnum(curves["rand"][r])] for r in range(ROUNDS)]
         feas = sorted((o for o in obs if o["feasible"]), key=lambda o: o["cb"])
         models = sorted({r.get("model") for r in rr if r.get("model")})
-        L += ["### تکرار %d (مدل: %s)" % (rep, "، ".join(models) or "—"), "",
-              lib.md_table(["دور", "AI", "تصادفی"], tab), ""]
+        L += ["### Replicate %d (model: %s)" % (rep, ", ".join(models) or "—"), "",
+              lib.md_table(["Round", "AI", "Random"], tab), ""]
         if feas:
-            L.append("- بهترین: `%s` (%s) = %s B؛ پیکربندی `%s`" % (feas[0]["pid"], feas[0]["arm"], lib.fnum(feas[0]["cb"]), feas[0]["x"]))
+            L.append("- Best: `%s` (%s) = %s B; configuration `%s`" % (feas[0]["pid"], feas[0]["arm"], lib.fnum(feas[0]["cb"]), feas[0]["x"]))
         if default and default["feasible"]:
-            L.append("- پیش‌فرض: %s B" % lib.fnum(default["cb"]))
+            L.append("- Default: %s B" % lib.fnum(default["cb"]))
         n_fail = {a: sum(1 for o in obs if o["arm"] == a and not o["feasible"]) for a in ("ai", "rand")}
-        L.append("- نقاط ناموفق یا با WNS<0: AI %d، تصادفی %d" % (n_fail["ai"], n_fail["rand"]))
+        L.append("- Failed points or points with WNS<0: AI %d, random %d" % (n_fail["ai"], n_fail["rand"]))
         L.append("")
         a, r = curves["ai"][-1], curves["rand"][-1]
         tgt = min(a, r) * 1.01
         first = {arm: next((i for i, v in enumerate(curves[arm]) if v <= tgt), None) for arm in ("ai", "rand")}
         summ.append({"rep": rep, "ai": a, "rand": r, "default": default["cb"] if default and default["feasible"] else None,
                      "first_ai": first["ai"], "first_rand": first["rand"]})
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 4. Hypothesis checks", ""]
     if summ:
-        L.append(lib.md_table(["تکرار", "پیش‌فرض", "بهترین AI", "بهترین تصادفی", "AI/تصادفی", "دور رسیدن AI", "دور رسیدن تصادفی"],
+        L.append(lib.md_table(["Replicate", "Default", "Best AI", "Best random", "AI/random", "AI round reached", "Random round reached"],
                               [[s["rep"], lib.fnum(s["default"]), lib.fnum(s["ai"]), lib.fnum(s["rand"]),
                                 lib.pct(s["ai"] / s["rand"] - 1, 2), s["first_ai"], s["first_rand"]] for s in summ]))
         L.append("")
         h1 = all(s["default"] and min(s["ai"], s["rand"]) < s["default"] for s in summ)
         wins = sum(1 for s in summ if s["ai"] <= s["rand"])
         L.append("- **H1**: %s" % ("✅" if h1 else "❌"))
-        L.append("- **H2**: AI در %d از %d تکرار بهتر یا برابر → %s" % (wins, len(summ), "✅" if wins * 3 >= 2 * len(summ) else "❌"))
+        L.append("- **H2**: AI better or equal in %d of %d replicates → %s" % (wins, len(summ), "✅" if wins * 3 >= 2 * len(summ) else "❌"))
         fa = [s["first_ai"] for s in summ if s["first_ai"] is not None]
         fr = [s["first_rand"] for s in summ if s["first_rand"] is not None]
         if fa and fr:
-            L.append("- **H3**: میانگین دور رسیدن: AI %.1f، تصادفی %.1f" % (lib.mean(fa), lib.mean(fr)))
+            L.append("- **H3**: mean round reached: AI %.1f, random %.1f" % (lib.mean(fa), lib.mean(fr)))
     L.append("")
     return "\n".join(L + failures(rows))

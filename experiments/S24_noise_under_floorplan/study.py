@@ -4,17 +4,17 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, lane
 
 META = {
     "id": "S24",
-    "title": "نویز جایابی با و بدون floorplan",
+    "title": "Placement noise with and without a floorplan",
     "flow": "build",
-    "question": "S18 نشان داد که همان پیکربندی با seed دیگر (RTL هم‌اندازه) تا ۶۸٪ اندازه‌ی فشرده‌ی متفاوت می‌دهد. آیا pblock هم‌تراز این پراکندگی را کم می‌کند؟",
+    "question": "S18 showed that the same configuration with another seed (same-size RTL) gives up to 68% different compressed size. Does an aligned pblock reduce this spread?",
     "hypotheses": [
-        "H1: با جایابی آزاد، CV اندازه‌ی فشرده بالای ۵٪ است (تکرار S18).",
-        "H2: با pblock هم‌تراز، CV کمتر از نصف حالت آزاد است.",
-        "H3: میانگین با pblock کمتر از میانگین آزاد است (تکرار S10 با ۱۰ نمونه)، و تفاوت معنادار است (Welch t، p < 0.01).",
+        "H1: With free placement, the CV of the compressed size is above 5% (repeat of S18).",
+        "H2: With an aligned pblock, the CV is less than half of the free case.",
+        "H3: The mean with a pblock is lower than the free mean (repeat of S10 with 10 samples), and the difference is significant (Welch t, p < 0.01).",
     ],
-    "independent": "seed (۱۰ مقدار) × جایابی (آزاد، pblock تمام‌ارتفاع، pblock یک CR هم‌تراز) × طراحی (۱۲٪ lane، ترکیبی).",
-    "controls": "دیوایس xc7a100t، کلاک ۱۰ ns، directiveهای پیش‌فرض.",
-    "measured": "اندازه‌ی فشرده، ستون×CR، WNS؛ میانگین، انحراف معیار، CV، بازه.",
+    "independent": "Seed (10 values) × placement (free, full-height pblock, aligned one-CR pblock) × design (12% lanes, mixed).",
+    "controls": "Device xc7a100t, 10 ns clock, default directives.",
+    "measured": "Compressed size, column×CR, WNS; mean, standard deviation, CV, range.",
 }
 DEVICES = DEV7
 SEEDS = list(range(1, 11))
@@ -55,7 +55,7 @@ def welch(a, b):
 def report(rows, env):
     L = header(META, env, rows)
     recs = ofat_rows(rows)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     tab, stats = [], {}
     for d in sorted({x["a"].get("design") for x in recs}):
         for m in ("free", "pb_full", "pb_r1"):
@@ -68,22 +68,22 @@ def report(rows, env):
             tab.append([d, m, len(cs), lib.fnum(lib.mean(cs)), lib.fnum(lib.stdev(cs)), lib.pct(lib.stdev(cs) / lib.mean(cs), 2),
                         lib.fnum(min(cs)), lib.fnum(max(cs)), lib.pct((max(cs) - min(cs)) / float(min(cs)), 1),
                         lib.fnum(lib.mean(cc), 1) if cc else "—", lib.fnum(min(ws), 2) if ws else "—"])
-    L += [lib.md_table(["طراحی", "جایابی", "n", "میانگین (B)", "انحراف معیار", "CV", "کمینه", "بیشینه", "بازه",
-                        "ستون×CR میانگین", "کمترین WNS"], tab), "", "## ۴. بررسی فرضیه‌ها", ""]
+    L += [lib.md_table(["Design", "Placement", "n", "Mean (B)", "Std. dev.", "CV", "Min", "Max", "Range",
+                        "Mean column×CR", "Lowest WNS"], tab), "", "## 4. Hypothesis checks", ""]
     for d in sorted({k[0] for k in stats}):
         fr = stats.get((d, "free"))
         if not fr:
             continue
         cvf = lib.stdev(fr) / lib.mean(fr)
-        L.append("- **H1** (%s): CV آزاد = %s → %s" % (d, lib.pct(cvf, 2), "✅" if cvf > 0.05 else "❌"))
+        L.append("- **H1** (%s): free CV = %s → %s" % (d, lib.pct(cvf, 2), "✅" if cvf > 0.05 else "❌"))
         for m in ("pb_full", "pb_r1"):
             pb = stats.get((d, m))
             if not pb:
                 continue
             cvp = lib.stdev(pb) / lib.mean(pb)
             t, df, p = welch(fr, pb)
-            L.append("- **H2** (%s/%s): CV %s در برابر %s → %s" % (d, m, lib.pct(cvp, 2), lib.pct(cvf, 2), "✅" if cvp < cvf / 2 else "❌"))
-            L.append("- **H3** (%s/%s): میانگین %s در برابر %s B (%s)، Welch t = %.2f، p = %.2g → %s" % (
+            L.append("- **H2** (%s/%s): CV %s against %s → %s" % (d, m, lib.pct(cvp, 2), lib.pct(cvf, 2), "✅" if cvp < cvf / 2 else "❌"))
+            L.append("- **H3** (%s/%s): mean %s against %s B (%s), Welch t = %.2f, p = %.2g → %s" % (
                 d, m, lib.fnum(lib.mean(pb)), lib.fnum(lib.mean(fr)), lib.pct(lib.mean(pb) / lib.mean(fr) - 1, 1), t, p,
                 "✅" if lib.mean(pb) < lib.mean(fr) and p < 0.01 else "❌"))
     L.append("")

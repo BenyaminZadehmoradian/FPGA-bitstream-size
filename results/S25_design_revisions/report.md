@@ -1,38 +1,38 @@
-# S25 — دو نسخه‌ی یک طراحی: چند frame عوض می‌شود؟ (هزینه‌ی بازپیکربندی مبتنی بر تفاوت)
+# S25 — Two versions of one design: how many frames change? (cost of difference-based reconfiguration)
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S25`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S25`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** وقتی طراحی کمی تغییر می‌کند (یک lane بیشتر، یک ضرب‌کننده، یا seed دیگر)، بیت‌استریم جدید در چند frame با قبلی فرق دارد؟ جایابی آزاد، pblock هم‌تراز و پیاده‌سازی incremental (`read_checkpoint -incremental`) چه اثری روی این تعداد دارند؟ این تعداد همان اندازه‌ی partial مبتنی بر تفاوت (difference-based) است.
+**Question:** When a design changes a little (one more lane, one multiplier, or another seed), in how many frames does the new bitstream differ from the old one? What effect do free placement, an aligned pblock and incremental implementation (`read_checkpoint -incremental`) have on this number? This number is the size of a difference-based partial.
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: با جایابی آزاد و پیاده‌سازی تازه، حتی یک تغییر کوچک بخش بزرگی از frameهای استفاده‌شده را عوض می‌کند (جایابی کل طراحی جابه‌جا می‌شود).
-- H2: پیاده‌سازی incremental تعداد frameهای متفاوت را به‌شدت کم می‌کند.
-- H3: pblock هم‌تراز frameهای متفاوت را به داخل ناحیه‌ی pblock محدود می‌کند (کمتر از حالت آزاد).
-- H4: کمترین تفاوت با pblock + incremental است.
+- H1: With free placement and a fresh implementation, even a small change alters a large part of the used frames (the placement of the whole design moves).
+- H2: Incremental implementation greatly reduces the number of differing frames.
+- H3: An aligned pblock confines the differing frames to the pblock region (fewer than the free case).
+- H4: The smallest difference is with pblock + incremental.
 
-**متغیر مستقل:** نوع تغییر (افزودن یک lane، افزودن یک ضرب‌کننده، seed دیگر) × جایابی (آزاد، pblock) × پیاده‌سازی (تازه، incremental) × طراحی (۵٪ و ۱۲٪ LUT).
+**Independent variable:** Type of change (one added lane, one added multiplier, another seed) × placement (free, pblock) × implementation (fresh, incremental) × design (5% and 12% LUT).
 
-**متغیرهای ثابت (کنترل):** دیوایس xc7a100t، کلاک ۱۰ ns، گزینه‌های پیش‌فرض.
+**Fixed (controlled) variables:** Device xc7a100t, 10 ns clock, default options.
 
-**خروجی‌های اندازه‌گیری‌شده:** frameهای متفاوت بین دو بیت‌استریم غیرفشرده، تعداد run، اندازه‌ی تخمینی partial تفاوت، اندازه‌ی فشرده‌ی هر دو نسخه.
+**Measured outputs:** Frames that differ between the two uncompressed bitstreams, number of runs, estimated size of the difference partial, compressed size of both versions.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | b22bf84 |
-| شروع / پایان | 2026-10-31T15:09:21 / 2026-10-31T15:52:34 |
-| نقاط اجراشده (موفق/کل) | 24 / 24 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-42-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | b22bf84 |
+| Start / end | 2026-10-31T15:09:21 / 2026-10-31T15:52:34 |
+| Points run (successful/total) | 24 / 24 |
 
-## ۳. نتایج
+## 3. Results
 
-| طراحی | تغییر | جایابی | پیاده‌سازی | frame متفاوت | سهم از کل | سهم از frameهای غیرصفر نسخه‌ی ۱ | run | partial تفاوت (B، تخمین) | فشرده‌ی نسخه‌ی ۱ | فشرده‌ی نسخه‌ی ۲ |
+| Design | Change | Placement | Implementation | Differing frames | Share of all | Share of the non-zero frames of version 1 | Runs | Difference partial (B, estimate) | Compressed version 1 | Compressed version 2 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | l05 | add_lane | free | fresh | 1,603 | 16.94% | 114.0% | 92 | 650,676 | 878,368 | 698,036 |
 | l05 | add_lane | free | incr | 1,254 | 13.25% | 89.2% | 90 | 509,616 | 878,368 | 890,492 |
@@ -59,17 +59,17 @@
 | l12 | new_seed | pb | fresh | 1,574 | 16.63% | 116.2% | 99 | 639,184 | 852,824 | 893,760 |
 | l12 | new_seed | pb | incr | 1,574 | 16.63% | 116.2% | 99 | 639,184 | 852,824 | 893,760 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- l05 / add_lane: آزاد-تازه 1,603، آزاد-incremental 1,254، pblock-تازه 870، pblock-incremental 786 frame
-- l05 / add_mult: آزاد-تازه 2,541، آزاد-incremental 332، pblock-تازه 875، pblock-incremental 179 frame
-- l05 / new_seed: آزاد-تازه 2,537، آزاد-incremental 2,537، pblock-تازه 883، pblock-incremental 883 frame
-- l12 / add_lane: آزاد-تازه 3,016، آزاد-incremental 2,381، pblock-تازه 1,491، pblock-incremental 1,221 frame
-- l12 / add_mult: آزاد-تازه 3,550، آزاد-incremental 487، pblock-تازه 1,490، pblock-incremental 448 frame
-- l12 / new_seed: آزاد-تازه 2,928، آزاد-incremental 2,928، pblock-تازه 1,574، pblock-incremental 1,574 frame
+- l05 / add_lane: free-fresh 1,603, free-incremental 1,254, pblock-fresh 870, pblock-incremental 786 frames
+- l05 / add_mult: free-fresh 2,541, free-incremental 332, pblock-fresh 875, pblock-incremental 179 frames
+- l05 / new_seed: free-fresh 2,537, free-incremental 2,537, pblock-fresh 883, pblock-incremental 883 frames
+- l12 / add_lane: free-fresh 3,016, free-incremental 2,381, pblock-fresh 1,491, pblock-incremental 1,221 frames
+- l12 / add_mult: free-fresh 3,550, free-incremental 487, pblock-fresh 1,490, pblock-incremental 448 frames
+- l12 / new_seed: free-fresh 2,928, free-incremental 2,928, pblock-fresh 1,574, pblock-incremental 1,574 frames
 
-- H2: ستون incremental در برابر تازه؛ H3: pblock در برابر آزاد؛ H4: کمینه در pblock-incremental.
+- H2: incremental column against fresh; H3: pblock against free; H4: minimum in pblock-incremental.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

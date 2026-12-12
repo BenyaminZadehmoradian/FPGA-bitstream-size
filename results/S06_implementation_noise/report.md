@@ -1,37 +1,37 @@
-# S06 — نویز پیاده‌سازی: یک RTL، directiveهای مختلف placer
+# S06 — Implementation noise: one RTL, different placer directives
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S06`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S06`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** اگر RTL و دیوایس ثابت باشند و فقط استراتژی place عوض شود، اندازه‌ی بیت‌استریم (بدون/با compression) چقدر تغییر می‌کند؟ این «کف نویز» برای تفسیر S01 و S03 لازم است.
+**Question:** If the RTL and the device are fixed and only the place strategy changes, how much does the bitstream size (without/with compression) change? This "noise floor" is needed to interpret S01 and S03.
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی اجراها یکسان است.
-- H2: محتوای بیت‌استریم (md5) بین اجراها متفاوت است.
-- H3: اندازه‌ی فشرده فقط کمی (ضریب تغییرات زیر ۵٪) تغییر می‌کند؛ پس اختلاف‌های بزرگ‌تر در S01 از RTL است، نه از نویز.
+- H1: The uncompressed size is the same in all runs.
+- H2: The bitstream content (md5) differs between runs.
+- H3: The compressed size changes only a little (coefficient of variation below 5%); so larger differences in S01 come from the RTL, not from noise.
 
-**متغیر مستقل:** `place_design -directive` (۷ مقدار).
+**Independent variable:** `place_design -directive` (7 values).
 
-**متغیرهای ثابت (کنترل):** RTL و پارامترها (۵۰٪ LUT ناهمگن)، دیوایس، route directive پیش‌فرض، گزینه‌های bitstream.
+**Fixed (controlled) variables:** RTL and parameters (50% heterogeneous LUT), device, default route directive, bitstream options.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی بدون/با compression، md5، frame یکتا، gzip، زمان اجرا.
+**Measured outputs:** Size without/with compression, md5, unique frames, gzip, run time.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | e1d57d8 |
-| شروع / پایان | 2026-10-27T14:54:07 / 2026-10-27T15:09:58 |
-| نقاط اجراشده (موفق/کل) | 7 / 7 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | e1d57d8 |
+| Start / end | 2026-10-27T14:54:07 / 2026-10-27T15:09:58 |
+| Points run (successful/total) | 7 / 7 |
 
-## ۳. نتایج
+## 3. Results
 
-| directive | LUT | بدون comp. (B) | md5 | با comp. (B) | نسبت | frame یکتا | gzip | زمان اجرا (s) |
+| directive | LUT | Uncompressed (B) | md5 | Compressed (B) | Ratio | Unique frames | gzip | Run time (s) |
 |---|---|---|---|---|---|---|---|---|
 | Default | 44.6% | 2,192,012 | 6f001432 | 1,225,036 | 55.9% | 48.3% | 10.2% | 442 |
 | Explore | 44.6% | 2,192,012 | 6f001432 | 1,225,036 | 55.9% | 48.3% | 10.2% | 442 |
@@ -41,24 +41,24 @@
 | ExtraPostPlacementOpt | 44.6% | 2,192,012 | 6f001432 | 1,225,036 | 55.9% | 48.3% | 10.2% | 473 |
 | WLDrivenBlockPlacement | 44.6% | 2,192,012 | 6f001432 | 1,225,036 | 55.9% | 48.3% | 10.2% | 472 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- **H1** (غیرفشرده یکسان): ✅ تأیید شد
-- **H2** (محتوا متفاوت): ✅ تأیید شد (2 md5 متمایز از 7 اجرا)
-- **H3** (نویز کوچک): ❌ رد شد — میانگین 1,253,145 B، انحراف معیار 74,368 B، **CV = 5.93%**، بازه 1,225,036 تا 1,421,796 B (16.06%)
-- نویز gzip: CV = 1.36%
+- **H1** (uncompressed identical): ✅ confirmed
+- **H2** (content differs): ✅ confirmed (2 distinct md5 out of 7 runs)
+- **H3** (small noise): ❌ rejected — mean 1,253,145 B, std. dev. 74,368 B, **CV = 5.93%**, range 1,225,036 to 1,421,796 B (16.06%)
+- gzip noise: CV = 1.36%
 
-**گروه‌های بیت‌استریم یکسان (md5):**
+**Groups of identical bitstreams (md5):**
 
-- `6f001432`: Default، Explore، ExtraNetDelay_high، SpreadLogic_high، ExtraPostPlacementOpt، WLDrivenBlockPlacement → فشرده 1,225,036 B
-- `5919cc28`: AltSpreadLogic_high → فشرده 1,421,796 B
+- `6f001432`: Default, Explore, ExtraNetDelay_high, SpreadLogic_high, ExtraPostPlacementOpt, WLDrivenBlockPlacement → compressed 1,225,036 B
+- `5919cc28`: AltSpreadLogic_high → compressed 1,421,796 B
 
-> Vivado **قطعی (deterministic)** است: directiveهایی که روی این طراحیِ بدون قید زمانی تصمیم متفاوتی نگرفتند، بیت‌استریم بایت‌به‌بایت یکسان تولید کردند. پس «نویز تصادفی» صفر است و هر تغییری از یک **تصمیم چیدمان** (مثل پخش کردن منطق) می‌آید.
+> Vivado is **deterministic**: directives that did not make a different decision on this design without a timing constraint produced byte-for-byte identical bitstreams. So "random noise" is zero, and every change comes from a **placement decision** (such as spreading the logic).
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- عدد CV این مطالعه «کف نویز» است: هر اختلاف اندازه‌ی فشرده در S01/S03 که خیلی بزرگ‌تر از این باشد، به RTL نسبت داده می‌شود.
+- The CV of this study is the "noise floor": any compressed-size difference in S01/S03 that is much larger than this is attributed to the RTL.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

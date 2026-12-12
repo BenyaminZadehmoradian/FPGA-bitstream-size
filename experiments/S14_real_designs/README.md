@@ -1,46 +1,46 @@
-# S14 — طراحی‌های واقعی: PicoRV32، SHA-256، AES — پیکربندی، تکثیر و ترکیب
+# S14 — Real designs: PicoRV32, SHA-256, AES — configuration, replication and combination
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-روی IPهای واقعی (نه مدار مصنوعی) اندازه‌ی فشرده با منابع چگونه رشد می‌کند؟ آیا تکثیر یک IP (همگن) فشرده‌تر از ترکیب IPهای مختلف (ناهمگن) است (یافته‌ی Iša 2017)؟
+On real IPs (not a synthetic circuit), how does the compressed size grow with resources? Does replicating one IP (homogeneous) compress better than combining different IPs (heterogeneous) (finding of Iša 2017)?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده برای همه‌ی طراحی‌ها ثابت است.
-- H2: با تکثیر N نسخه از یک IP، اندازه‌ی فشرده تقریباً خطی با N رشد می‌کند (هر نسخه frameهای جدید لمس می‌کند)؛ هزینه‌ی هر نسخه را می‌توان اندازه گرفت.
-- H3: در LUT برابر، طراحی همگن (N نسخه از یک IP) و ناهمگن (ترکیب) تفاوت کوچکی دارند، چون MFW فقط frameهای کاملاً یکسان را ادغام می‌کند.
-- H4: گزینه‌های پیکربندی PicoRV32 (MUL، DIV، BARREL_SHIFTER، COMPRESSED_ISA) منابع و اندازه‌ی فشرده را به نسبت LUT اضافه‌شده تغییر می‌دهند.
+- H1: The uncompressed size is constant for all designs.
+- H2: With N copies of one IP, the compressed size grows about linearly with N (each copy touches new frames); the cost of each copy can be measured.
+- H3: At equal LUT, a homogeneous design (N copies of one IP) and a heterogeneous one (a combination) differ only a little, because MFW only merges completely identical frames.
+- H4: The PicoRV32 configuration options (MUL, DIV, BARREL_SHIFTER, COMPRESSED_ISA) change resources and compressed size in proportion to the added LUTs.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | IP (PicoRV32/SHA-256/AES/ترکیب) × تعداد نسخه (۱، ۲، ۴، ۸، ۱۶) × پیکربندی PicoRV32. |
-| متغیرهای کنترل | دیوایس، Vivado، کلاک ۱۰ ns، گزینه‌های پیش‌فرض. |
-| خروجی‌ها | LUT/FF/BRAM/DSP، WNS، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression. |
+| Independent variable | IP (PicoRV32/SHA-256/AES/combination) × number of copies (1, 2, 4, 8, 16) × PicoRV32 configuration. |
+| Controlled variables | Device, Vivado, 10 ns clock, default options. |
+| Outputs | LUT/FF/BRAM/DSP, WNS, non-zero frames, column×CR, size without/with compression. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-Iša 2017 (FIR تکراری بسیار فشرده‌پذیر)؛ VERSATILE 2025؛ Koch (IP واقعی).
+Iša 2017 (repeated FIR compresses very well); VERSATILE 2025; Koch (real IP).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S14/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S14/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S14 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

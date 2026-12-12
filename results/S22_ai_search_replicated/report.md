@@ -1,40 +1,40 @@
-# S22 — جست‌وجوی هوشمند (AI) در برابر تصادفی — نسخه‌ی ۲ با ۳ تکرار مستقل
+# S22 — Smart search (AI) against random — version 2 with 3 independent replicates
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S22`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S22`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** با مدل جانشین random forest، طراحی کوچک‌تر (۱۲٪ LUT) که floorplan در آن شدنی است، و پیش‌بررسی شدنی بودن برای هر دو روش، آیا AI با بودجه‌ی برابر بهتر از جست‌وجوی تصادفی است؟ (۳ تکرار مستقل)
+**Question:** With a random-forest surrogate model, a smaller design (12% LUT) in which a floorplan is feasible, and a feasibility pre-check for both methods, is AI better than random search with an equal budget? (3 independent replicates)
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: در هر تکرار، بهترین نتیجه‌ی هر دو روش کوچک‌تر از پیکربندی پیش‌فرض است.
-- H2: در اکثر تکرارها (≥ ۲ از ۳) بهترین نتیجه‌ی AI کوچک‌تر یا برابر تصادفی است.
-- H3: AI در میانگین زودتر به نتیجه‌ی خوب (۱٪ بهترین آن تکرار) می‌رسد.
-- H4: پیکربندی‌های برنده pblock فشرده و هم‌تراز دارند (سازگار با S10).
+- H1: In each replicate, the best result of both methods is smaller than the default configuration.
+- H2: In most replicates (≥ 2 of 3) the best AI result is smaller than or equal to random.
+- H3: On average, AI reaches a good result (within 1% of the best of that replicate) sooner.
+- H4: The winning configurations have a compact, aligned pblock (consistent with S10).
 
-**متغیر مستقل:** روش (AI / تصادفی) × تکرار (۳ seed) × دور (۶).
+**Independent variable:** Method (AI / random) × replicate (3 seeds) × round (6).
 
-**متغیرهای ثابت (کنترل):** RTL ثابت (ترکیبی ۱۲٪ LUT با DSP/BRAM/حافظه/SRL)، xc7a35t، کلاک ۸ ns، فضای جست‌وجوی S19.
+**Fixed (controlled) variables:** Fixed RTL (mixed, 12% LUT with DSP/BRAM/memory/SRL), xc7a35t, 8 ns clock, the search space of S19.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی فشرده، WNS، ستون×CR؛ منحنی بهترین-تا-این‌جا برای هر روش و تکرار.
+**Measured outputs:** Compressed size, WNS, column×CR; best-so-far curve for each method and replicate.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-29T01:38:26 / 2026-10-29T04:40:25 |
-| نقاط اجراشده (موفق/کل) | 144 / 144 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-29T01:38:26 / 2026-10-29T04:40:25 |
+| Points run (successful/total) | 144 / 144 |
 
-## ۳. نتایج
+## 3. Results
 
-### تکرار 0 (مدل: random_forest)
+### Replicate 0 (model: random_forest)
 
-| دور | AI | تصادفی |
+| Round | AI | Random |
 |---|---|---|
 | 0 | 673,680 | 673,680 |
 | 1 | 673,680 | 520,192 |
@@ -43,13 +43,13 @@
 | 4 | 513,156 | 429,992 |
 | 5 | 513,156 | 429,992 |
 
-- بهترین: `r02_s0_rand_3` (rand) = 429,992 B؛ پیکربندی `{"fill": 0.9, "opt": "RuntimeOptimized", "pb_on": 1, "phys": "Explore", "place": "Default", "power_opt": 0, "route": "Default", "rows_cr": 0, "synth": "AreaOptimized_medium", "x0_frac": 0, "y0_cr": 0.5}`
-- پیش‌فرض: 704,964 B
-- نقاط ناموفق یا با WNS<0: AI 0، تصادفی 3
+- Best: `r02_s0_rand_3` (rand) = 429,992 B; configuration `{"fill": 0.9, "opt": "RuntimeOptimized", "pb_on": 1, "phys": "Explore", "place": "Default", "power_opt": 0, "route": "Default", "rows_cr": 0, "synth": "AreaOptimized_medium", "x0_frac": 0, "y0_cr": 0.5}`
+- Default: 704,964 B
+- Failed points or points with WNS<0: AI 0, random 3
 
-### تکرار 1 (مدل: random_forest)
+### Replicate 1 (model: random_forest)
 
-| دور | AI | تصادفی |
+| Round | AI | Random |
 |---|---|---|
 | 0 | 513,904 | 513,904 |
 | 1 | 513,904 | 513,904 |
@@ -58,13 +58,13 @@
 | 4 | 500,888 | 509,544 |
 | 5 | 495,648 | 509,544 |
 
-- بهترین: `r11_s1_ai_5` (ai) = 495,648 B؛ پیکربندی `{"fill": 0.9, "opt": "ExploreSequentialArea", "pb_on": 1, "phys": "AggressiveExplore", "place": "Explore", "power_opt": 1, "route": "Default", "rows_cr": 2, "synth": "AlternateRoutability", "x0_frac": 0, "y0_cr": 0}`
-- پیش‌فرض: 704,964 B
-- نقاط ناموفق یا با WNS<0: AI 1، تصادفی 1
+- Best: `r11_s1_ai_5` (ai) = 495,648 B; configuration `{"fill": 0.9, "opt": "ExploreSequentialArea", "pb_on": 1, "phys": "AggressiveExplore", "place": "Explore", "power_opt": 1, "route": "Default", "rows_cr": 2, "synth": "AlternateRoutability", "x0_frac": 0, "y0_cr": 0}`
+- Default: 704,964 B
+- Failed points or points with WNS<0: AI 1, random 1
 
-### تکرار 2 (مدل: random_forest)
+### Replicate 2 (model: random_forest)
 
-| دور | AI | تصادفی |
+| Round | AI | Random |
 |---|---|---|
 | 0 | 646,816 | 646,816 |
 | 1 | 646,816 | 646,816 |
@@ -73,22 +73,22 @@
 | 4 | 644,268 | 562,228 |
 | 5 | 644,268 | 562,228 |
 
-- بهترین: `r14_s2_rand_1` (rand) = 562,228 B؛ پیکربندی `{"fill": 0.6, "opt": "", "pb_on": 1, "phys": "AggressiveExplore", "place": "ExtraPostPlacementOpt", "power_opt": 0, "route": "AggressiveExplore", "rows_cr": 0, "synth": "AreaOptimized_medium", "x0_frac": 0, "y0_cr": 0}`
-- پیش‌فرض: 704,964 B
-- نقاط ناموفق یا با WNS<0: AI 0، تصادفی 6
+- Best: `r14_s2_rand_1` (rand) = 562,228 B; configuration `{"fill": 0.6, "opt": "", "pb_on": 1, "phys": "AggressiveExplore", "place": "ExtraPostPlacementOpt", "power_opt": 0, "route": "AggressiveExplore", "rows_cr": 0, "synth": "AreaOptimized_medium", "x0_frac": 0, "y0_cr": 0}`
+- Default: 704,964 B
+- Failed points or points with WNS<0: AI 0, random 6
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-| تکرار | پیش‌فرض | بهترین AI | بهترین تصادفی | AI/تصادفی | دور رسیدن AI | دور رسیدن تصادفی |
+| Replicate | Default | Best AI | Best random | AI/random | AI round reached | Random round reached |
 |---|---|---|---|---|---|---|
 | 0 | 704,964 | 513,156 | 429,992 | 19.34% | — | 2 |
 | 1 | 704,964 | 495,648 | 509,544 | -2.73% | 5 | — |
 | 2 | 704,964 | 644,268 | 562,228 | 14.59% | — | 2 |
 
 - **H1**: ✅
-- **H2**: AI در 1 از 3 تکرار بهتر یا برابر → ❌
-- **H3**: میانگین دور رسیدن: AI 5.0، تصادفی 2.0
+- **H2**: AI better or equal in 1 of 3 replicates → ❌
+- **H3**: mean round reached: AI 5.0, random 2.0
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

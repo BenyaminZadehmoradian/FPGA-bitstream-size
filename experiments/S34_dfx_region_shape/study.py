@@ -6,18 +6,18 @@ from studylib import header, failures, ok_rows, pick
 
 META = {
     "id": "S34",
-    "title": "بهترین شکل ناحیه‌ی قابل‌تعویض (ایده‌ی ۱۲)",
+    "title": "Best shape of the reconfigurable region (idea 12)",
     "flow": "dfx",
     "tcl": "dfx.tcl",
-    "question": "برای یک ناحیه‌ی DFX با چند ماژول (RM)، کدام شکل (پهنا × ارتفاع، هم‌تراز با ردیف frame) مجموع اندازه‌ی partialها را کمینه می‌کند، به شرط اینکه همه‌ی RMها جا شوند؟",
+    "question": "For one DFX region with several modules (RMs), which shape (width × height, aligned with the frame rows) minimizes the total size of the partials, provided that all RMs fit?",
     "hypotheses": [
-        "H1: اندازه‌ی partial (بدون compression) فقط به شکل ناحیه بستگی دارد، نه به RM.",
-        "H2: کوچک‌ترین ناحیه‌ی هم‌ترازی که بزرگ‌ترین RM را جا می‌دهد، کمترین مجموع را دارد.",
-        "H3: با compression، مجموع به محتوای RMها هم بستگی دارد و شکل بهینه ممکن است عوض شود.",
+        "H1: The partial size (without compression) depends only on the region shape, not on the RM.",
+        "H2: The smallest aligned region that fits the largest RM has the lowest total.",
+        "H3: With compression, the total also depends on the content of the RMs and the best shape may change.",
     ],
-    "independent": "پهنای ناحیه (۰٫۳، ۰٫۵، ۰٫۷، ۱٫۰ ستون‌های CR) × ارتفاع (۰٫۵ و ۱ CR، هم‌تراز) × compression.",
-    "controls": "دیوایس، طراحی static، RMها (شمارنده، ۴، ۱۲ و ۲۴ lane).",
-    "measured": "اندازه‌ی partial هر RM، جا شدن یا نشدن (خطای Vivado)، مجموع روی RMها.",
+    "independent": "Region width (0.3, 0.5, 0.7, 1.0 of the CR columns) × height (0.5 and 1 CR, aligned) × compression.",
+    "controls": "Device, static design, RMs (counter, 4, 12 and 24 lanes).",
+    "measured": "Partial size of each RM, whether it fits (Vivado error), total over the RMs.",
 }
 DEVICES = ["xc7a100t", "xc7a35t", "xc7a50t", "xc7z020"]
 RMS = [["cnt", {"LANES": 0}], ["l4", {"LANES": 4, "HETERO": 1}], ["l12", {"LANES": 12, "HETERO": 1}],
@@ -59,12 +59,12 @@ def report(rows, env):
         complete = all(rm[0] in v for rm in RMS)
         t = sum(v.values()) if complete else None
         tot[(s, c)] = t
-        tab.append([s, "c" if c else "u"] + [lib.fnum(v.get(rm[0])) for rm in RMS] + [lib.fnum(t) if t else "ناقص"])
-    L += ["## نتایج (partial، بایت)", "", lib.md_table(["شکل", "comp"] + [rm[0] for rm in RMS] + ["مجموع"], tab), ""]
+        tab.append([s, "c" if c else "u"] + [lib.fnum(v.get(rm[0])) for rm in RMS] + [lib.fnum(t) if t else "incomplete"])
+    L += ["## Results (partial, bytes)", "", lib.md_table(["Shape", "comp"] + [rm[0] for rm in RMS] + ["Total"], tab), ""]
     for c in (0, 1):
         ok_ = {s: t for (s, cc), t in tot.items() if cc == c and t}
         if ok_:
             b = min(ok_, key=ok_.get)
-            L.append("- %s: کمترین مجموع %s بایت با شکل %s" % ("با compression" if c else "بدون compression", lib.fnum(ok_[b]), b))
+            L.append("- %s: lowest total %s bytes with shape %s" % ("with compression" if c else "without compression", lib.fnum(ok_[b]), b))
     L.append("")
     return "\n".join(L + failures(rows))

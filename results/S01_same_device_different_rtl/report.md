@@ -1,39 +1,39 @@
-# S01 — یک FPGA ثابت، RTLهای متفاوت
+# S01 — One fixed FPGA, different RTLs
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S01`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S01`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** اگر دیوایس ثابت بماند و فقط RTL عوض شود، اندازه‌ی بیت‌استریم (بدون و با compression) چقدر تغییر می‌کند؟
+**Question:** If the device stays fixed and only the RTL changes, how much does the bitstream size (without and with compression) change?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی بیت‌استریم کامل **بدون compression** برای همه‌ی طراحی‌ها بایت‌به‌بایت یکسان و برابر عدد UG470 است.
-- H2: محتوای بیت‌استریم (md5) برای هر طراحی متفاوت است، یعنی اندازه‌ی ثابت به معنای محتوای ثابت نیست.
-- H3: اندازه‌ی بیت‌استریم **با compression** (`BITSTREAM.GENERAL.COMPRESS`) بین طراحی‌ها تغییر می‌کند و با مصرف منابع رشد می‌کند.
+- H1: The full bitstream size **without compression** is byte-for-byte identical for all designs and equal to the UG470 number.
+- H2: The bitstream content (md5) is different for each design, i.e. a fixed size does not mean fixed content.
+- H3: The bitstream size **with compression** (`BITSTREAM.GENERAL.COMPRESS`) changes between designs and grows with resource usage.
 
-**متغیر مستقل:** طراحی (۸ مدار: خالی، شمارنده، سه سطح منطق، DSP، BRAM، ترکیبی) — همه از یک فایل RTL پارامتری `experiments/rtl/top.v`.
+**Independent variable:** Design (8 circuits: empty, counter, three logic levels, DSP, BRAM, mixed), all from one parametric RTL file `experiments/rtl/top.v`.
 
-**متغیرهای ثابت (کنترل):** دیوایس (xc7a35t یا اولین جایگزین نصب‌شده)، نسخه‌ی Vivado، directiveهای پیش‌فرض، گزینه‌های bitstream؛ هر طراحی در یک فرایند Vivado جدا.
+**Fixed (controlled) variables:** Device (xc7a35t or the first installed substitute), Vivado version, default directives, bitstream options; each design in a separate Vivado process.
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی `.bin` بدون/با compression، md5، تعداد frame صفر و یکتا، نسبت gzip/xz، مصرف LUT/FF/BRAM/DSP.
+**Measured outputs:** `.bin` size without/with compression, md5, number of zero and unique frames, gzip/xz ratio, LUT/FF/BRAM/DSP usage.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 1979756 |
-| شروع / پایان | 2026-10-27T13:50:55 / 2026-10-27T14:31:19 |
-| نقاط اجراشده (موفق/کل) | 8 / 8 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 1979756 |
+| Start / end | 2026-10-27T13:50:55 / 2026-10-27T14:31:19 |
+| Points run (successful/total) | 8 / 8 |
 
-## ۳. نتایج
+## 3. Results
 
-دیوایس: `xc7a35tcpg236-1`
+Device: `xc7a35tcpg236-1`
 
-| طراحی | LUT | FF | BRAM | DSP | بدون compression (B) | md5 | با compression (B) | نسبت | frame غیرصفر | frame یکتا | gzip | xz |
+| Design | LUT | FF | BRAM | DSP | Uncompressed (B) | md5 | Compressed (B) | Ratio | Non-zero frames | Unique frames | gzip | xz |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | D0_empty | 0.0% | 2 | 0.0 | 0 | 2,192,012 | c2609cff | 205,668 | 9.4% | 0.6% | 0.5% | 0.1% | 0.0% |
 | D1_counter | 0.0% | 34 | 0.0 | 0 | 2,192,012 | f676d1ea | 212,116 | 9.7% | 0.8% | 0.8% | 0.1% | 0.0% |
@@ -44,29 +44,29 @@
 | D6_bram_random | 0.2% | 112 | 32.0 | 0 | 2,192,012 | 384d6ba1 | 669,064 | 30.5% | 22.6% | 21.8% | 7.7% | 6.9% |
 | D7_mixed | 35.0% | 7,472 | 32.0 | 36 | 2,192,012 | 2882ec09 | 1,030,268 | 47.0% | 41.3% | 40.4% | 13.8% | 12.0% |
 
-- «نسبت» = اندازه‌ی فشرده ÷ اندازه‌ی غیرفشرده‌ی همان طراحی.
-- «frame غیرصفر/یکتا» و gzip/xz روی داده‌ی FDRI بیت‌استریم غیرفشرده حساب شده‌اند (`tools/bitstream_frames.py`).
+- "Ratio" = compressed size ÷ uncompressed size of the same design.
+- "Non-zero/unique frames" and gzip/xz are computed on the FDRI data of the uncompressed bitstream (`tools/bitstream_frames.py`).
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-**H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد
+**H1 – constant uncompressed size:** ✅ confirmed
 
-- اندازه‌های متمایز مشاهده‌شده: 2,192,012 بایت
-- عدد مستند (amd_7series_bitstream.csv): 17,536,096 بیت = 2,192,012 بایت → مطابق ✅
+- Distinct sizes observed: 2,192,012 bytes
+- Documented number (amd_7series_bitstream.csv): 17,536,096 bits = 2,192,012 bytes → match ✅
 
-**H2 – محتوا متفاوت است:** ✅ تأیید شد (8 md5 متمایز از 8 طراحی)
+**H2 – content differs:** ✅ confirmed (8 distinct md5 out of 8 designs)
 
-**H3 – اندازه‌ی فشرده تغییر می‌کند:** ✅ تأیید شد
+**H3 – compressed size changes:** ✅ confirmed
 
-- کمترین: `D0_empty` با 205,668 بایت؛ بیشترین: `D4_logic75` با 1,381,216 بایت؛ نسبت بیشترین به کمترین: **6.72×**
-- همبستگی اندازه‌ی فشرده با درصد LUT: r = 0.92
-- همبستگی اندازه‌ی فشرده با سهم frameهای غیرصفر: r = 1.00
+- Smallest: `D0_empty` with 205,668 bytes; largest: `D4_logic75` with 1,381,216 bytes; largest to smallest ratio: **6.72×**
+- Correlation of compressed size with LUT percentage: r = 0.92
+- Correlation of compressed size with the share of non-zero frames: r = 1.00
 
-## ۵. پیامد برای زمان کانفیگ (فقط بخش انتقال، تئوری)
+## 5. Consequence for configuration time (transfer part only, theory)
 
-زمان انتقال = بیت ÷ (عرض × فرکانس). بخش ثابت (`TPL` ≤ ۵ ms و `TPOR` تا ۵۰ ms در 7-series، DS181) در این جدول نیست و برای همه‌ی طراحی‌ها یکسان است.
+Transfer time = bits ÷ (width × frequency). The fixed part (`TPL` ≤ 5 ms and `TPOR` up to 50 ms in 7-series, DS181) is not in this table and is the same for all designs.
 
-| طراحی | QSPI x4 @50MHz بدون comp. (ms) | QSPI x4 با comp. (ms) | SelectMAP x32 @100MHz (ms) | SelectMAP با comp. (ms) |
+| Design | QSPI x4 @50MHz uncompressed (ms) | QSPI x4 compressed (ms) | SelectMAP x32 @100MHz (ms) | SelectMAP compressed (ms) |
 |---|---|---|---|---|
 | D0_empty | 87.7 | 8.2 | 5.48 | 0.51 |
 | D1_counter | 87.7 | 8.5 | 5.48 | 0.53 |
@@ -77,12 +77,12 @@
 | D6_bram_random | 87.7 | 26.8 | 5.48 | 1.67 |
 | D7_mixed | 87.7 | 41.2 | 5.48 | 2.58 |
 
-## ۶. جمع‌بندی
+## 6. Summary
 
-- اندازه‌ی بیت‌استریم کامل بدون compression روی یک دیوایس **مستقل از RTL** است.
-- با compression، RTL روی اندازه و در نتیجه روی زمان انتقال اثر دارد (تا 6.72 برابر در این مجموعه).
-- برای سنجش این‌که این اختلاف‌ها بزرگ‌تر از «نویز پیاده‌سازی» هستند، نتیجه‌ی S06 را ببینید (در `experiments/SUMMARY.md` کنار هم آمده‌اند).
+- The full bitstream size without compression on one device is **independent of the RTL**.
+- With compression, the RTL affects the size and therefore the transfer time (up to 6.72 times in this set).
+- To judge whether these differences are larger than "implementation noise", see the result of S06 (both are side by side in `results/SUMMARY.md`).
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

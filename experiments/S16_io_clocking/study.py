@@ -5,19 +5,19 @@ from studylib import (point2, header, failures, resources, ofat_rows, ofat_table
 
 META = {
     "id": "S16",
-    "title": "I/O، استاندارد I/O، منابع کلاک و پایه‌های استفاده‌نشده",
+    "title": "I/O, I/O standard, clock resources and unused pins",
     "flow": "build",
-    "question": "تعداد و تنظیم پایه‌های I/O، تعداد کلاک‌های سراسری و MMCM، و تنظیم پایه‌های استفاده‌نشده چقدر روی اندازه‌ی فشرده اثر دارند؟",
+    "question": "How much do the number and settings of I/O pins, the number of global clocks and MMCMs, and the setting of unused pins affect the compressed size?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده ثابت است.",
-        "H2: هر پایه‌ی I/O استفاده‌شده frameهای ستون IOB را غیرصفر می‌کند؛ اندازه‌ی فشرده با تعداد پایه رشد می‌کند.",
-        "H3: استاندارد I/O و DRIVE/SLEW اثر کوچکی دارند (همان frameها با مقدار دیگر).",
-        "H4: هر کلاک سراسری (BUFG) و MMCM frameهای ستون کلاک و HCLK را لمس می‌کند و اندازه را بالا می‌برد.",
-        "H5: UNUSEDPIN (Pulldown/Pullup/Pullnone) اندازه‌ی فشرده را تغییر می‌دهد چون تنظیم همه‌ی پایه‌های استفاده‌نشده در frameهای IOB نوشته می‌شود.",
+        "H1: The uncompressed size is constant.",
+        "H2: Each used I/O pin makes frames of the IOB column non-zero; the compressed size grows with the number of pins.",
+        "H3: The I/O standard and DRIVE/SLEW have a small effect (the same frames with another value).",
+        "H4: Each global clock (BUFG) and MMCM touches frames of the clock and HCLK columns and increases the size.",
+        "H5: UNUSEDPIN (Pulldown/Pullup/Pullnone) changes the compressed size because the setting of all unused pins is written into the IOB frames.",
     ],
-    "independent": "IO_W (۱ تا ۹۶ پایه‌ی ورودی + همان تعداد خروجی)، IOSTANDARD، DRIVE، SLEW، PULLTYPE، IOB packing، NCLK (۱ تا ۱۶ دامنه)، MMCM، UNUSEDPIN.",
-    "controls": "منطق (۱۰٪ LUT ناهمگن)، دیوایس با پکیج بزرگ، کلاک ۱۰ ns.",
-    "measured": "تعداد پورت/IBUF/OBUF/BUFG/MMCM، ستون×CR، اندازه‌ی بدون/با compression.",
+    "independent": "IO_W (1 to 96 input pins + the same number of outputs), IOSTANDARD, DRIVE, SLEW, PULLTYPE, IOB packing, NCLK (1 to 16 domains), MMCM, UNUSEDPIN.",
+    "controls": "Logic (10% heterogeneous LUT), device with a large package, 10 ns clock.",
+    "measured": "Number of ports/IBUF/OBUF/BUFG/MMCM, column×CR, size without/with compression.",
 }
 DEVICES = ["xc7a100t", "xc7a75t", "xc7a50t", "xc7a35t"]
 PKG_PREF = ["fgg676", "fgg484", "csg324"]
@@ -76,7 +76,7 @@ def points(ctx):
 def report(rows, env):
     L = header(META, env, rows)
     recs = ofat_rows(rows)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     for g, keys in (("io_count", ["io_w", "m_ports"]), ("iostandard", ["iostd"]), ("clocks", ["nclk", "mmcm", "m_bufg"])):
         xs = [x for x in recs if x["a"].get("group") == g]
         if not xs:
@@ -90,16 +90,16 @@ def report(rows, env):
     if len(io) >= 3:
         fit = lib.linfit([2 * lib.to_float(x["a"]["io_w"]) for x in io], [x["cb"] for x in io])
         if fit:
-            L.append("- **H2**: اندازه‌ی فشرده ≈ %s + %s × (تعداد پایه) بایت (R² = %.3f)" % (lib.fnum(fit[0]), lib.fnum(fit[1]), fit[2]))
+            L.append("- **H2**: compressed size ≈ %s + %s × (number of pins) bytes (R² = %.3f)" % (lib.fnum(fit[0]), lib.fnum(fit[1]), fit[2]))
     ck = sorted((x for x in recs if x["a"].get("group") == "clocks" and x["a"].get("mmcm") in ("0", 0) and x["cb"]),
                 key=lambda x: lib.to_int(x["a"]["nclk"]))
     if len(ck) >= 3:
         fit = lib.linfit([lib.to_float(x["a"]["nclk"]) for x in ck], [x["cb"] for x in ck])
         if fit:
-            L.append("- **H4**: اندازه‌ی فشرده ≈ %s + %s × (تعداد کلاک) بایت (R² = %.3f)" % (lib.fnum(fit[0]), lib.fnum(fit[1]), fit[2]))
+            L.append("- **H4**: compressed size ≈ %s + %s × (number of clocks) bytes (R² = %.3f)" % (lib.fnum(fit[0]), lib.fnum(fit[1]), fit[2]))
     w32 = [r for r in rows if r.get("point") == "io_w32" and r.get("status") == "OK"]
     if w32:
-        L += ["", "**H5 – UNUSEDPIN (همان طراحی مسیریابی‌شده):**", "",
-              lib.md_table(["variant", "خواص", "اندازه (B)", "md5"],
+        L += ["", "**H5 – UNUSEDPIN (same routed design):**", "",
+              lib.md_table(["variant", "Properties", "Size (B)", "md5"],
                            [[r["variant"], r.get("variant_props", "")[:70], lib.fnum(r.get("bin_bytes")), r.get("bin_md5", "")[:8]] for r in w32]), ""]
     return "\n".join(L + failures(rows))

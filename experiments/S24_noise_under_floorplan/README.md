@@ -1,45 +1,45 @@
-# S24 — نویز جایابی با و بدون floorplan
+# S24 — Placement noise with and without a floorplan
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-S18 نشان داد که همان پیکربندی با seed دیگر (RTL هم‌اندازه) تا ۶۸٪ اندازه‌ی فشرده‌ی متفاوت می‌دهد. آیا pblock هم‌تراز این پراکندگی را کم می‌کند؟
+S18 showed that the same configuration with another seed (same-size RTL) gives up to 68% different compressed size. Does an aligned pblock reduce this spread?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: با جایابی آزاد، CV اندازه‌ی فشرده بالای ۵٪ است (تکرار S18).
-- H2: با pblock هم‌تراز، CV کمتر از نصف حالت آزاد است.
-- H3: میانگین با pblock کمتر از میانگین آزاد است (تکرار S10 با ۱۰ نمونه)، و تفاوت معنادار است (Welch t، p < 0.01).
+- H1: With free placement, the CV of the compressed size is above 5% (repeat of S18).
+- H2: With an aligned pblock, the CV is less than half of the free case.
+- H3: The mean with a pblock is lower than the free mean (repeat of S10 with 10 samples), and the difference is significant (Welch t, p < 0.01).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | seed (۱۰ مقدار) × جایابی (آزاد، pblock تمام‌ارتفاع، pblock یک CR هم‌تراز) × طراحی (۱۲٪ lane، ترکیبی). |
-| متغیرهای کنترل | دیوایس xc7a100t، کلاک ۱۰ ns، directiveهای پیش‌فرض. |
-| خروجی‌ها | اندازه‌ی فشرده، ستون×CR، WNS؛ میانگین، انحراف معیار، CV، بازه. |
+| Independent variable | Seed (10 values) × placement (free, full-height pblock, aligned one-CR pblock) × design (12% lanes, mixed). |
+| Controlled variables | Device xc7a100t, 10 ns clock, default directives. |
+| Outputs | Compressed size, column×CR, WNS; mean, standard deviation, CV, range. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-S18 (CV ۱۹٪ با seed)؛ Plunify: WNS بین seedها ۴۳ تا ۵۳٪ متغیر؛ UG949 (QoR variability).
+S18 (CV 19% with seed); Plunify: WNS varies 43 to 53% between seeds; UG949 (QoR variability).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S24/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S24/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S24 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

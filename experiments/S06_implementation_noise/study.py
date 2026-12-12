@@ -4,17 +4,17 @@ from studylib import build_point, header, failures, by_point, verdict, pick, res
 
 META = {
     "id": "S06",
-    "title": "نویز پیاده‌سازی: یک RTL، directiveهای مختلف placer",
+    "title": "Implementation noise: one RTL, different placer directives",
     "flow": "build",
-    "question": "اگر RTL و دیوایس ثابت باشند و فقط استراتژی place عوض شود، اندازه‌ی بیت‌استریم (بدون/با compression) چقدر تغییر می‌کند؟ این «کف نویز» برای تفسیر S01 و S03 لازم است.",
+    "question": "If the RTL and the device are fixed and only the place strategy changes, how much does the bitstream size (without/with compression) change? This \"noise floor\" is needed to interpret S01 and S03.",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده در همه‌ی اجراها یکسان است.",
-        "H2: محتوای بیت‌استریم (md5) بین اجراها متفاوت است.",
-        "H3: اندازه‌ی فشرده فقط کمی (ضریب تغییرات زیر ۵٪) تغییر می‌کند؛ پس اختلاف‌های بزرگ‌تر در S01 از RTL است، نه از نویز.",
+        "H1: The uncompressed size is the same in all runs.",
+        "H2: The bitstream content (md5) differs between runs.",
+        "H3: The compressed size changes only a little (coefficient of variation below 5%); so larger differences in S01 come from the RTL, not from noise.",
     ],
-    "independent": "`place_design -directive` (۷ مقدار).",
-    "controls": "RTL و پارامترها (۵۰٪ LUT ناهمگن)، دیوایس، route directive پیش‌فرض، گزینه‌های bitstream.",
-    "measured": "اندازه‌ی بدون/با compression، md5، frame یکتا، gzip، زمان اجرا.",
+    "independent": "`place_design -directive` (7 values).",
+    "controls": "RTL and parameters (50% heterogeneous LUT), device, default route directive, bitstream options.",
+    "measured": "Size without/with compression, md5, unique frames, gzip, run time.",
 }
 DEVICES = ["xc7a35t", "xc7a50t", "xc7a100t", "xc7z020"]
 DIRECTIVES = ["Default", "Explore", "ExtraNetDelay_high", "SpreadLogic_high", "AltSpreadLogic_high",
@@ -42,34 +42,34 @@ def report(rows, env):
                     lib.pct(lib.to_int(b["bin_bytes"]) / lib.to_int(a["bin_bytes"])) if b else "—",
                     lib.pct(lib.to_float(a.get("unique_frac"))), lib.pct(lib.to_float(a.get("gzip"))),
                     lib.fnum(a.get("run_seconds"))])
-    L += ["## ۳. نتایج", "", lib.md_table(["directive", "LUT", "بدون comp. (B)", "md5", "با comp. (B)", "نسبت",
-                                        "frame یکتا", "gzip", "زمان اجرا (s)"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 3. Results", "", lib.md_table(["directive", "LUT", "Uncompressed (B)", "md5", "Compressed (B)", "Ratio",
+                                        "Unique frames", "gzip", "Run time (s)"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     us = [lib.to_int(a["bin_bytes"]) for a in u.values()]
     h1 = len(set(us)) == 1 if len(us) > 1 else None
-    L.append("- **H1** (غیرفشرده یکسان): %s" % verdict(h1))
+    L.append("- **H1** (uncompressed identical): %s" % verdict(h1))
     md = {a["bin_md5"] for a in u.values()}
-    L.append("- **H2** (محتوا متفاوت): %s (%d md5 متمایز از %d اجرا)" % (verdict(len(md) > 1 if len(u) > 1 else None), len(md), len(u)))
+    L.append("- **H2** (content differs): %s (%d distinct md5 out of %d runs)" % (verdict(len(md) > 1 if len(u) > 1 else None), len(md), len(u)))
     cs = [lib.to_int(b["bin_bytes"]) for b in c.values()]
     if len(cs) > 1:
         cv = lib.stdev(cs) / lib.mean(cs)
-        L.append("- **H3** (نویز کوچک): %s — میانگین %s B، انحراف معیار %s B، **CV = %s**، بازه %s تا %s B (%s)" % (
+        L.append("- **H3** (small noise): %s — mean %s B, std. dev. %s B, **CV = %s**, range %s to %s B (%s)" % (
             verdict(cv < 0.05), lib.fnum(lib.mean(cs)), lib.fnum(lib.stdev(cs)), lib.pct(cv, 2),
             lib.fnum(min(cs)), lib.fnum(max(cs)), lib.pct((max(cs) - min(cs)) / min(cs), 2)))
         gz = [lib.to_float(a.get("gzip")) for a in u.values()]
-        L.append("- نویز gzip: CV = %s" % lib.pct(lib.stdev(gz) / lib.mean(gz), 2))
+        L.append("- gzip noise: CV = %s" % lib.pct(lib.stdev(gz) / lib.mean(gz), 2))
     groups = {}
     for a in u.values():
         groups.setdefault(a["bin_md5"], []).append(a.get("place_directive"))
     if groups:
-        L += ["", "**گروه‌های بیت‌استریم یکسان (md5):**", ""]
+        L += ["", "**Groups of identical bitstreams (md5):**", ""]
         for m, ds in groups.items():
             cb = next((lib.to_int(c[p]["bin_bytes"]) for p, a in u.items() if a["bin_md5"] == m and p in c), None)
-            L.append("- `%s`: %s → فشرده %s B" % (m[:8], "، ".join(ds), lib.fnum(cb)))
+            L.append("- `%s`: %s → compressed %s B" % (m[:8], ", ".join(ds), lib.fnum(cb)))
         if len(groups) < len(u):
             L.append("")
-            L.append("> Vivado **قطعی (deterministic)** است: directiveهایی که روی این طراحیِ بدون قید زمانی تصمیم متفاوتی نگرفتند، بیت‌استریم بایت‌به‌بایت یکسان تولید کردند. "
-                     "پس «نویز تصادفی» صفر است و هر تغییری از یک **تصمیم چیدمان** (مثل پخش کردن منطق) می‌آید.")
-    L += ["", "## ۵. جمع‌بندی", "",
-          "- عدد CV این مطالعه «کف نویز» است: هر اختلاف اندازه‌ی فشرده در S01/S03 که خیلی بزرگ‌تر از این باشد، به RTL نسبت داده می‌شود.", ""]
+            L.append("> Vivado is **deterministic**: directives that did not make a different decision on this design without a timing constraint produced byte-for-byte identical bitstreams. "
+                     "So \"random noise\" is zero, and every change comes from a **placement decision** (such as spreading the logic).")
+    L += ["", "## 5. Summary", "",
+          "- The CV of this study is the \"noise floor\": any compressed-size difference in S01/S03 that is much larger than this is attributed to the RTL.", ""]
     return "\n".join(L + failures(rows))

@@ -1,47 +1,47 @@
-# S16 — I/O، استاندارد I/O، منابع کلاک و پایه‌های استفاده‌نشده
+# S16 — I/O, I/O standard, clock resources and unused pins
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-تعداد و تنظیم پایه‌های I/O، تعداد کلاک‌های سراسری و MMCM، و تنظیم پایه‌های استفاده‌نشده چقدر روی اندازه‌ی فشرده اثر دارند؟
+How much do the number and settings of I/O pins, the number of global clocks and MMCMs, and the setting of unused pins affect the compressed size?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده ثابت است.
-- H2: هر پایه‌ی I/O استفاده‌شده frameهای ستون IOB را غیرصفر می‌کند؛ اندازه‌ی فشرده با تعداد پایه رشد می‌کند.
-- H3: استاندارد I/O و DRIVE/SLEW اثر کوچکی دارند (همان frameها با مقدار دیگر).
-- H4: هر کلاک سراسری (BUFG) و MMCM frameهای ستون کلاک و HCLK را لمس می‌کند و اندازه را بالا می‌برد.
-- H5: UNUSEDPIN (Pulldown/Pullup/Pullnone) اندازه‌ی فشرده را تغییر می‌دهد چون تنظیم همه‌ی پایه‌های استفاده‌نشده در frameهای IOB نوشته می‌شود.
+- H1: The uncompressed size is constant.
+- H2: Each used I/O pin makes frames of the IOB column non-zero; the compressed size grows with the number of pins.
+- H3: The I/O standard and DRIVE/SLEW have a small effect (the same frames with another value).
+- H4: Each global clock (BUFG) and MMCM touches frames of the clock and HCLK columns and increases the size.
+- H5: UNUSEDPIN (Pulldown/Pullup/Pullnone) changes the compressed size because the setting of all unused pins is written into the IOB frames.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | IO_W (۱ تا ۹۶ پایه‌ی ورودی + همان تعداد خروجی)، IOSTANDARD، DRIVE، SLEW، PULLTYPE، IOB packing، NCLK (۱ تا ۱۶ دامنه)، MMCM، UNUSEDPIN. |
-| متغیرهای کنترل | منطق (۱۰٪ LUT ناهمگن)، دیوایس با پکیج بزرگ، کلاک ۱۰ ns. |
-| خروجی‌ها | تعداد پورت/IBUF/OBUF/BUFG/MMCM، ستون×CR، اندازه‌ی بدون/با compression. |
+| Independent variable | IO_W (1 to 96 input pins + the same number of outputs), IOSTANDARD, DRIVE, SLEW, PULLTYPE, IOB packing, NCLK (1 to 16 domains), MMCM, UNUSEDPIN. |
+| Controlled variables | Logic (10% heterogeneous LUT), device with a large package, 10 ns clock. |
+| Outputs | Number of ports/IBUF/OBUF/BUFG/MMCM, column×CR, size without/with compression. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG470 (UNUSEDPIN، frameهای IOB/clock)؛ UG472 (منابع کلاک).
+UG470 (UNUSEDPIN, IOB/clock frames); UG472 (clock resources).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S16/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S16/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S16 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

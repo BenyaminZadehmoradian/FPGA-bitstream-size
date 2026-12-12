@@ -4,19 +4,19 @@ from studylib import build_point, header, failures, ok_rows, verdict, pick, reso
 
 META = {
     "id": "S05",
-    "title": "گزینه‌های تولید بیت‌استریم (عوامل غیر RTL)",
+    "title": "Bitstream generation options (non-RTL factors)",
     "flow": "build",
-    "question": "روی **یک** طراحیِ مسیریابی‌شده‌ی ثابت، کدام گزینه‌های `write_bitstream` اندازه را تغییر می‌دهند و چقدر؟",
+    "question": "On **one** fixed routed design, which `write_bitstream` options change the size, and by how much?",
     "hypotheses": [
-        "H1: `USERID` و `CONFIGRATE` فقط محتوا را عوض می‌کنند، نه اندازه را.",
-        "H2: `PERFRAMECRC` اندازه را حدود ۴٪ بزرگ می‌کند (Yan 2017: +۴.۳٪).",
-        "H3: `DEBUGBITSTREAM` اندازه را به‌شدت بزرگ می‌کند (نوشتن frame به frame).",
-        "H4: `SPI_BUSWIDTH`، `SPI_32BIT_ADDR` و `CRC=Disable` فقط چند کلمه‌ی فرمان اضافه/کم می‌کنند.",
-        "H5: رمزنگاری (AES) اندازه را تقریباً ثابت نگه می‌دارد.",
+        "H1: `USERID` and `CONFIGRATE` change only the content, not the size.",
+        "H2: `PERFRAMECRC` makes the size about 4% larger (Yan 2017: +4.3%).",
+        "H3: `DEBUGBITSTREAM` makes the size much larger (frame-by-frame writing).",
+        "H4: `SPI_BUSWIDTH`, `SPI_32BIT_ADDR` and `CRC=Disable` only add or remove a few command words.",
+        "H5: Encryption (AES) keeps the size nearly constant.",
     ],
-    "independent": "گزینه‌ی bitstream (هر variant یک گزینه نسبت به پایه).",
-    "controls": "یک طراحی ثابت (۵۰٪ LUT + ۱۶ BRAM تصادفی) که **یک بار** مسیریابی شده؛ هر variant از یک open_checkpoint تازه نوشته می‌شود تا گزینه‌ها به هم نشت نکنند.",
-    "measured": "اندازه‌ی `.bin`، اختلاف با پایه (بایت و درصد)، md5.",
+    "independent": "Bitstream option (each variant one option relative to the base).",
+    "controls": "One fixed design (50% LUT + 16 random BRAMs) routed **once**; each variant is written from a fresh open_checkpoint so that options do not leak into each other.",
+    "measured": "`.bin` size, difference from the base (bytes and percent), md5.",
 }
 DEVICES = ["xc7a35t", "xc7a50t", "xc7a100t", "xc7z020"]
 KEY = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
@@ -52,11 +52,11 @@ def points(ctx):
 
 
 NOTES = {
-    "userid": "فقط مقدار رجیستر USERID", "configrate33": "فقط مقدار رجیستر COR",
-    "compress": "Multiple Frame Write", "perframecrc": "CRC بعد از هر frame",
-    "crc_disable": "حذف فرمان‌های CRC", "spi_x4": "فرمان bus-width", "spi_32bit": "فرمان آدرس ۳۲ بیتی",
-    "spi_x4_compress": "ترکیب", "debug": "LOUT/FAR برای هر frame", "encrypt": "AES-256 + HMAC",
-    "encrypt_compress": "ترکیب",
+    "userid": "only the value of the USERID register", "configrate33": "only the value of the COR register",
+    "compress": "Multiple Frame Write", "perframecrc": "CRC after every frame",
+    "crc_disable": "CRC commands removed", "spi_x4": "bus-width command", "spi_32bit": "32-bit address command",
+    "spi_x4_compress": "combination", "debug": "LOUT/FAR for every frame", "encrypt": "AES-256 + HMAC",
+    "encrypt_compress": "combination",
 }
 
 
@@ -69,34 +69,34 @@ def report(rows, env):
         r = ok.get(name)
         if not r:
             err = next((x.get("error", "") for x in rows if x.get("variant") == name), "")
-            tab.append([name, "خطا / پشتیبانی نمی‌شود", "—", "—", "—", (err or "")[:80].replace("|", "/")])
+            tab.append([name, "error / not supported", "—", "—", "—", (err or "")[:80].replace("|", "/")])
             continue
         b = lib.to_int(r["bin_bytes"])
         d = b - lib.to_int(base["bin_bytes"]) if base else None
         tab.append([name, lib.fnum(b), lib.fnum(d), lib.pct(d / lib.to_int(base["bin_bytes"]), 2) if base else "—",
-                    "یکسان" if base and r["bin_md5"] == base["bin_md5"] else "متفاوت", NOTES.get(name, "")])
-    L += ["## ۳. نتایج", "", "دیوایس: `%s`" % (base or {}).get("part", "—"), "",
-          lib.md_table(["variant", "اندازه (B)", "Δ بایت", "Δ ٪", "md5 نسبت به پایه", "توضیح"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+                    "same" if base and r["bin_md5"] == base["bin_md5"] else "different", NOTES.get(name, "")])
+    L += ["## 3. Results", "", "Device: `%s`" % (base or {}).get("part", "—"), "",
+          lib.md_table(["variant", "Size (B)", "Δ bytes", "Δ %", "md5 vs base", "Note"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     def d(name):
         r = ok.get(name)
         if not (r and base):
             return None
         return (lib.to_int(r["bin_bytes"]) - lib.to_int(base["bin_bytes"])) / lib.to_int(base["bin_bytes"])
     h1 = None if d("userid") is None else (d("userid") == 0 and (d("configrate33") in (0, None)))
-    L.append("- **H1** (USERID/CONFIGRATE بی‌اثر بر اندازه): %s" % verdict(h1))
+    L.append("- **H1** (USERID/CONFIGRATE do not affect size): %s" % verdict(h1))
     pf = d("perframecrc")
-    L.append("- **H2** (PERFRAMECRC ≈ +۴٪): %s %s" % (verdict(None if pf is None else 0.02 <= pf <= 0.07),
+    L.append("- **H2** (PERFRAMECRC ≈ +4%%): %s %s" % (verdict(None if pf is None else 0.02 <= pf <= 0.07),
                                                     "(%s)" % lib.pct(pf, 2) if pf is not None else ""))
     db = d("debug")
-    L.append("- **H3** (DEBUGBITSTREAM بزرگ): %s %s" % (verdict(None if db is None else db > 0.2),
+    L.append("- **H3** (DEBUGBITSTREAM large): %s %s" % (verdict(None if db is None else db > 0.2),
                                                       "(%s)" % lib.pct(db, 1) if db is not None else ""))
     small = [d(n) for n in ("spi_x4", "spi_32bit", "crc_disable") if d(n) is not None]
-    L.append("- **H4** (فرمان‌ها فقط چند کلمه): %s %s" % (verdict(None if not small else all(abs(x) < 0.001 for x in small)),
-                                                       "(بیشترین |Δ| = %s)" % lib.pct(max(abs(x) for x in small), 3) if small else ""))
+    L.append("- **H4** (commands only a few words): %s %s" % (verdict(None if not small else all(abs(x) < 0.001 for x in small)),
+                                                       "(largest |Δ| = %s)" % lib.pct(max(abs(x) for x in small), 3) if small else ""))
     en = d("encrypt")
-    L.append("- **H5** (رمزنگاری تقریباً هم‌اندازه): %s %s" % (verdict(None if en is None else abs(en) < 0.01),
+    L.append("- **H5** (encryption about the same size): %s %s" % (verdict(None if en is None else abs(en) < 0.01),
                                                             "(%s)" % lib.pct(en, 3) if en is not None else ""))
-    L += ["", "## ۵. جمع‌بندی", "",
-          "- این مطالعه نشان می‌دهد «اندازه‌ی ثابت بیت‌استریم» فقط برای **یک مجموعه گزینه‌ی ثابت** صادق است؛ گزینه‌ها مستقل از RTL اندازه را تغییر می‌دهند.", ""]
+    L += ["", "## 5. Summary", "",
+          "- This study shows that a \"fixed bitstream size\" holds only for **one fixed set of options**; the options change the size independently of the RTL.", ""]
     return "\n".join(L + failures(rows))

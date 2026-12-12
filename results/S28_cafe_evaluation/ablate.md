@@ -1,8 +1,8 @@
-# حذف یک‌به‌یک اجزا (ablation)
+# Ablation (one component at a time)
 
-درصدها صرفه‌جویی بیت‌استریم فشرده نسبت به baseline پیش‌فرض است (منفی یعنی بزرگ‌تر). داخل پرانتز WNS.
+Percentages are the compressed-bitstream saving relative to the default baseline (negative means larger). WNS in parentheses.
 
-| طراحی | دیوایس | cafe کامل | فقط پایه‌ها (بدون pblock) | فقط pblock (پایه‌ها آزاد) | pblock ناهم‌تراز | CONTAIN_ROUTING |
+| Design | Device | full cafe | pins only (no pblock) | pblock only (pins free) | misaligned pblock | CONTAIN_ROUTING |
 |---|---|---|---|---|---|---|
 | aes2 | a100t | **13.5** (0.238) | 0.0 (0.453) | 13.5 (0.238) | -4.2 (0.464) | ERROR: [Common 17-39] 'route_design' failed due to earlier e |
 | aes2 | a200t | **7.6** (0.255) | -14.3 (0.515) | 1.9 (0.332) | 7.3 (0.475) | ERROR: [Common 17-39] 'route_design' failed due to earlier e |
@@ -37,4 +37,4 @@
 | sha4 | a100t | **29.8** (0.225) | 0.0 (0.103) | 29.8 (0.225) | 16.1 (0.467) | ERROR: [Common 17-39] 'route_design' failed due to earlier e |
 | sha4 | a200t | **24.1** (1.018) | -2.4 (0.439) | 23.0 (0.973) | 11.4 (0.582) | 31.5 (0.681) |
 | sha4 | zu3eg | **8.2** (0.133) | -4.1 (0.247) | 2.1 (0.271) | -12.9 (0.35) | ERROR: [Common 17-39] 'route_design' failed due to earlier e |
-| **میانگین** | | 22.8 (n=33) | -1.2 (n=33) | 21.6 (n=33) | 11.5 (n=30) | 38.0 (n=8) |
+| **Mean** | | 22.8 (n=33) | -1.2 (n=33) | 21.6 (n=33) | 11.5 (n=30) | 38.0 (n=8) |

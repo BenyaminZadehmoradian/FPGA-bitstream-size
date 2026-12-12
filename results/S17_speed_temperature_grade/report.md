@@ -1,38 +1,38 @@
-# S17 — درجه‌ی سرعت، دما، ولتاژ پایین و نسخه‌های خودرویی/نظامی یک دای
+# S17 — Speed grade, temperature, low voltage and automotive/defense versions of one die
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S17`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S17`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** پارت‌هایی که دای مشترک دارند ولی درجه‌ی سرعت، دما یا ولتاژشان فرق دارد، بیت‌استریم هم‌اندازه دارند؟ اندازه‌ی فشرده‌ی همان RTL روی آن‌ها چقدر فرق می‌کند (فقط از مسیر timing-driven)؟
+**Question:** Do parts that share a die but differ in speed grade, temperature or voltage have bitstreams of the same size? How much does the compressed size of the same RTL differ on them (only through the timing-driven path)?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده برای همه‌ی پارت‌های یک دای یکسان است (xc/xa/xq، -1/-2/-3/-2L، i/l).
-- H2: اندازه‌ی فشرده بین درجه‌های سرعت کمی (< ۲٪) فرق می‌کند، چون جایابی timing-driven با مدل تأخیر دیگری انجام می‌شود.
+- H1: The uncompressed size is the same for all parts of one die (xc/xa/xq, -1/-2/-3/-2L, i/l).
+- H2: The compressed size differs a little (< 2%) between speed grades, because timing-driven placement uses a different delay model.
 
-**متغیر مستقل:** پارت (همه‌ی درجه‌ها و نسخه‌های نصب‌شده‌ی دای 7A100T و 7A35T/50T و در صورت امکان ZU3EG).
+**Independent variable:** Part (all installed grades and versions of the 7A100T and 7A35T/50T dies, and ZU3EG if possible).
 
-**متغیرهای ثابت (کنترل):** RTL (۳۰٪ LUT ناهمگن)، پکیج تا جای ممکن یکسان، کلاک ۵ ns (تا timing-driven بودن اثر داشته باشد).
+**Fixed (controlled) variables:** RTL (30% heterogeneous LUT), package as identical as possible, 5 ns clock (so that timing-driven decisions have an effect).
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه‌ی بدون/با compression، WNS، frame غیرصفر.
+**Measured outputs:** Size without/with compression, WNS, non-zero frames.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-28T23:21:15 / 2026-10-29T01:24:48 |
-| نقاط اجراشده (موفق/کل) | 54 / 54 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-28T23:21:15 / 2026-10-29T01:24:48 |
+| Points run (successful/total) | 54 / 54 |
 
-## ۳. نتایج
+## 3. Results
 
-### دای `a100t`
+### Die `a100t`
 
-| نقطه | device_name | speed | package | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | device_name | speed | package | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | a100t__xc7a100tcsg324-2 | xc7a100t | -2 | csg324 | 15,104 | 16,290 | 0.0 | 0 | -1.158 | 1.522 | 35.8% | 228 | 1,640,596 | — | 908 |
 | a100t__xc7a100tcsg324-2L | xc7a100t | -2L | csg324 | 15,104 | 16,290 | 0.0 | 0 | -1.158 | 1.522 | 35.8% | 228 | 1,640,596 | — | 856 |
@@ -48,12 +48,12 @@
 | a100t__xc7a100tcsg324-3 | xc7a100t | -3 | csg324 | 15,070 | 16,290 | 0.0 | 0 | -0.203 | 1.523 | 42.2% | 273 | 1,879,956 | — | 1,019 |
 | a100t__xc7a100tlcsg324-2L | xc7a100tl | -2L | csg324 | 15,483 | 16,290 | 0.0 | 0 | -3.345 | 1.268 | 46.4% | 279 | 2,009,624 | — | 1,209 |
 
-- **H1**: ✅ — اندازه‌های غیرفشرده: 3,825,788
-- **H2**: بازه‌ی اندازه‌ی فشرده = 22.49% → ❌
+- **H1**: ✅ — uncompressed sizes: 3,825,788
+- **H2**: range of the compressed size = 22.49% → ❌
 
-### دای `a35t`
+### Die `a35t`
 
-| نقطه | device_name | speed | package | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | device_name | speed | package | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | a35t__xq7a50tcs325-2I | xq7a50t | -2I | cs325 | 4,892 | 5,346 | 0.0 | 0 | 0.149 | 0.532 | 19.2% | 89 | 614,516 | — | 285 |
 | a35t__xc7a35tcpg236-2 | xc7a35t | -2 | cpg236 | 4,893 | 5,346 | 0.0 | 0 | 0.233 | 0.533 | 26.8% | 112 | 765,220 | — | 288 |
@@ -77,12 +77,12 @@
 | a35t__xc7a35tcpg236-3 | xc7a35t | -3 | cpg236 | 4,893 | 5,346 | 0.0 | 0 | 0.379 | 0.535 | 38.8% | 146 | 1,015,020 | — | 291 |
 | a35t__xc7a50tcpg236-3 | xc7a50t | -3 | cpg236 | 4,893 | 5,346 | 0.0 | 0 | 0.379 | 0.535 | 38.8% | 146 | 1,015,020 | — | 280 |
 
-- **H1**: ✅ — اندازه‌های غیرفشرده: 2,192,012
-- **H2**: بازه‌ی اندازه‌ی فشرده = 65.17% → ❌
+- **H1**: ✅ — uncompressed sizes: 2,192,012
+- **H2**: range of the compressed size = 65.17% → ❌
 
-### دای `zu3eg`
+### Die `zu3eg`
 
-| نقطه | device_name | speed | package | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | device_name | speed | package | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | zu3eg__xazu3eg-sbva484-1LV-i | xazu3eg | -1LV | sbva484 | 16,674 | 18,082 | 0.0 | 0 | 0.408 | 0.947 | 38.3% | 164 | 3,092,996 | — | 755 |
 | zu3eg__xczu3eg-sbva484-1LV-i | xczu3eg | -1LV | sbva484 | 16,674 | 18,082 | 0.0 | 0 | 0.398 | 0.947 | 38.3% | 163 | 3,095,048 | — | 734 |
@@ -105,9 +105,9 @@
 | zu3eg__xczu3cg-sbva484-2-e | xczu3cg | -2 | sbva484 | 16,611 | 18,082 | 0.0 | 0 | 1.359 | 1.286 | 45.1% | 203 | 3,430,392 | — | 1,071 |
 | zu3eg__xczu3cg-sbva484-2L-e | xczu3cg | -2L | sbva484 | 16,611 | 18,082 | 0.0 | 0 | 1.359 | 1.286 | 45.1% | 203 | 3,430,392 | — | 909 |
 
-- **H1**: ✅ — اندازه‌های غیرفشرده: 5,568,668
-- **H2**: بازه‌ی اندازه‌ی فشرده = 10.91% → ❌
+- **H1**: ✅ — uncompressed sizes: 5,568,668
+- **H2**: range of the compressed size = 10.91% → ❌
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

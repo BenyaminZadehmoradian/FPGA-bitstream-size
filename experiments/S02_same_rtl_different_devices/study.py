@@ -4,19 +4,19 @@ from studylib import build_point, header, failures, by_point, verdict
 
 META = {
     "id": "S02",
-    "title": "یک RTL ثابت روی دیوایس‌های مختلف (مقیاس با منابع)",
+    "title": "One fixed RTL on different devices (scaling with resources)",
     "flow": "build",
-    "question": "اگر یک طراحی ثابت روی FPGAهای مختلف پیاده شود، اندازه‌ی بیت‌استریم با منابع دیوایس چه رابطه‌ای دارد؟ آیا نصف منابع یعنی نصف اندازه؟",
+    "question": "If one fixed design is implemented on different FPGAs, how does the bitstream size relate to the device resources? Does half the resources mean half the size?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده‌ی هر دیوایس دقیقاً برابر عدد مستند (UG470 / UG570 / UG1085) است و به طراحی بستگی ندارد.",
-        "H2: پارت‌هایی که دای مشترک دارند (مثل 7A15T/35T/50T) اندازه‌ی **یکسان** دارند، با وجود منابع متفاوت.",
-        "H3: اندازه با منابع (LUT) **متناسب نیست**: نسبت اندازه‌ی دو دیوایس با نسبت LUTهایشان برابر نیست.",
-        "H4: پکیج (package) اندازه را تغییر نمی‌دهد.",
-        "H5: اندازه‌ی **فشرده‌ی** همین طراحی کوچک با بزرگ شدن دیوایس رشد می‌کند (برخلاف حذف frame خالی)، چون سربار MFW با تعداد frame دای رشد می‌کند (Sellers + UG071).",
+        "H1: The uncompressed size of each device is exactly the documented number (UG470 / UG570 / UG1085) and does not depend on the design.",
+        "H2: Parts that share a die (such as 7A15T/35T/50T) have the **same** size despite different resources.",
+        "H3: The size is **not proportional** to the resources (LUT): the size ratio of two devices is not equal to their LUT ratio.",
+        "H4: The package does not change the size.",
+        "H5: The **compressed** size of this small design grows with the device (unlike empty-frame removal), because the MFW overhead grows with the number of frames of the die (Sellers + UG071).",
     ],
-    "independent": "دیوایس (همه‌ی پارت‌های نصب‌شده از فهرست زیر؛ برای xc7a35t دو پکیج).",
-    "controls": "RTL و پارامترها (۲۰ lane ناهمگن + شمارنده؛ کوچک‌ترین دیوایس را هم جا می‌شود)، نسخه‌ی Vivado، directiveها، گزینه‌های bitstream.",
-    "measured": "اندازه‌ی `.bin` بدون/با compression، تعداد frame، منابع دیوایس از Vivado (`LUT_ELEMENTS`, `BLOCK_RAMS`, `DSP`).",
+    "independent": "Device (all installed parts from the list below; two packages for xc7a35t).",
+    "controls": "RTL and parameters (20 heterogeneous lanes + counter; fits even the smallest device), Vivado version, directives, bitstream options.",
+    "measured": "`.bin` size without/with compression, number of frames, device resources from Vivado (`LUT_ELEMENTS`, `BLOCK_RAMS`, `DSP`).",
 }
 
 DEVICES = [
@@ -81,35 +81,35 @@ def report(rows, env):
                     ("✅" if x["doc"] and x["ub"] * 8 == x["doc"] else ("❌ %s" % lib.fnum(x["doc"] / 8) if x["doc"] else "—")),
                     lib.fnum(x["cb"]), lib.pct(x["cb"] / x["ub"]) if x["cb"] else "—",
                     lib.fnum(x["ub"] * 8 / x["lut"], 0) if x["lut"] else "—"])
-    L += ["## ۳. نتایج", "",
-          lib.md_table(["دیوایس", "پکیج", "LUT", "BRAM36", "DSP", "بدون comp. (B)", "frame", "مطابق سند",
-                        "با comp. (B)", "نسبت", "بیت به‌ازای LUT"], tab), ""]
+    L += ["## 3. Results", "",
+          lib.md_table(["Device", "Package", "LUT", "BRAM36", "DSP", "Uncompressed (B)", "Frames", "Matches doc",
+                        "Compressed (B)", "Ratio", "Bits per LUT"], tab), ""]
 
-    L += ["### دای‌های مشترک (اندازه‌ی غیرفشرده‌ی یکسان)", ""]
+    L += ["### Shared dies (same uncompressed size)", ""]
     gt = [[lib.fnum(sz), ", ".join(devs)] for sz, devs in sorted(groups.items()) if len(devs) > 1]
-    L += [lib.md_table(["اندازه (B)", "دیوایس‌ها"], gt) if gt else "هیچ گروه هم‌اندازه‌ای پیدا نشد.", ""]
+    L += [lib.md_table(["Size (B)", "Devices"], gt) if gt else "No same-size group was found.", ""]
 
     # ---- hypotheses
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 4. Hypothesis checks", ""]
     with_doc = [x for x in recs if x["doc"]]
     h1 = all(x["ub"] * 8 == x["doc"] for x in with_doc) if with_doc else None
-    L.append("**H1 – برابری با سند:** %s (%d از %d دیوایس دارای عدد مستند)" % (
+    L.append("**H1 – equal to the documentation:** %s (%d of %d devices with a documented number)" % (
         verdict(h1), sum(1 for x in with_doc if x["ub"] * 8 == x["doc"]), len(with_doc)))
     bad = [x for x in with_doc if x["ub"] * 8 != x["doc"]]
     for x in bad:
         fb = lib.doc_frame_bytes(x["dev"])
         if fb == x["ub"]:
-            L.append("- `%s`: ستون «طول بیت‌استریم» سند (%s B) با خروجی Vivado (%s B) نمی‌خواند، ولی **ستون‌های frame همان سند** "
-                     "(`frames × words + overhead`) دقیقاً %s B می‌دهند. یعنی خطا در ستون طول بیت‌استریم سند است، نه در Vivado "
-                     "(این ناسازگاری در `data/amd_zynq_usplus_bitstream.csv` از قبل علامت خورده بود)." % (
+            L.append("- `%s`: the document's \"bitstream length\" column (%s B) does not match Vivado's output (%s B), but **the frame columns of the same document** "
+                     "(`frames × words + overhead`) give exactly %s B. So the error is in the document's bitstream-length column, not in Vivado "
+                     "(this inconsistency was already flagged in `data/amd_zynq_usplus_bitstream.csv`)." % (
                          x["dev"], lib.fnum(x["doc"] / 8), lib.fnum(x["ub"]), lib.fnum(fb)))
         else:
-            L.append("- `%s`: سند %s B، Vivado %s B (اختلاف %s B)." % (
+            L.append("- `%s`: document %s B, Vivado %s B (difference %s B)." % (
                 x["dev"], lib.fnum(x["doc"] / 8), lib.fnum(x["ub"]), lib.fnum(x["ub"] - x["doc"] / 8)))
     multi = [g for g in groups.values() if len(g) > 1]
     h2 = True if multi else None
     L.append("")
-    L.append("**H2 – دای مشترک → اندازه‌ی یکسان:** %s (%d گروه)" % (verdict(h2), len(multi)))
+    L.append("**H2 – shared die → same size:** %s (%d groups)" % (verdict(h2), len(multi)))
     L.append("")
     pairs = []
     rs = [x for x in recs if x["lut"] and not x["p"].endswith("pkg2")]
@@ -123,19 +123,19 @@ def report(rows, env):
     h3 = None
     if pairs:
         h3 = any(abs(float(p[4]) - 1) > 0.05 for p in pairs)
-        L.append("**H3 – نصف منابع ≠ نصف اندازه:** %s" % verdict(h3))
-        L += ["", "جفت‌دیوایس‌هایی که LUTشان تقریباً نصف (۰.۴ تا ۰.۶) است:", "",
-              lib.md_table(["کوچک", "بزرگ", "نسبت LUT", "نسبت اندازه", "اندازه ÷ LUT"], pairs[:25]), ""]
+        L.append("**H3 – half the resources ≠ half the size:** %s" % verdict(h3))
+        L += ["", "Device pairs whose LUT count is about half (0.4 to 0.6):", "",
+              lib.md_table(["Small", "Large", "LUT ratio", "Size ratio", "Size ÷ LUT"], pairs[:25]), ""]
     fit = lib.linfit([x["lut"] for x in rs], [x["ub"] for x in rs])
     if fit:
         a, b, r2 = fit
-        L.append("- برازش خطی `bytes = a + b·LUT`: a = %s B، b = %.1f B/LUT، R² = %.3f. عرض از مبدأ غیرصفر یعنی رابطه **تناسبی** نیست." % (lib.fnum(a), b, r2))
+        L.append("- Linear fit `bytes = a + b·LUT`: a = %s B, b = %.1f B/LUT, R² = %.3f. A non-zero intercept means the relation is **not proportional**." % (lib.fnum(a), b, r2))
         L.append("")
     pk = [x for x in recs if x["p"].endswith("pkg2")]
     if pk:
         base = next((x for x in recs if x["p"] == "xc7a35t"), None)
         h4 = (base is not None and base["ub"] == pk[0]["ub"])
-        L.append("**H4 – پکیج بی‌اثر است:** %s (xc7a35t: %s در برابر %s بایت)" % (
+        L.append("**H4 – the package has no effect:** %s (xc7a35t: %s against %s bytes)" % (
             verdict(h4), lib.fnum(base["ub"]) if base else "—", lib.fnum(pk[0]["ub"])))
         L.append("")
     cr = [x for x in rs if x["cb"]]
@@ -143,16 +143,16 @@ def report(rows, env):
         cfit = lib.linfit([x["ub"] for x in cr], [x["cb"] for x in cr])
         smallest = min(cr, key=lambda x: x["ub"]); largest = max(cr, key=lambda x: x["ub"])
         h5 = largest["cb"] > smallest["cb"] * 1.2
-        L.append("**H5 – اندازه‌ی فشرده با دای رشد می‌کند:** %s" % verdict(h5))
+        L.append("**H5 – compressed size grows with the die:** %s" % verdict(h5))
         L.append("")
-        L.append("- فشرده روی کوچک‌ترین دای (%s): %s B؛ روی بزرگ‌ترین (%s): %s B (%.1f×)." % (
+        L.append("- Compressed on the smallest die (%s): %s B; on the largest (%s): %s B (%.1f×)." % (
             smallest["dev"], lib.fnum(smallest["cb"]), largest["dev"], lib.fnum(largest["cb"]),
             largest["cb"] / smallest["cb"]))
         if cfit:
-            L.append("- برازش `compressed = a + b·uncompressed`: b = %.3f (کف تقریبی سهم دای)، R² = %.3f." % (cfit[1], cfit[2]))
+            L.append("- Fit `compressed = a + b·uncompressed`: b = %.3f (approximate floor of the die share), R² = %.3f." % (cfit[1], cfit[2]))
         L.append("")
-    L += ["## ۵. جمع‌بندی", "",
-          "- اندازه‌ی بیت‌استریم تابع **دای فیزیکی** است؛ پارت‌های هم‌دای با منابع متفاوت اندازه‌ی یکسان دارند.",
-          "- «نصف منابع = نصف اندازه» فقط تصادفی ممکن است؛ ستون «اندازه ÷ LUT» در جدول جفت‌ها آن را نشان می‌دهد.",
-          "- دیوایس‌هایی که در Vivado نصب نبودند در این مطالعه نیستند؛ برای تکمیل، device support آن‌ها را نصب و `run S02` را دوباره اجرا کنید (نقاط انجام‌شده تکرار نمی‌شوند).", ""]
+    L += ["## 5. Summary", "",
+          "- The bitstream size is a function of the **physical die**; parts that share a die have the same size despite different resources.",
+          "- \"Half the resources = half the size\" can only happen by chance; the \"Size ÷ LUT\" column of the pair table shows this.",
+          "- Devices that were not installed in Vivado are not in this study; to complete it, install their device support and run `run S02` again (finished points are not repeated).", ""]
     return "\n".join(L + failures(rows))

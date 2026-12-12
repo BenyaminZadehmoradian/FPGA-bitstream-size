@@ -1,38 +1,38 @@
-# S14 — طراحی‌های واقعی: PicoRV32، SHA-256، AES — پیکربندی، تکثیر و ترکیب
+# S14 — Real designs: PicoRV32, SHA-256, AES — configuration, replication and combination
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S14`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S14`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** روی IPهای واقعی (نه مدار مصنوعی) اندازه‌ی فشرده با منابع چگونه رشد می‌کند؟ آیا تکثیر یک IP (همگن) فشرده‌تر از ترکیب IPهای مختلف (ناهمگن) است (یافته‌ی Iša 2017)؟
+**Question:** On real IPs (not a synthetic circuit), how does the compressed size grow with resources? Does replicating one IP (homogeneous) compress better than combining different IPs (heterogeneous) (finding of Iša 2017)?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده برای همه‌ی طراحی‌ها ثابت است.
-- H2: با تکثیر N نسخه از یک IP، اندازه‌ی فشرده تقریباً خطی با N رشد می‌کند (هر نسخه frameهای جدید لمس می‌کند)؛ هزینه‌ی هر نسخه را می‌توان اندازه گرفت.
-- H3: در LUT برابر، طراحی همگن (N نسخه از یک IP) و ناهمگن (ترکیب) تفاوت کوچکی دارند، چون MFW فقط frameهای کاملاً یکسان را ادغام می‌کند.
-- H4: گزینه‌های پیکربندی PicoRV32 (MUL، DIV، BARREL_SHIFTER، COMPRESSED_ISA) منابع و اندازه‌ی فشرده را به نسبت LUT اضافه‌شده تغییر می‌دهند.
+- H1: The uncompressed size is constant for all designs.
+- H2: With N copies of one IP, the compressed size grows about linearly with N (each copy touches new frames); the cost of each copy can be measured.
+- H3: At equal LUT, a homogeneous design (N copies of one IP) and a heterogeneous one (a combination) differ only a little, because MFW only merges completely identical frames.
+- H4: The PicoRV32 configuration options (MUL, DIV, BARREL_SHIFTER, COMPRESSED_ISA) change resources and compressed size in proportion to the added LUTs.
 
-**متغیر مستقل:** IP (PicoRV32/SHA-256/AES/ترکیب) × تعداد نسخه (۱، ۲، ۴، ۸، ۱۶) × پیکربندی PicoRV32.
+**Independent variable:** IP (PicoRV32/SHA-256/AES/combination) × number of copies (1, 2, 4, 8, 16) × PicoRV32 configuration.
 
-**متغیرهای ثابت (کنترل):** دیوایس، Vivado، کلاک ۱۰ ns، گزینه‌های پیش‌فرض.
+**Fixed (controlled) variables:** Device, Vivado, 10 ns clock, default options.
 
-**خروجی‌های اندازه‌گیری‌شده:** LUT/FF/BRAM/DSP، WNS، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression.
+**Measured outputs:** LUT/FF/BRAM/DSP, WNS, non-zero frames, column×CR, size without/with compression.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-28T21:18:10 / 2026-10-28T22:03:29 |
-| نقاط اجراشده (موفق/کل) | 26 / 26 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-28T21:18:10 / 2026-10-28T22:03:29 |
+| Points run (successful/total) | 26 / 26 |
 
-## ۳. نتایج
+## 3. Results
 
-| نقطه | core | n | cfg | LUT | FF | BRAM | DSP | WNS (ns) | توان (W) | frame غیرصفر | ستون×CR | با comp. (B) | Δ نسبت به مبنا | زمان (s) |
+| Point | core | n | cfg | LUT | FF | BRAM | DSP | WNS (ns) | Power (W) | Non-zero frames | Column×CR | Compressed (B) | Δ vs base | Time (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | pico_base | pico | 1 | pico_base | 864 | 610 | 0.0 | 0 | 3.519 | 0.105 | 3.8% | 27 | 469,328 | — | 226 |
 | pico_div | pico | 1 | pico_div | 1,282 | 830 | 0.0 | 0 | 2.769 | 0.108 | 6.5% | 47 | 567,848 | — | 225 |
@@ -61,27 +61,27 @@
 | sha_x16 | sha | 16 | repl | 27,755 | 21,672 | 0.0 | 0 | -2.714 | 0.927 | 59.3% | 345 | 2,478,120 | — | 1,017 |
 | aes_x16 | aes | 16 | repl | 49,548 | 43,002 | 0.0 | 0 | -0.288 | 0.588 | 69.0% | 414 | 2,810,164 | — | 1,520 |
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.933 | 26 |
 | FF | 0.918 | 26 |
 | DSP | -0.219 | 26 |
-| frame غیرصفر | 1.000 | 26 |
-| ستون×CR جایابی | 0.999 | 26 |
-| ستون×CR مسیریابی | 0.998 | 26 |
-| ستون×CR کل | 0.998 | 26 |
+| Non-zero frames | 1.000 | 26 |
+| Placement column×CR | 0.999 | 26 |
+| Routing column×CR | 0.998 | 26 |
+| Total column×CR | 0.998 | 26 |
 | WNS | -0.569 | 26 |
-| توان | 0.858 | 26 |
+| Power | 0.858 | 26 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-- **H1**: ✅ ثابت (3,825,788 B)
-- **H2** pico: اندازه‌ی فشرده ≈ 607,594 + 88,769 × N بایت (R² = 0.985) → هر نسخه 86.7 KB؛ LUT هر نسخه ≈ 1,195
-- **H2** sha: اندازه‌ی فشرده ≈ 630,601 + 128,797 × N بایت (R² = 0.879) → هر نسخه 125.8 KB؛ LUT هر نسخه ≈ 1,752
-- **H2** aes: اندازه‌ی فشرده ≈ 861,283 + 134,858 × N بایت (R² = 0.871) → هر نسخه 131.7 KB؛ LUT هر نسخه ≈ 3,105
-- **H3** خط همگن: اندازه ≈ 788,083 + 51.58 × LUT (R² = 0.842). باقی‌مانده‌ی طراحی‌های ترکیبی: mix_x01: 14.2%، mix_x02: 13.6%، mix_x04: 8.5%
-- **H4** PicoRV32: pico_base: 864 LUT → 469,328 B، pico_div: 1,282 LUT → 567,848 B، pico_min: 835 LUT → 604,284 B، pico_barrel: 1,009 LUT → 610,804 B، pico_fastmul: 1,040 LUT → 662,040 B، pico_mul: 1,173 LUT → 676,624 B، pico_rvc: 1,144 LUT → 685,652 B، pico_full: 1,802 LUT → 706,148 B
+- **H1**: ✅ constant (3,825,788 B)
+- **H2** pico: compressed size ≈ 607,594 + 88,769 × N bytes (R² = 0.985) → each copy 86.7 KB; LUT per copy ≈ 1,195
+- **H2** sha: compressed size ≈ 630,601 + 128,797 × N bytes (R² = 0.879) → each copy 125.8 KB; LUT per copy ≈ 1,752
+- **H2** aes: compressed size ≈ 861,283 + 134,858 × N bytes (R² = 0.871) → each copy 131.7 KB; LUT per copy ≈ 3,105
+- **H3** homogeneous line: size ≈ 788,083 + 51.58 × LUT (R² = 0.842). Residual of the combined designs: mix_x01: 14.2%, mix_x02: 13.6%, mix_x04: 8.5%
+- **H4** PicoRV32: pico_base: 864 LUT → 469,328 B, pico_div: 1,282 LUT → 567,848 B, pico_min: 835 LUT → 604,284 B, pico_barrel: 1,009 LUT → 610,804 B, pico_fastmul: 1,040 LUT → 662,040 B, pico_mul: 1,173 LUT → 676,624 B, pico_rvc: 1,144 LUT → 685,652 B, pico_full: 1,802 LUT → 706,148 B
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

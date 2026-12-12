@@ -5,18 +5,18 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat
 
 META = {
     "id": "S23",
-    "title": "floorplan در برابر utilization و دیوایس: پنجره‌ی کارایی جایابی آگاه از پیکربندی",
+    "title": "Floorplan against utilization and device: the working window of configuration-aware placement",
     "flow": "build",
-    "question": "سود pblock هم‌تراز (S10، ۱۲ تا ۴۰٪ در طراحی‌های ۵ تا ۱۲٪) با بزرگ شدن طراحی چه می‌شود؟ آیا روی دیوایس بزرگ‌تر 7-series و UltraScale+ هم برقرار است؟ (S03: اندازه‌ی فشرده‌ی جایابی آزاد از حدود ۴۲٪ LUT اشباع می‌شود.)",
+    "question": "What happens to the gain of an aligned pblock (S10, 12 to 40% in designs of 5 to 12%) as the design grows? Does it hold on a larger 7-series device and on UltraScale+? (S03: the compressed size of free placement saturates from about 42% LUT.)",
     "hypotheses": [
-        "H1: در هر utilization، pblock هم‌تراز کوچک‌تر یا برابر جایابی آزاد است.",
-        "H2: سود نسبی با utilization کم می‌شود و نزدیک اشباع (> ۴۵٪ LUT) به صفر می‌رسد، چون جایابی آزاد هم همه‌ی ستون‌ها را لمس می‌کند.",
-        "H3: pblock با کمینه‌ی ردیف‌های CR (هم‌تراز) از pblock تمام‌ارتفاع کوچک‌تر یا برابر است.",
-        "H4: روی دیوایس بزرگ‌تر (xc7a200t) سود نسبی در همان utilization بیشتر است (ستون‌های بیشتری خالی می‌ماند).",
+        "H1: At every utilization, an aligned pblock is smaller than or equal to free placement.",
+        "H2: The relative gain decreases with utilization and reaches zero near saturation (> 45% LUT), because free placement also touches all columns.",
+        "H3: A pblock with the minimum number of CR rows (aligned) is smaller than or equal to a full-height pblock.",
+        "H4: On a larger device (xc7a200t) the relative gain at the same utilization is larger (more columns remain empty).",
     ],
-    "independent": "utilization (۵ تا ۶۰٪ LUT) × جایابی (آزاد، pblock تمام‌ارتفاع، pblock با کمینه‌ی ردیف CR) × دیوایس (xc7a100t، xc7a200t، xczu3eg).",
-    "controls": "RTL (lane ناهمگن)، کلاک ۱۰ ns، directiveهای پیش‌فرض، fill = ۰٫۸۵.",
-    "measured": "اندازه‌ی فشرده، frame غیرصفر، ستون×CR، WNS.",
+    "independent": "Utilization (5 to 60% LUT) × placement (free, full-height pblock, pblock with minimum CR rows) × device (xc7a100t, xc7a200t, xczu3eg).",
+    "controls": "RTL (heterogeneous lanes), 10 ns clock, default directives, fill = 0.85.",
+    "measured": "Compressed size, non-zero frames, column×CR, WNS.",
 }
 SETS = [  # (device candidates, utilisation fractions, clock-region rows)
     (["xc7a100t", "xc7a75t"], [0.05, 0.10, 0.20, 0.30, 0.45, 0.60], {"xc7a100t": 4, "xc7a75t": 4}),
@@ -55,7 +55,7 @@ def points(ctx):
 def report(rows, env):
     L = header(META, env, rows)
     recs = ofat_rows(rows)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     summary = []
     for dev in sorted({x["a"].get("dev") for x in recs}):
         xs = [x for x in recs if x["a"].get("dev") == dev]
@@ -71,8 +71,8 @@ def report(rows, env):
                             lib.fnum(g["pb"]["cb"]) if "pb" in g else "—",
                             lib.pct(best["cb"] / float(fr["cb"]) - 1, 1) if best else "—",
                             lib.fnum(fr["wns"], 2), lib.fnum(best["wns"], 2) if best else "—"])
-    L += ["## ۴. سود floorplan بر حسب utilization", "",
-          lib.md_table(["دیوایس", "LUT هدف", "LUT", "آزاد (B)", "pblock تمام‌ارتفاع (B)", "pblock کمینه‌ی ردیف (B)",
-                        "بهترین نسبت به آزاد", "WNS آزاد", "WNS بهترین"], summary), "",
-          "- H1: هر سطر با «بهترین نسبت به آزاد» ≤ ۰ تأیید می‌شود. H2: روند این ستون با utilization. H4: مقایسه‌ی دیوایس‌ها در LUT برابر.", ""]
+    L += ["## 4. Floorplan gain by utilization", "",
+          lib.md_table(["Device", "Target LUT", "LUT", "Free (B)", "Full-height pblock (B)", "Minimum-row pblock (B)",
+                        "Best vs free", "WNS free", "WNS best"], summary), "",
+          "- H1: holds for every row with \"Best vs free\" ≤ 0. H2: the trend of this column with utilization. H4: comparison of the devices at equal LUT.", ""]
     return "\n".join(L + failures(rows))

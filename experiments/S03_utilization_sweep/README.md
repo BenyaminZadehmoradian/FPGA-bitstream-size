@@ -1,47 +1,47 @@
-# S03 — جاروب مصرف منابع: compression در برابر utilization و تنوع محتوا
+# S03 — Resource-usage sweep: compression against utilization and content diversity
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-اندازه‌ی بیت‌استریم فشرده چگونه با درصد استفاده از منابع تغییر می‌کند؟ و آیا تکرار منطقِ یکسان (همگن) نسبت به منطق ناهمگن فشرده‌تر می‌شود (یافته‌ی Iša 2017)؟
+How does the compressed bitstream size change with the percentage of resources used? And does repeating identical (homogeneous) logic compress better than heterogeneous logic (finding of Iša 2017)?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.
-- H2: اندازه‌ی فشرده (MFW خود Xilinx) با utilization به‌طور یکنوا رشد می‌کند و همبستگی قوی دارد (r > 0.9).
-- H3: نسبت gzip روی داده‌ی FDRI هم با utilization همبستگی قوی دارد (Yan 2017: r ≈ 0.98).
-- H4: در utilization برابر، طراحی همگن (lane‌های یکسان) فشرده‌تر از طراحی ناهمگن است.
-- H5: compression خود Xilinx در utilization بالا اشباع می‌شود (نزدیک ۱۰۰٪ اندازه‌ی اصلی).
+- H1: The uncompressed size is constant at all points.
+- H2: The compressed size (Xilinx's own MFW) grows monotonically with utilization and is strongly correlated with it (r > 0.9).
+- H3: The gzip ratio on the FDRI data is also strongly correlated with utilization (Yan 2017: r ≈ 0.98).
+- H4: At equal utilization, a homogeneous design (identical lanes) compresses better than a heterogeneous design.
+- H5: Xilinx's own compression saturates at high utilization (close to 100% of the original size).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | تعداد lane (۰ تا حدود ۸۰٪ LUT) × سبک (همگن / ناهمگن). |
-| متغیرهای کنترل | دیوایس (xc7a100t یا جایگزین)، Vivado، directiveها، نبودِ BRAM و DSP. |
-| خروجی‌ها | LUT٪، اندازه‌ی بدون/با compression، frame غیرصفر/یکتا، gzip، xz. |
+| Independent variable | Number of lanes (0 to about 80% LUT) × style (homogeneous / heterogeneous). |
+| Controlled variables | Device (xc7a100t or substitute), Vivado, directives, no BRAM and no DSP. |
+| Outputs | LUT%, size without/with compression, non-zero/unique frames, gzip, xz. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-Yan 2017 (Zynq partial): gzip٪ ≈ ۰.۵ + ۰.۲۳ × LUT٪ با r ≈ ۰.۹۸؛ Iša 2017: طراحی تکراری (FIR) تا ۰.۰۳.
+Yan 2017 (Zynq partial): gzip% ≈ 0.5 + 0.23 × LUT% with r ≈ 0.98; Iša 2017: repeated design (FIR) down to 0.03.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S03/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S03/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S03 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

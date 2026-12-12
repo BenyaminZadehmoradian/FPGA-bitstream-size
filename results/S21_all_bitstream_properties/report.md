@@ -1,43 +1,43 @@
-# S21 — همه‌ی خواص bitstream و همه‌ی مقادیر مجازشان (فهرست از خود Vivado)
+# S21 — All bitstream properties and all their allowed values (list from Vivado itself)
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S21`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S21`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** کدام خواص `BITSTREAM.*` و `CONFIG_*` اندازه‌ی بیت‌استریم (بدون و با compression) را عوض می‌کنند؟ به‌جای فهرست دستی (S05)، Vivado خودش همه‌ی خواص و مقادیر مجاز را می‌دهد.
+**Question:** Which `BITSTREAM.*` and `CONFIG_*` properties change the bitstream size (without and with compression)? Instead of a manual list (S05), Vivado itself gives all properties and allowed values.
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اکثر خواص اندازه را تغییر نمی‌دهند (فقط مقدار چند رجیستر در header).
-- H2: خواصی که اندازه را تغییر می‌دهند محدودند: COMPRESS، PERFRAMECRC، DEBUGBITSTREAM، (در US+) چند خاصیت دیگر؛ همه‌ی آن‌ها با تغییر داده‌ی FDRI یا افزودن دستور به هر frame توضیح داده می‌شوند.
-- H3: هیچ مقدار مجازی اندازه را کمتر از COMPRESS=TRUE نمی‌کند.
+- H1: Most properties do not change the size (only the value of a few registers in the header).
+- H2: The properties that change the size are few: COMPRESS, PERFRAMECRC, DEBUGBITSTREAM, (on US+) a few others; all are explained by a change of the FDRI data or by a command added to each frame.
+- H3: No allowed value makes the size smaller than COMPRESS=TRUE.
 
-**متغیر مستقل:** هر (خاصیت، مقدار مجاز غیرپیش‌فرض) یک variant، یک بار بدون و یک بار با COMPRESS.
+**Independent variable:** Each (property, non-default allowed value) is one variant, once without and once with COMPRESS.
 
-**متغیرهای ثابت (کنترل):** یک طراحی مسیریابی‌شده‌ی ثابت در هر دیوایس (هر variant از open_checkpoint تازه).
+**Fixed (controlled) variables:** One fixed routed design per device (each variant from a fresh open_checkpoint).
 
-**خروجی‌های اندازه‌گیری‌شده:** اندازه، md5، خطای write_bitstream برای هر variant.
+**Measured outputs:** Size, md5, write_bitstream error for each variant.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 10b8469 |
-| شروع / پایان | 2026-10-28T13:25:21 / 2026-10-28T19:01:54 |
-| نقاط اجراشده (موفق/کل) | 13 / 13 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 10b8469 |
+| Start / end | 2026-10-28T13:25:21 / 2026-10-28T19:01:54 |
+| Points run (successful/total) | 13 / 13 |
 
-## ۳. نتایج
+## 3. Results
 
-### `7` (xc7a35tcpg236-1) — مبنا: بدون compression 2,192,012 B، با compression 983,224 B
+### `7` (xc7a35tcpg236-1) — base: uncompressed 2,192,012 B, compressed 983,224 B
 
-- تکرارپذیری: مبنای فشرده در 5 chunk → 1 md5 متمایز (قطعی ✅)
+- Reproducibility: compressed base in 5 chunks → 1 distinct md5 (deterministic ✅)
 
-**خواصی که اندازه را تغییر می‌دهند (40):**
+**Properties that change the size (40):**
 
-| خاصیت | مقدار | پیش‌فرض | بدون comp. (B) | Δ | با comp. (B) | Δ | خطا |
+| Property | Value | Default | Uncompressed (B) | Δ | Compressed (B) | Δ | Error |
 |---|---|---|---|---|---|---|---|
 | BITSTREAM.CONFIG.CCLKPIN | PULLNONE |  | 2,192,012 | +0 | 984,032 | +808 |  |
 | BITSTREAM.CONFIG.DONEPIN | PULLNONE |  | 2,192,012 | +0 | 984,032 | +808 |  |
@@ -80,11 +80,11 @@
 | CONFIG_MODE | S_SELECTMAP16 |  | 2,192,012 | +0 | 966,840 | -16384 |  |
 | CONFIG_MODE | S_SERIAL |  | 2,192,012 | +0 | 958,648 | -24576 |  |
 
-**بدون اثر روی اندازه (135 variant):** `BITSTREAM.CONFIG.BPI_1ST_READ_CYCLE`، `BITSTREAM.CONFIG.BPI_PAGE_SIZE`، `BITSTREAM.CONFIG.BPI_SYNC_MODE`، `BITSTREAM.CONFIG.CCLKPIN`، `BITSTREAM.CONFIG.CCLK_TRISTATE`، `BITSTREAM.CONFIG.CONFIGFALLBACK`، `BITSTREAM.CONFIG.CONFIGRATE`، `BITSTREAM.CONFIG.DCIUPDATEMODE`، `BITSTREAM.CONFIG.DONEPIN`، `BITSTREAM.CONFIG.EXTMASTERCCLK_EN`، `BITSTREAM.CONFIG.INITPIN`، `BITSTREAM.CONFIG.INITSIGNALSERROR`، `BITSTREAM.CONFIG.M0PIN`، `BITSTREAM.CONFIG.M1PIN`، `BITSTREAM.CONFIG.M2PIN`، `BITSTREAM.CONFIG.NEXT_CONFIG_REBOOT`، `BITSTREAM.CONFIG.OVERTEMPPOWERDOWN`، `BITSTREAM.CONFIG.PERSIST`، `BITSTREAM.CONFIG.PROGPIN`، `BITSTREAM.CONFIG.REVISIONSELECT_TRISTATE`، `BITSTREAM.CONFIG.REVISIONSELECT`، `BITSTREAM.CONFIG.SELECTMAPABORT`، `BITSTREAM.CONFIG.SPI_32BIT_ADDR`، `BITSTREAM.CONFIG.SPI_BUSWIDTH`، `BITSTREAM.CONFIG.SPI_FALL_EDGE`، `BITSTREAM.CONFIG.TCKPIN`، `BITSTREAM.CONFIG.TDIPIN`، `BITSTREAM.CONFIG.TDOPIN`، `BITSTREAM.CONFIG.TMSPIN`، `BITSTREAM.CONFIG.UNUSEDPIN`، `BITSTREAM.ENCRYPTION.ENCRYPTKEYSELECT`، `BITSTREAM.ENCRYPTION.ENCRYPT`، `BITSTREAM.GENERAL.COMPRESS`، `BITSTREAM.GENERAL.CRC`، `BITSTREAM.GENERAL.DEBUGBITSTREAM`، `BITSTREAM.GENERAL.DISABLE_JTAG`، `BITSTREAM.GENERAL.JTAG_XADC`، `BITSTREAM.GENERAL.PERFRAMECRC`، `BITSTREAM.GENERAL.XADCENHANCEDLINEARITY`، `BITSTREAM.GENERAL.XADCPOWERDOWN`، `BITSTREAM.READBACK.ACTIVERECONFIG`، `BITSTREAM.READBACK.ICAP_SELECT`، `BITSTREAM.READBACK.SECURITY`، `BITSTREAM.READBACK.XADCPARTIALRECONFIG`، `BITSTREAM.STARTUP.DONEPIPE`، `BITSTREAM.STARTUP.DONE_CYCLE`، `BITSTREAM.STARTUP.GTS_CYCLE`، `BITSTREAM.STARTUP.GWE_CYCLE`، `BITSTREAM.STARTUP.LCK_CYCLE`، `BITSTREAM.STARTUP.MATCH_CYCLE`، `BITSTREAM.STARTUP.STARTUPCLK`، `CFGBVS`، `CONFIG_MODE`
+**No effect on size (135 variants):** `BITSTREAM.CONFIG.BPI_1ST_READ_CYCLE`, `BITSTREAM.CONFIG.BPI_PAGE_SIZE`, `BITSTREAM.CONFIG.BPI_SYNC_MODE`, `BITSTREAM.CONFIG.CCLKPIN`, `BITSTREAM.CONFIG.CCLK_TRISTATE`, `BITSTREAM.CONFIG.CONFIGFALLBACK`, `BITSTREAM.CONFIG.CONFIGRATE`, `BITSTREAM.CONFIG.DCIUPDATEMODE`, `BITSTREAM.CONFIG.DONEPIN`, `BITSTREAM.CONFIG.EXTMASTERCCLK_EN`, `BITSTREAM.CONFIG.INITPIN`, `BITSTREAM.CONFIG.INITSIGNALSERROR`, `BITSTREAM.CONFIG.M0PIN`, `BITSTREAM.CONFIG.M1PIN`, `BITSTREAM.CONFIG.M2PIN`, `BITSTREAM.CONFIG.NEXT_CONFIG_REBOOT`, `BITSTREAM.CONFIG.OVERTEMPPOWERDOWN`, `BITSTREAM.CONFIG.PERSIST`, `BITSTREAM.CONFIG.PROGPIN`, `BITSTREAM.CONFIG.REVISIONSELECT_TRISTATE`, `BITSTREAM.CONFIG.REVISIONSELECT`, `BITSTREAM.CONFIG.SELECTMAPABORT`, `BITSTREAM.CONFIG.SPI_32BIT_ADDR`, `BITSTREAM.CONFIG.SPI_BUSWIDTH`, `BITSTREAM.CONFIG.SPI_FALL_EDGE`, `BITSTREAM.CONFIG.TCKPIN`, `BITSTREAM.CONFIG.TDIPIN`, `BITSTREAM.CONFIG.TDOPIN`, `BITSTREAM.CONFIG.TMSPIN`, `BITSTREAM.CONFIG.UNUSEDPIN`, `BITSTREAM.ENCRYPTION.ENCRYPTKEYSELECT`, `BITSTREAM.ENCRYPTION.ENCRYPT`, `BITSTREAM.GENERAL.COMPRESS`, `BITSTREAM.GENERAL.CRC`, `BITSTREAM.GENERAL.DEBUGBITSTREAM`, `BITSTREAM.GENERAL.DISABLE_JTAG`, `BITSTREAM.GENERAL.JTAG_XADC`, `BITSTREAM.GENERAL.PERFRAMECRC`, `BITSTREAM.GENERAL.XADCENHANCEDLINEARITY`, `BITSTREAM.GENERAL.XADCPOWERDOWN`, `BITSTREAM.READBACK.ACTIVERECONFIG`, `BITSTREAM.READBACK.ICAP_SELECT`, `BITSTREAM.READBACK.SECURITY`, `BITSTREAM.READBACK.XADCPARTIALRECONFIG`, `BITSTREAM.STARTUP.DONEPIPE`, `BITSTREAM.STARTUP.DONE_CYCLE`, `BITSTREAM.STARTUP.GTS_CYCLE`, `BITSTREAM.STARTUP.GWE_CYCLE`, `BITSTREAM.STARTUP.LCK_CYCLE`, `BITSTREAM.STARTUP.MATCH_CYCLE`, `BITSTREAM.STARTUP.STARTUPCLK`, `CFGBVS`, `CONFIG_MODE`
 
-**خطا (8):**
+**Errors (8):**
 
-| خاصیت | مقدار | پیش‌فرض | بدون comp. (B) | Δ | با comp. (B) | Δ | خطا |
+| Property | Value | Default | Uncompressed (B) | Δ | Compressed (B) | Δ | Error |
 |---|---|---|---|---|---|---|---|
 | BITSTREAM.CONFIG.PERSIST | YES |  | — | — | — | — | write_bitstream: ERROR: [Common 17-39] 'write_bitstream' failed due to earlier e |
 | BITSTREAM.READBACK.ICAP_SELECT | BOTTOM |  | — | — | — | — | write_bitstream: ERROR: [Common 17-69] Command failed: Bitgen failed.  |
@@ -95,16 +95,16 @@
 | CONFIG_VOLTAGE | 2.5 |  | — | — | — | — | write_bitstream: ERROR: [Common 17-39] 'write_bitstream' failed due to earlier e |
 | CONFIG_VOLTAGE | 3.3 |  | — | — | — | — | write_bitstream: ERROR: [Common 17-39] 'write_bitstream' failed due to earlier e |
 
-- **H1**: 135 از 183 (خاصیت، مقدار) بدون اثر → ✅
-- **H3**: مقادیری که با compression از مبنای فشرده کوچک‌ترند: CONFIG_MODE=BPI16، CONFIG_MODE=BPI8، CONFIG_MODE=B_SCAN، CONFIG_MODE=M_SELECTMAP، CONFIG_MODE=M_SELECTMAP16، CONFIG_MODE=M_SERIAL، CONFIG_MODE=SPIx1، CONFIG_MODE=SPIx2، CONFIG_MODE=SPIx4، CONFIG_MODE=S_SELECTMAP، CONFIG_MODE=S_SELECTMAP16، CONFIG_MODE=S_SERIAL
+- **H1**: 135 of 183 (property, value) without effect → ✅
+- **H3**: values that are smaller than the compressed base with compression: CONFIG_MODE=BPI16, CONFIG_MODE=BPI8, CONFIG_MODE=B_SCAN, CONFIG_MODE=M_SELECTMAP, CONFIG_MODE=M_SELECTMAP16, CONFIG_MODE=M_SERIAL, CONFIG_MODE=SPIx1, CONFIG_MODE=SPIx2, CONFIG_MODE=SPIx4, CONFIG_MODE=S_SELECTMAP, CONFIG_MODE=S_SELECTMAP16, CONFIG_MODE=S_SERIAL
 
-### `usp` (xczu3eg-sbva484-1-e) — مبنا: بدون compression 5,568,668 B، با compression 3,515,840 B
+### `usp` (xczu3eg-sbva484-1-e) — base: uncompressed 5,568,668 B, compressed 3,515,840 B
 
-- تکرارپذیری: مبنای فشرده در 8 chunk → 1 md5 متمایز (قطعی ✅)
+- Reproducibility: compressed base in 8 chunks → 1 distinct md5 (deterministic ✅)
 
-**خواصی که اندازه را تغییر می‌دهند (12):**
+**Properties that change the size (12):**
 
-| خاصیت | مقدار | پیش‌فرض | بدون comp. (B) | Δ | با comp. (B) | Δ | خطا |
+| Property | Value | Default | Uncompressed (B) | Δ | Compressed (B) | Δ | Error |
 |---|---|---|---|---|---|---|---|
 | BITSTREAM.CONFIG.PUDC_B | PULLDOWN |  | 5,568,668 | +0 | 3,516,820 | +980 |  |
 | BITSTREAM.CONFIG.PUDC_B | PULLNONE |  | 5,568,668 | +0 | 3,516,528 | +688 |  |
@@ -119,25 +119,25 @@
 | BITSTREAM.GENERAL.SYSMONPOWERDOWN | DISABLE |  | 5,568,668 | +0 | 3,516,528 | +688 |  |
 | BITSTREAM.GENERAL.SYSMONPOWERDOWN | ENABLE |  | 5,568,668 | +0 | 3,517,216 | +1376 |  |
 
-**بدون اثر روی اندازه (62 variant):** `BITSTREAM.CONFIG.DCIUPDATEMODE`، `BITSTREAM.CONFIG.INITSIGNALSERROR`، `BITSTREAM.CONFIG.OVERTEMPSHUTDOWN`، `BITSTREAM.CONFIG.PUDC_B`، `BITSTREAM.CONFIG.UNUSEDPIN`، `BITSTREAM.GENERAL.COMPRESS`، `BITSTREAM.GENERAL.CRC`، `BITSTREAM.GENERAL.DISABLE_JTAG`، `BITSTREAM.GENERAL.MCAP_ACCESS`، `BITSTREAM.GENERAL.PERFRAMECRC`، `BITSTREAM.READBACK.ACTIVERECONFIG`، `BITSTREAM.READBACK.ICAP_SELECT`، `BITSTREAM.READBACK.SECURITY`، `BITSTREAM.STARTUP.DONE_CYCLE`، `BITSTREAM.STARTUP.GTS_CYCLE`، `BITSTREAM.STARTUP.GWE_CYCLE`، `BITSTREAM.STARTUP.LCK_CYCLE`، `BITSTREAM.STARTUP.MATCH_CYCLE`، `CONFIG_MODE`
+**No effect on size (62 variants):** `BITSTREAM.CONFIG.DCIUPDATEMODE`, `BITSTREAM.CONFIG.INITSIGNALSERROR`, `BITSTREAM.CONFIG.OVERTEMPSHUTDOWN`, `BITSTREAM.CONFIG.PUDC_B`, `BITSTREAM.CONFIG.UNUSEDPIN`, `BITSTREAM.GENERAL.COMPRESS`, `BITSTREAM.GENERAL.CRC`, `BITSTREAM.GENERAL.DISABLE_JTAG`, `BITSTREAM.GENERAL.MCAP_ACCESS`, `BITSTREAM.GENERAL.PERFRAMECRC`, `BITSTREAM.READBACK.ACTIVERECONFIG`, `BITSTREAM.READBACK.ICAP_SELECT`, `BITSTREAM.READBACK.SECURITY`, `BITSTREAM.STARTUP.DONE_CYCLE`, `BITSTREAM.STARTUP.GTS_CYCLE`, `BITSTREAM.STARTUP.GWE_CYCLE`, `BITSTREAM.STARTUP.LCK_CYCLE`, `BITSTREAM.STARTUP.MATCH_CYCLE`, `CONFIG_MODE`
 
-**خطا (2):**
+**Errors (2):**
 
-| خاصیت | مقدار | پیش‌فرض | بدون comp. (B) | Δ | با comp. (B) | Δ | خطا |
+| Property | Value | Default | Uncompressed (B) | Δ | Compressed (B) | Δ | Error |
 |---|---|---|---|---|---|---|---|
 | BITSTREAM.READBACK.ICAP_SELECT | BOTTOM |  | — | — | — | — | write_bitstream: ERROR: [Common 17-69] Command failed: Bitgen failed.  |
 | BITSTREAM.READBACK.ICAP_SELECT | TOP |  | — | — | — | — | write_bitstream: ERROR: [Common 17-69] Command failed: Bitgen failed.  |
 
-- **H1**: 62 از 76 (خاصیت، مقدار) بدون اثر → ✅
-- **H3**: مقادیری که با compression از مبنای فشرده کوچک‌ترند: هیچ (✅)
+- **H1**: 62 of 76 (property, value) without effect → ✅
+- **H3**: values that are smaller than the compressed base with compression: none (✅)
 
-فهرست کامل خواص و مقادیر هر دیوایس: `work/S21/auto_*_000/auto_variants.csv`. هر نقطه (chunk) ۴۰ خاصیت-مقدار را می‌نویسد؛ مبنای u/c همه‌ی chunkها باید یکسان باشد (Vivado قطعی است).
+Full list of properties and values for each device: `work/S21/auto_*_000/auto_variants.csv`. Each point (chunk) writes 40 property-values; the u/c base of all chunks must be identical (Vivado is deterministic).
 
-## پیوست: خطاها و اجراهای ناموفق
+## Appendix: errors and failed runs
 
-این نقاط در تحلیل بالا شرکت داده نشده‌اند. لاگ کامل: `work/<study>/<point>/vivado.log`.
+These points are not included in the analysis above. Full log: `work/<study>/<point>/vivado.log`.
 
-| نقطه | variant | وضعیت | پیام |
+| Point | variant | Status | Message |
 |---|---|---|---|
 | auto_7_040 | ap055 | ERROR | write_bitstream: ERROR: [Common 17-39] 'write_bitstream' failed due to earlier errors.  |
 | auto_7_040 | ap055c | ERROR | write_bitstream: ERROR: [Common 17-39] 'write_bitstream' failed due to earlier errors.  |

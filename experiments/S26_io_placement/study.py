@@ -3,17 +3,17 @@ from studylib import (point2, header, failures, ofat_rows, ofat_table, correlati
 
 META = {
     "id": "S26",
-    "title": "محل پایه‌های I/O نسبت به منطق (با و بدون floorplan)",
+    "title": "Location of the I/O pins relative to the logic (with and without a floorplan)",
     "flow": "build",
-    "question": "Tan و DeMara (2006) پیشنهاد کردند سیگنال‌های خارجی روی یک لبه و نزدیک منطق قرار گیرند تا مسیرها ستون‌های کمتری را لمس کنند. اثر محل پایه‌ها (نزدیک، دور، پراکنده، آزاد) روی اندازه‌ی فشرده چقدر است و آیا با pblock تغییر می‌کند؟",
+    "question": "Tan and DeMara (2006) proposed placing external signals on one edge and close to the logic so that routes touch fewer columns. How large is the effect of the pin location (near, far, scattered, free) on the compressed size, and does it change with a pblock?",
     "hypotheses": [
-        "H1: پایه‌های نزدیک به ناحیه‌ی منطق (همان clock region) کوچک‌ترین اندازه‌ی فشرده را می‌دهند؛ پراکنده بزرگ‌ترین.",
-        "H2: اثر محل پایه‌ها با pblock بیشتر است (مسیرها از ناحیه‌ی فشرده تا پایه‌های دور ستون‌های تازه لمس می‌کنند).",
-        "H3: اثر با تعداد ستون×CR مسیریابی توضیح داده می‌شود.",
+        "H1: Pins close to the logic region (same clock region) give the smallest compressed size; scattered the largest.",
+        "H2: The effect of pin location is larger with a pblock (routes from the compact region to far pins touch new columns).",
+        "H3: The effect is explained by the number of routing column×CR.",
     ],
-    "independent": "محل پایه‌ها (آزاد، نزدیک X0Y0، دورترین clock region، پراکنده) × جایابی (آزاد، pblock یک CR هم‌تراز در گوشه‌ی X0Y0) × پهنای I/O (۱۶ و ۴۸ پایه در هر جهت).",
-    "controls": "RTL (۱۲٪ LUT ناهمگن)، دیوایس xc7a100t با بزرگ‌ترین پکیج نصب‌شده، LVCMOS33، کلاک ۱۰ ns.",
-    "measured": "اندازه‌ی فشرده، ستون×CR جایابی و مسیریابی، WNS، clock regionهای پایه‌ها.",
+    "independent": "Pin location (free, near X0Y0, farthest clock region, scattered) × placement (free, aligned one-CR pblock in the X0Y0 corner) × I/O width (16 and 48 pins in each direction).",
+    "controls": "RTL (12% heterogeneous LUT), device xc7a100t with the largest installed package, LVCMOS33, 10 ns clock.",
+    "measured": "Compressed size, placement and routing column×CR, WNS, clock regions of the pins.",
 }
 DEVICES = ["xc7a100t", "xc7a75t", "xc7a200t"]
 PKG = ["fgg676", "fgg484", "csg324"]
@@ -47,7 +47,7 @@ def points(ctx):
 def report(rows, env):
     L = header(META, env, rows)
     recs = ofat_rows(rows)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     for w in sorted({x["a"].get("io_w") for x in recs}):
         for pm in ("free", "pb"):
             xs = [x for x in recs if x["a"].get("io_w") == w and x["a"].get("placement") == pm]
@@ -55,6 +55,6 @@ def report(rows, env):
             for x in xs:
                 if base and x["cb"]:
                     x["delta"] = x["cb"] / float(base["cb"]) - 1
-            L += ["### %s پایه، جایابی %s" % (w, pm), "", ofat_table(xs, ["io", "io_regions", "m_route_colcr"]), ""]
+            L += ["### %s pins, placement %s" % (w, pm), "", ofat_table(xs, ["io", "io_regions", "m_route_colcr"]), ""]
     L += correlations([x for x in recs if x["cb"]])
     return "\n".join(L + failures(rows))

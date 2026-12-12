@@ -286,19 +286,19 @@ def main(studies, args):
     k = getattr(args, "folds", 5)
     recs = [r for r in load(studies) if r.get(target) is not None]
     lib.write_csv(os.path.join(OUT, "dataset.csv"), recs)
-    L = ["# تحلیل یادگیری ماشین روی نتایج همه‌ی مطالعه‌ها", "",
-         "> ساخته‌شده با `python3 experiments/run.py ml --target %s`. داده: `dataset.csv` (هر سطر = یک نقطه با variant بدون و با compression)." % target, "",
-         "- تعداد نقاط: **%d** از مطالعه‌های %s" % (len(recs), ", ".join(sorted({r["study"] for r in recs}))),
-         "- هدف: `%s` %s" % (target, {"c_ratio": "(اندازه‌ی فشرده / اندازه‌ی کامل دیوایس)", "nonzero_frac": "(سهم frameهای غیرصفر)",
-                                         "c_bytes": "(اندازه‌ی فشرده به بایت)"}.get(target, "")), ""]
+    L = ["# Machine-learning analysis of the results of all studies", "",
+         "> Built with `python3 experiments/run.py ml --target %s`. Data: `dataset.csv` (each row = one point with the variants without and with compression)." % target, "",
+         "- Number of points: **%d** from studies %s" % (len(recs), ", ".join(sorted({r["study"] for r in recs}))),
+         "- Target: `%s` %s" % (target, {"c_ratio": "(compressed size / full size of the device)", "nonzero_frac": "(share of non-zero frames)",
+                                         "c_bytes": "(compressed size in bytes)"}.get(target, "")), ""]
     if len(recs) < 20:
-        L.append("داده‌ی کافی نیست (کمتر از ۲۰ نقطه). اول مطالعه‌ها را اجرا کنید.")
+        L.append("Not enough data (fewer than 20 points). Run the studies first.")
         open(os.path.join(OUT, "report.md"), "w").write("\n".join(L) + "\n")
         print("[ml] only %d points - not enough" % len(recs))
         return
     M = models()
     if len(M) == 1:
-        L.append("> scikit-learn نصب نیست؛ فقط رگرسیون ridge خالص پایتون اجرا شد (`pip install scikit-learn` برای random forest و gradient boosting).")
+        L.append("> scikit-learn is not installed; only the pure-Python ridge regression was run (`pip install scikit-learn` for random forest and gradient boosting).")
         L.append("")
     metrics = []
     best_by = {}
@@ -326,34 +326,34 @@ def main(studies, args):
                     best_by[fs] = (m, mn, fac, X, y, names)
     lib.write_csv(os.path.join(OUT, "metrics.csv"), metrics)
     fmt = lambda v, d=3: ("%.*f" % (d, v)) if isinstance(v, float) else "—"
-    L += ["## ۱. دقت پیش‌بینی", "",
-          "`kfold` = اعتبارسنجی متقاطع %d-تایی تصادفی (تکرارهای نزدیک‌به‌هم یک طراحی ممکن است در هر دو طرف باشند)؛ "
-          "`group-design` = %d-تایی گروهی: همه‌ی نقاط یک طراحی (همان part، top و generics به‌جز SEED) در یک fold؛ "
-          "`leave-study-out` = مدل روی بقیه‌ی مطالعه‌ها آموزش می‌بیند و روی مطالعه‌ی کنار گذاشته‌شده آزموده می‌شود." % (k, k), "",
-          lib.md_table(["ویژگی‌ها", "مدل", "n", "طراحی‌ها", "تعداد ویژگی", "R² kfold", "R² group-design", "MAE group-design",
+    L += ["## 1. Prediction accuracy", "",
+          "`kfold` = random %d-fold cross-validation (close replicates of one design may be on both sides); "
+          "`group-design` = %d-fold grouped: all points of one design (same part, top and generics except SEED) in one fold; "
+          "`leave-study-out` = the model is trained on the other studies and tested on the study left out." % (k, k), "",
+          lib.md_table(["Features", "Model", "n", "Designs", "Number of features", "R² kfold", "R² group-design", "MAE group-design",
                         "R² leave-study-out", "MAE leave-study-out"],
                        [[m["features"], m["model"], m["n"], m.get("n_designs", "—"), m.get("n_features", "—"), fmt(m.get("r2_kfold")),
                          fmt(m.get("r2_group_design")), fmt(m.get("mae_group_design"), 4),
                          fmt(m.get("r2_leave_study_out")), fmt(m.get("mae_leave_study_out"), 4)]
                         for m in metrics]), ""]
-    L += ["تفسیر:", "",
-          "- **A_synthesis** خوب باشد ⇒ می‌شود زمان کانفیگ را قبل از place & route تخمین زد (برای DSE زودهنگام).",
-          "- فاصله‌ی **B@C_rows** تا **C** (روی همان سطرها) ⇒ سهم «جای‌پای فیزیکی» (جایابی و مسیریابی) که utilization نمی‌بیند؛ این همان چیزی است که floorplanning (S10) و AI (S19) از آن استفاده می‌کنند.",
-          "- **D** ⇒ آیا دانستن تنظیمات ابزار، چیزی فراتر از جای‌پا اضافه می‌کند.",
-          "- ویژگی‌های `m_*` در C و D بعد از place و route **همان** پیاده‌سازی اندازه‌گیری می‌شوند و مستقیماً frameهای لمس‌شده را توصیف می‌کنند. "
-          "پس R² آن‌ها **توضیح** سازوکار است، نه پیش‌بینی پیش از اجرا. فقط A یک تخمین واقعی پیش از place و route است.", ""]
+    L += ["Interpretation:", "",
+          "- If **A_synthesis** is good ⇒ the configuration time can be estimated before place & route (for early DSE).",
+          "- The gap between **B@C_rows** and **C** (on the same rows) ⇒ the share of the \"physical footprint\" (placement and routing) that utilization does not see; this is what floorplanning (S10) and AI (S19) use.",
+          "- **D** ⇒ whether knowing the tool settings adds anything beyond the footprint.",
+          "- The `m_*` features in C and D are measured after place and route of the **same** implementation and directly describe the touched frames. "
+          "So their R² is an **explanation** of the mechanism, not a prediction before the run. Only A is a real estimate before place and route.", ""]
     best = best_by.get("D_all") or (max(best_by.values(), key=lambda b: b[0]["r2_kfold"]) if best_by else None)
     if best:
         m, mn, fac, X, y, names = best
         imp = importance(mn, fac, X, y, names, repeats=5, k=k)
         lib.write_csv(os.path.join(OUT, "importance.csv"), [{"feature": n, "r2_drop": v} for n, v in imp])
-        L += ["## ۲. اهمیت عوامل (permutation importance)", "",
-              "مدل: بهترین مدلِ مجموعه‌ی **%s** (`%s`، R² = %s)%s. افت R² وقتی هر ویژگی در داده‌ی آزمون به‌هم ریخته شود:" % (
-                  m["features"], mn, fmt(m["r2_kfold"]), " — همه‌ی عوامل با هم" if m["features"] == "D_all" else
-                  " (مجموعه‌ی D_all هنوز داده‌ی کافی ندارد؛ بعد از S10 تا S19 دوباره اجرا کنید)"), "",
-              lib.md_table(["رتبه", "ویژگی", "افت R²"], [[i + 1, n, "%.4f" % v] for i, (n, v) in enumerate(imp[:20])]), ""]
-    L += ["## ۳. محدودیت‌ها", "",
-          "- داده از چند دیوایس و چند RTL مصنوعی/واقعی است؛ تعمیم به دیوایس یا خانواده‌ی دیگر را فقط ستون leave-study-out نشان می‌دهد.",
-          "- اهمیت permutation بین ویژگی‌های همبسته تقسیم می‌شود (مثلاً `m_all_colcr` و `m_route_colcr`).", ""]
+        L += ["## 2. Factor importance (permutation importance)", "",
+              "Model: the best model of the **%s** set (`%s`, R² = %s)%s. Drop of R² when each feature is shuffled in the test data:" % (
+                  m["features"], mn, fmt(m["r2_kfold"]), " — all factors together" if m["features"] == "D_all" else
+                  " (the D_all set does not have enough data yet; run again after S10 to S19)"), "",
+              lib.md_table(["Rank", "Feature", "R² drop"], [[i + 1, n, "%.4f" % v] for i, (n, v) in enumerate(imp[:20])]), ""]
+    L += ["## 3. Limitations", "",
+          "- The data come from several devices and several synthetic/real RTLs; only the leave-study-out column shows generalization to another device or family.",
+          "- Permutation importance is split between correlated features (for example `m_all_colcr` and `m_route_colcr`).", ""]
     open(os.path.join(OUT, "report.md"), "w").write("\n".join(L) + "\n")
     print("[ml] %d points -> %s" % (len(recs), os.path.relpath(os.path.join(OUT, "report.md"), lib.ROOT)))

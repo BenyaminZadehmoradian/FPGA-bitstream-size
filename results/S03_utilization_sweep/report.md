@@ -1,41 +1,41 @@
-# S03 — جاروب مصرف منابع: compression در برابر utilization و تنوع محتوا
+# S03 — Resource-usage sweep: compression against utilization and content diversity
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S03`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S03`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** اندازه‌ی بیت‌استریم فشرده چگونه با درصد استفاده از منابع تغییر می‌کند؟ و آیا تکرار منطقِ یکسان (همگن) نسبت به منطق ناهمگن فشرده‌تر می‌شود (یافته‌ی Iša 2017)؟
+**Question:** How does the compressed bitstream size change with the percentage of resources used? And does repeating identical (homogeneous) logic compress better than heterogeneous logic (finding of Iša 2017)?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.
-- H2: اندازه‌ی فشرده (MFW خود Xilinx) با utilization به‌طور یکنوا رشد می‌کند و همبستگی قوی دارد (r > 0.9).
-- H3: نسبت gzip روی داده‌ی FDRI هم با utilization همبستگی قوی دارد (Yan 2017: r ≈ 0.98).
-- H4: در utilization برابر، طراحی همگن (lane‌های یکسان) فشرده‌تر از طراحی ناهمگن است.
-- H5: compression خود Xilinx در utilization بالا اشباع می‌شود (نزدیک ۱۰۰٪ اندازه‌ی اصلی).
+- H1: The uncompressed size is constant at all points.
+- H2: The compressed size (Xilinx's own MFW) grows monotonically with utilization and is strongly correlated with it (r > 0.9).
+- H3: The gzip ratio on the FDRI data is also strongly correlated with utilization (Yan 2017: r ≈ 0.98).
+- H4: At equal utilization, a homogeneous design (identical lanes) compresses better than a heterogeneous design.
+- H5: Xilinx's own compression saturates at high utilization (close to 100% of the original size).
 
-**متغیر مستقل:** تعداد lane (۰ تا حدود ۸۰٪ LUT) × سبک (همگن / ناهمگن).
+**Independent variable:** Number of lanes (0 to about 80% LUT) × style (homogeneous / heterogeneous).
 
-**متغیرهای ثابت (کنترل):** دیوایس (xc7a100t یا جایگزین)، Vivado، directiveها، نبودِ BRAM و DSP.
+**Fixed (controlled) variables:** Device (xc7a100t or substitute), Vivado, directives, no BRAM and no DSP.
 
-**خروجی‌های اندازه‌گیری‌شده:** LUT٪، اندازه‌ی بدون/با compression، frame غیرصفر/یکتا، gzip، xz.
+**Measured outputs:** LUT%, size without/with compression, non-zero/unique frames, gzip, xz.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | f1f8e97 |
-| شروع / پایان | 2026-10-27T16:52:16 / 2026-10-27T17:34:31 |
-| نقاط اجراشده (موفق/کل) | 22 / 22 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | f1f8e97 |
+| Start / end | 2026-10-27T16:52:16 / 2026-10-27T17:34:31 |
+| Points run (successful/total) | 22 / 22 |
 
-## ۳. نتایج
+## 3. Results
 
-دیوایس: `xc7a100tcsg324-1`
+Device: `xc7a100tcsg324-1`
 
-| نقطه | lane | LUT | بدون comp. (B) | با comp. (B) | نسبت MFW | frame غیرصفر | frame یکتا | gzip | xz |
+| Point | Lanes | LUT | Uncompressed (B) | Compressed (B) | MFW ratio | Non-zero frames | Unique frames | gzip | xz |
 |---|---|---|---|---|---|---|---|---|---|
 | hetero_00 | 0 | 0.0% | 3,825,788 | 363,508 | 9.5% | 0.8% | 0.7% | 0.1% | 0.0% |
 | hetero_02 | 17 | 1.8% | 3,825,788 | 714,036 | 18.7% | 10.3% | 10.0% | 1.0% | 0.8% |
@@ -60,29 +60,29 @@
 | homo_70 | 592 | 58.8% | 3,825,788 | 2,782,020 | 72.7% | 67.6% | 67.2% | 21.6% | 17.3% |
 | homo_80 | 676 | 67.2% | 3,825,788 | 2,793,656 | 73.0% | 68.1% | 67.7% | 24.3% | 19.5% |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
-**H1 – اندازه‌ی غیرفشرده ثابت:** ✅ تأیید شد
+**H1 – constant uncompressed size:** ✅ confirmed
 
-**سبک همگن:**
+**Style homogeneous:**
 
-- H2: r(LUT٪، نسبت MFW) = 0.951 → ✅ تأیید شد
-  - برازش: نسبت ≈ 0.191 + 0.0099 × LUT٪ (R² = 0.905)
-- H3: r(LUT٪، gzip) = 1.000 → ✅ تأیید شد
-  - برازش: gzip ≈ 0.004 + 0.0036 × LUT٪ (R² = 0.999). مقایسه: Yan 2017 روی Zynq: ۰.۰۰۵ + ۰.۰۰۲۳ × LUT٪.
-- H5: در بیشترین utilization (67.2% LUT) نسبت MFW = 73.0% → هنوز اشباع نشده
+- H2: r(LUT%, MFW ratio) = 0.951 → ✅ confirmed
+  - Fit: ratio ≈ 0.191 + 0.0099 × LUT% (R² = 0.905)
+- H3: r(LUT%, gzip) = 1.000 → ✅ confirmed
+  - Fit: gzip ≈ 0.004 + 0.0036 × LUT% (R² = 0.999). Comparison: Yan 2017 on Zynq: 0.005 + 0.0023 × LUT%.
+- H5: at the highest utilization (67.2% LUT) the MFW ratio = 73.0% → not yet saturated
 
-**سبک ناهمگن:**
+**Style heterogeneous:**
 
-- H2: r(LUT٪، نسبت MFW) = 0.939 → ✅ تأیید شد
-  - برازش: نسبت ≈ 0.221 + 0.0089 × LUT٪ (R² = 0.881)
-- H3: r(LUT٪، gzip) = 1.000 → ✅ تأیید شد
-  - برازش: gzip ≈ 0.005 + 0.0036 × LUT٪ (R² = 0.999). مقایسه: Yan 2017 روی Zynq: ۰.۰۰۵ + ۰.۰۰۲۳ × LUT٪.
-- H5: در بیشترین utilization (71.7% LUT) نسبت MFW = 72.8% → هنوز اشباع نشده
+- H2: r(LUT%, MFW ratio) = 0.939 → ✅ confirmed
+  - Fit: ratio ≈ 0.221 + 0.0089 × LUT% (R² = 0.881)
+- H3: r(LUT%, gzip) = 1.000 → ✅ confirmed
+  - Fit: gzip ≈ 0.005 + 0.0036 × LUT% (R² = 0.999). Comparison: Yan 2017 on Zynq: 0.005 + 0.0023 × LUT%.
+- H5: at the highest utilization (71.7% LUT) the MFW ratio = 72.8% → not yet saturated
 
-**H4 – همگن فشرده‌تر از ناهمگن:** با MFW (فشرده‌ساز خود بیت‌استریم) ✅ تأیید شد؛ با gzip ✅ تأیید شد
+**H4 – homogeneous compresses better than heterogeneous:** with MFW (the bitstream's own compressor) ✅ confirmed; with gzip ✅ confirmed
 
-| LUT٪ همگن | LUT٪ ناهمگن | MFW همگن | MFW ناهمگن | gzip همگن | gzip ناهمگن |
+| LUT% homo. | LUT% hetero. | MFW homo. | MFW hetero. | gzip homo. | gzip hetero. |
 |---|---|---|---|---|---|
 | 1.7 | 1.8 | 16.8% | 18.7% | 0.9% | 1.0% |
 | 4.1 | 4.4 | 19.0% | 26.9% | 1.8% | 2.1% |
@@ -92,13 +92,13 @@
 | 33.6 | 35.8 | 60.4% | 66.6% | 12.8% | 13.7% |
 | 42.0 | 44.7 | 72.0% | 71.0% | 16.0% | 17.1% |
 
-- میانگین اختلاف (ناهمگن − همگن): MFW 2.88%، gzip 0.54%
+- Mean difference (hetero. − homo.): MFW 2.88%, gzip 0.54%
 
-## ۵. جمع‌بندی
+## 5. Summary
 
-- این مطالعه تعیین می‌کند utilization تا چه حد پیش‌بین اندازه‌ی فشرده است، و اثر «تنوع محتوا» را جدا از «مقدار منابع» نشان می‌دهد.
-- اگر H4 تأیید شود، توضیح Iša (تکرار IP → فشرده‌سازی بهتر) روی یک دیوایس کنترل‌شده هم دیده می‌شود.
+- This study determines how well utilization predicts the compressed size, and separates the effect of "content diversity" from "amount of resources".
+- If H4 holds, Iša's explanation (repeated IP → better compression) is also seen on a controlled device.
 
-## پیوست: خطاها
+## Appendix: errors
 
-هیچ خطایی ثبت نشد.
+No errors were recorded.

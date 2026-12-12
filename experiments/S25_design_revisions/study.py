@@ -4,18 +4,18 @@ from studylib import (point2, header, failures, pick, resources, lanes_for, DEV7
 
 META = {
     "id": "S25",
-    "title": "دو نسخه‌ی یک طراحی: چند frame عوض می‌شود؟ (هزینه‌ی بازپیکربندی مبتنی بر تفاوت)",
+    "title": "Two versions of one design: how many frames change? (cost of difference-based reconfiguration)",
     "flow": "build",
-    "question": "وقتی طراحی کمی تغییر می‌کند (یک lane بیشتر، یک ضرب‌کننده، یا seed دیگر)، بیت‌استریم جدید در چند frame با قبلی فرق دارد؟ جایابی آزاد، pblock هم‌تراز و پیاده‌سازی incremental (`read_checkpoint -incremental`) چه اثری روی این تعداد دارند؟ این تعداد همان اندازه‌ی partial مبتنی بر تفاوت (difference-based) است.",
+    "question": "When a design changes a little (one more lane, one multiplier, or another seed), in how many frames does the new bitstream differ from the old one? What effect do free placement, an aligned pblock and incremental implementation (`read_checkpoint -incremental`) have on this number? This number is the size of a difference-based partial.",
     "hypotheses": [
-        "H1: با جایابی آزاد و پیاده‌سازی تازه، حتی یک تغییر کوچک بخش بزرگی از frameهای استفاده‌شده را عوض می‌کند (جایابی کل طراحی جابه‌جا می‌شود).",
-        "H2: پیاده‌سازی incremental تعداد frameهای متفاوت را به‌شدت کم می‌کند.",
-        "H3: pblock هم‌تراز frameهای متفاوت را به داخل ناحیه‌ی pblock محدود می‌کند (کمتر از حالت آزاد).",
-        "H4: کمترین تفاوت با pblock + incremental است.",
+        "H1: With free placement and a fresh implementation, even a small change alters a large part of the used frames (the placement of the whole design moves).",
+        "H2: Incremental implementation greatly reduces the number of differing frames.",
+        "H3: An aligned pblock confines the differing frames to the pblock region (fewer than the free case).",
+        "H4: The smallest difference is with pblock + incremental.",
     ],
-    "independent": "نوع تغییر (افزودن یک lane، افزودن یک ضرب‌کننده، seed دیگر) × جایابی (آزاد، pblock) × پیاده‌سازی (تازه، incremental) × طراحی (۵٪ و ۱۲٪ LUT).",
-    "controls": "دیوایس xc7a100t، کلاک ۱۰ ns، گزینه‌های پیش‌فرض.",
-    "measured": "frameهای متفاوت بین دو بیت‌استریم غیرفشرده، تعداد run، اندازه‌ی تخمینی partial تفاوت، اندازه‌ی فشرده‌ی هر دو نسخه.",
+    "independent": "Type of change (one added lane, one added multiplier, another seed) × placement (free, pblock) × implementation (fresh, incremental) × design (5% and 12% LUT).",
+    "controls": "Device xc7a100t, 10 ns clock, default options.",
+    "measured": "Frames that differ between the two uncompressed bitstreams, number of runs, estimated size of the difference partial, compressed size of both versions.",
 }
 DEVICES = DEV7
 
@@ -59,10 +59,10 @@ def report(rows, env):
                     lib.pct(df / (nz * frames), 1) if df is not None and nz and frames else "—",
                     lib.fnum(r.get("pair_diff_runs")), lib.fnum(r.get("pair_diff_bytes_est")),
                     lib.fnum(c1.get(p, {}).get("bin_bytes")), lib.fnum(c2.get(p, {}).get("bin_bytes"))])
-    L += ["## ۳. نتایج", "",
-          lib.md_table(["طراحی", "تغییر", "جایابی", "پیاده‌سازی", "frame متفاوت", "سهم از کل", "سهم از frameهای غیرصفر نسخه‌ی ۱",
-                        "run", "partial تفاوت (B، تخمین)", "فشرده‌ی نسخه‌ی ۱", "فشرده‌ی نسخه‌ی ۲"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 3. Results", "",
+          lib.md_table(["Design", "Change", "Placement", "Implementation", "Differing frames", "Share of all", "Share of the non-zero frames of version 1",
+                        "Runs", "Difference partial (B, estimate)", "Compressed version 1", "Compressed version 2"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     def get(d, c, pm, im):
         return lib.to_int(pts.get("%s_%s_%s_%s" % (d, c, pm, im), {}).get("pair_diff_frames"))
     for d in ("l05", "l12"):
@@ -70,7 +70,7 @@ def report(rows, env):
             v = {(pm, im): get(d, c, pm, im) for pm in ("free", "pb") for im in ("fresh", "incr")}
             if None in v.values():
                 continue
-            L.append("- %s / %s: آزاد-تازه %s، آزاد-incremental %s، pblock-تازه %s، pblock-incremental %s frame" % (
+            L.append("- %s / %s: free-fresh %s, free-incremental %s, pblock-fresh %s, pblock-incremental %s frames" % (
                 d, c, lib.fnum(v[("free", "fresh")]), lib.fnum(v[("free", "incr")]), lib.fnum(v[("pb", "fresh")]), lib.fnum(v[("pb", "incr")])))
-    L += ["", "- H2: ستون incremental در برابر تازه؛ H3: pblock در برابر آزاد؛ H4: کمینه در pblock-incremental.", ""]
+    L += ["", "- H2: incremental column against fresh; H3: pblock against free; H4: minimum in pblock-incremental.", ""]
     return "\n".join(L + failures(rows))

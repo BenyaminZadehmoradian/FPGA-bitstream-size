@@ -5,18 +5,18 @@ from studylib import (point2, header, failures, pick, resources, ofat_rows, ofat
 
 META = {
     "id": "S11",
-    "title": "گزینه‌های سنتز (synth_design) یکی‌یکی",
+    "title": "Synthesis options (synth_design) one at a time",
     "flow": "build",
-    "question": "کدام گزینه‌های سنتز اندازه‌ی فشرده‌ی بیت‌استریم (و در نتیجه زمان کانفیگ) را تغییر می‌دهند، چقدر، و با چه هزینه‌ای در منابع و timing؟",
+    "question": "Which synthesis options change the compressed bitstream size (and therefore the configuration time), by how much, and at what cost in resources and timing?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده برای همه‌ی گزینه‌ها ثابت است.",
-        "H2: دست‌کم یک گزینه اندازه‌ی فشرده را بیش از ۱٪ تغییر می‌دهد.",
-        "H3: گزینه‌هایی که منابع را کم می‌کنند (AreaOptimized_*، resource_sharing) اندازه‌ی فشرده را کم می‌کنند؛ گزینه‌هایی که منطق را به LUT منتقل می‌کنند (max_dsp 0، max_bram 0، no_srlextract) آن را زیاد می‌کنند.",
-        "H4: اثر هر گزینه از طریق تعداد ستون×CR لمس‌شده توضیح داده می‌شود (r بالا).",
+        "H1: The uncompressed size is constant for all options.",
+        "H2: At least one option changes the compressed size by more than 1%.",
+        "H3: Options that reduce resources (AreaOptimized_*, resource_sharing) reduce the compressed size; options that move logic into LUTs (max_dsp 0, max_bram 0, no_srlextract) increase it.",
+        "H4: The effect of each option is explained by the number of touched column×CR (high r).",
     ],
-    "independent": "یک گزینه‌ی synth_design در هر نقطه (directive، flatten_hierarchy، fsm_extraction، resource_sharing، shreg_min_size، max_bram/dsp، no_lc، control_set_opt_threshold، keep_equivalent_registers، retiming، cascade_dsp، bufg، fanout_limit، no_srlextract).",
-    "controls": "RTL (دو طراحی: ترکیبی مصنوعی و ترکیب واقعی PicoRV32+SHA-256+AES)، دیوایس، کلاک ۱۰ ns، directiveهای پیاده‌سازی پیش‌فرض.",
-    "measured": "LUT/FF/BRAM/DSP، WNS، توان، frame غیرصفر، ستون×CR، اندازه‌ی بدون/با compression.",
+    "independent": "One synth_design option per point (directive, flatten_hierarchy, fsm_extraction, resource_sharing, shreg_min_size, max_bram/dsp, no_lc, control_set_opt_threshold, keep_equivalent_registers, retiming, cascade_dsp, bufg, fanout_limit, no_srlextract).",
+    "controls": "RTL (two designs: a synthetic mix and a real combination PicoRV32+SHA-256+AES), device, 10 ns clock, default implementation directives.",
+    "measured": "LUT/FF/BRAM/DSP, WNS, power, non-zero frames, column×CR, size without/with compression.",
 }
 DEVICES = DEV7
 
@@ -82,20 +82,20 @@ def report(rows, env):
     by_d = {}
     for x in recs:
         by_d.setdefault(x["a"].get("design"), []).append(x)
-    L += ["## ۳. نتایج", ""]
+    L += ["## 3. Results", ""]
     for d, xs in sorted(by_d.items()):
         base = next((x for x in xs if x["a"].get("option") == "base" and x["cb"]), None)
         for x in xs:
             if base and x["cb"]:
                 x["delta"] = x["cb"] / float(base["cb"]) - 1
-        L += ["### طراحی `%s`" % d, "", ofat_table(xs, ["option"]), ""]
+        L += ["### Design `%s`" % d, "", ofat_table(xs, ["option"]), ""]
         L += correlations(xs)
-        L += ["**بررسی فرضیه‌ها (%s):**" % d, ""] + generic_checks(xs) + [""]
+        L += ["**Hypothesis checks (%s):**" % d, ""] + generic_checks(xs) + [""]
         big = sorted((x for x in xs if x.get("delta") is not None), key=lambda x: -abs(x["delta"]))[:8]
         if big:
-            L.append("بزرگ‌ترین اثرها: " + "، ".join("`%s` %s" % (x["a"].get("option"), lib.pct(x["delta"], 2)) for x in big))
+            L.append("Largest effects: " + ", ".join("`%s` %s" % (x["a"].get("option"), lib.pct(x["delta"], 2)) for x in big))
             L.append("")
-    L += ["## ۵. جمع‌بندی", "",
-          "- هر گزینه فقط با منابعی که مصرف می‌کند روی اندازه‌ی فشرده اثر می‌گذارد؛ جدول همبستگی نشان می‌دهد کدام متغیر واسط (LUT، ستون×CR، …) اثر را حمل می‌کند.",
-          "- گزینه‌هایی که خطا داده‌اند (مثلاً در این نسخه/خانواده پشتیبانی نمی‌شوند) در پیوست آمده‌اند.", ""]
+    L += ["## 5. Summary", "",
+          "- Each option affects the compressed size only through the resources it uses; the correlation table shows which mediating variable (LUT, column×CR, …) carries the effect.",
+          "- Options that failed (for example, not supported in this version/family) are listed in the appendix.", ""]
     return "\n".join(L + failures(rows))

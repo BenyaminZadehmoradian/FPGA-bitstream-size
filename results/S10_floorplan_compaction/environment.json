@@ -1,0 +1,9 @@
+{
+ "vivado_version": "2025.2.1",
+ "os": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+ "cpus": "16",
+ "mem_gb": "91.7",
+ "git_commit": "467ce18",
+ "started": "2026-10-28T08:43:15",
+ "finished": "2026-10-28T09:14:27"
+}

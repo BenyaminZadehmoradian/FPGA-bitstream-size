@@ -1,45 +1,45 @@
-# S21 — همه‌ی خواص bitstream و همه‌ی مقادیر مجازشان (فهرست از خود Vivado)
+# S21 — All bitstream properties and all their allowed values (list from Vivado itself)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-کدام خواص `BITSTREAM.*` و `CONFIG_*` اندازه‌ی بیت‌استریم (بدون و با compression) را عوض می‌کنند؟ به‌جای فهرست دستی (S05)، Vivado خودش همه‌ی خواص و مقادیر مجاز را می‌دهد.
+Which `BITSTREAM.*` and `CONFIG_*` properties change the bitstream size (without and with compression)? Instead of a manual list (S05), Vivado itself gives all properties and allowed values.
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اکثر خواص اندازه را تغییر نمی‌دهند (فقط مقدار چند رجیستر در header).
-- H2: خواصی که اندازه را تغییر می‌دهند محدودند: COMPRESS، PERFRAMECRC، DEBUGBITSTREAM، (در US+) چند خاصیت دیگر؛ همه‌ی آن‌ها با تغییر داده‌ی FDRI یا افزودن دستور به هر frame توضیح داده می‌شوند.
-- H3: هیچ مقدار مجازی اندازه را کمتر از COMPRESS=TRUE نمی‌کند.
+- H1: Most properties do not change the size (only the value of a few registers in the header).
+- H2: The properties that change the size are few: COMPRESS, PERFRAMECRC, DEBUGBITSTREAM, (on US+) a few others; all are explained by a change of the FDRI data or by a command added to each frame.
+- H3: No allowed value makes the size smaller than COMPRESS=TRUE.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | هر (خاصیت، مقدار مجاز غیرپیش‌فرض) یک variant، یک بار بدون و یک بار با COMPRESS. |
-| متغیرهای کنترل | یک طراحی مسیریابی‌شده‌ی ثابت در هر دیوایس (هر variant از open_checkpoint تازه). |
-| خروجی‌ها | اندازه، md5، خطای write_bitstream برای هر variant. |
+| Independent variable | Each (property, non-default allowed value) is one variant, once without and once with COMPRESS. |
+| Controlled variables | One fixed routed design per device (each variant from a fresh open_checkpoint). |
+| Outputs | Size, md5, write_bitstream error for each variant. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG908 پیوست C (فهرست خواص bitstream)؛ S05 (زیرمجموعه‌ی دستی).
+UG908 Appendix C (list of bitstream properties); S05 (manual subset).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S21/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S21/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S21 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

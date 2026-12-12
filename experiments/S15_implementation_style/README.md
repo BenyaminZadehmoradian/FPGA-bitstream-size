@@ -1,47 +1,47 @@
-# S15 — سبک پیاده‌سازی یک تابع: حافظه (BRAM/LUTRAM/FF)، ضرب (DSP/LUT)، شیفت (SRL/FF)
+# S15 — Implementation style of one function: memory (BRAM/LUTRAM/FF), multiply (DSP/LUT), shift (SRL/FF)
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-اگر تابع ثابت بماند و فقط منبع سخت‌افزاری که آن را پیاده می‌کند عوض شود، اندازه‌ی فشرده چه تغییری می‌کند؟ کدام منبع «ارزان‌ترین» در بیت‌استریم است؟
+If the function stays fixed and only the hardware resource that implements it changes, how does the compressed size change? Which resource is the "cheapest" in the bitstream?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده ثابت است.
-- H2: حافظه در BRAM کمترین اندازه‌ی فشرده را دارد (frameهای BRAM فقط با محتوای غیرصفر پر می‌شوند)؛ LUTRAM و FF بیشتر.
-- H3: ضرب در DSP از ضرب در LUT کوچک‌تر است (frameهای DSP کم‌تعداد و تنظیمات ساده).
-- H4: SRL از زنجیره‌ی FF کوچک‌تر است (یک LUT به‌جای ۳۲ FF).
-- H5: اثرها تقریباً جمع‌پذیرند (برهم‌کنش کوچک در طرح فاکتوریل).
+- H1: The uncompressed size is constant.
+- H2: Memory in BRAM has the smallest compressed size (BRAM frames are filled only with non-zero content); LUTRAM and FF more.
+- H3: Multiplication in DSP is smaller than multiplication in LUTs (few DSP frames and simple settings).
+- H4: SRL is smaller than an FF chain (one LUT instead of 32 FFs).
+- H5: The effects are about additive (small interaction in the factorial design).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | طرح فاکتوریل کامل: MEM_STYLE (block/distributed/registers) × MULT_STYLE (DSP/LUT) × SR_STYLE (SRL/FF) = ۱۲ نقطه. |
-| متغیرهای کنترل | تابع (۸ حافظه‌ی ۲۵۶×۳۲، ۱۶ ضرب‌کننده، ۶۴ زنجیره‌ی ۶۴ بیتی، ۵٪ lane)، دیوایس، کلاک ۱۰ ns. |
-| خروجی‌ها | LUT/FF/LUTRAM/SRL/BRAM/DSP، WNS، توان، ستون×CR، اندازه‌ی بدون/با compression. |
+| Independent variable | Full factorial design: MEM_STYLE (block/distributed/registers) × MULT_STYLE (DSP/LUT) × SR_STYLE (SRL/FF) = 12 points. |
+| Controlled variables | Function (8 memories of 256×32, 16 multipliers, 64 chains of 64 bits, 5% lanes), device, 10 ns clock. |
+| Outputs | LUT/FF/LUTRAM/SRL/BRAM/DSP, WNS, power, column×CR, size without/with compression. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a100t`, `xc7a75t`, `xc7a50t`, `xc7a35t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-UG901 (ram_style، use_dsp، srl_style)؛ UG473/UG474 (ساختار frame برای BRAM/CLB).
+UG901 (ram_style, use_dsp, srl_style); UG473/UG474 (frame structure for BRAM/CLB).
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S15/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S15/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S15 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

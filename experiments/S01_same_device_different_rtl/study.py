@@ -5,17 +5,17 @@ from studylib import (build_point, header, failures, by_point, verdict, pick,
 
 META = {
     "id": "S01",
-    "title": "یک FPGA ثابت، RTLهای متفاوت",
+    "title": "One fixed FPGA, different RTLs",
     "flow": "build",
-    "question": "اگر دیوایس ثابت بماند و فقط RTL عوض شود، اندازه‌ی بیت‌استریم (بدون و با compression) چقدر تغییر می‌کند؟",
+    "question": "If the device stays fixed and only the RTL changes, how much does the bitstream size (without and with compression) change?",
     "hypotheses": [
-        "H1: اندازه‌ی بیت‌استریم کامل **بدون compression** برای همه‌ی طراحی‌ها بایت‌به‌بایت یکسان و برابر عدد UG470 است.",
-        "H2: محتوای بیت‌استریم (md5) برای هر طراحی متفاوت است، یعنی اندازه‌ی ثابت به معنای محتوای ثابت نیست.",
-        "H3: اندازه‌ی بیت‌استریم **با compression** (`BITSTREAM.GENERAL.COMPRESS`) بین طراحی‌ها تغییر می‌کند و با مصرف منابع رشد می‌کند.",
+        "H1: The full bitstream size **without compression** is byte-for-byte identical for all designs and equal to the UG470 number.",
+        "H2: The bitstream content (md5) is different for each design, i.e. a fixed size does not mean fixed content.",
+        "H3: The bitstream size **with compression** (`BITSTREAM.GENERAL.COMPRESS`) changes between designs and grows with resource usage.",
     ],
-    "independent": "طراحی (۸ مدار: خالی، شمارنده، سه سطح منطق، DSP، BRAM، ترکیبی) — همه از یک فایل RTL پارامتری `experiments/rtl/top.v`.",
-    "controls": "دیوایس (xc7a35t یا اولین جایگزین نصب‌شده)، نسخه‌ی Vivado، directiveهای پیش‌فرض، گزینه‌های bitstream؛ هر طراحی در یک فرایند Vivado جدا.",
-    "measured": "اندازه‌ی `.bin` بدون/با compression، md5، تعداد frame صفر و یکتا، نسبت gzip/xz، مصرف LUT/FF/BRAM/DSP.",
+    "independent": "Design (8 circuits: empty, counter, three logic levels, DSP, BRAM, mixed), all from one parametric RTL file `experiments/rtl/top.v`.",
+    "controls": "Device (xc7a35t or the first installed substitute), Vivado version, default directives, bitstream options; each design in a separate Vivado process.",
+    "measured": "`.bin` size without/with compression, md5, number of zero and unique frames, gzip/xz ratio, LUT/FF/BRAM/DSP usage.",
 }
 
 DEVICES = ["xc7a35t", "xc7a50t", "xc7a100t", "xc7s50", "xc7z020"]
@@ -63,68 +63,68 @@ def report(rows, env):
                     lib.pct(lib.to_float(a.get("nonzero_frac"))), lib.pct(lib.to_float(a.get("unique_frac"))),
                     lib.pct(lib.to_float(a.get("gzip"))), lib.pct(lib.to_float(a.get("xz")))])
     part = next((r["part"] for r in rows if r.get("part")), "—")
-    L += ["## ۳. نتایج", "", "دیوایس: `%s`" % part, "",
-          lib.md_table(["طراحی", "LUT", "FF", "BRAM", "DSP", "بدون compression (B)", "md5",
-                        "با compression (B)", "نسبت", "frame غیرصفر", "frame یکتا", "gzip", "xz"], tab), "",
-          "- «نسبت» = اندازه‌ی فشرده ÷ اندازه‌ی غیرفشرده‌ی همان طراحی.",
-          "- «frame غیرصفر/یکتا» و gzip/xz روی داده‌ی FDRI بیت‌استریم غیرفشرده حساب شده‌اند (`tools/bitstream_frames.py`).", ""]
+    L += ["## 3. Results", "", "Device: `%s`" % part, "",
+          lib.md_table(["Design", "LUT", "FF", "BRAM", "DSP", "Uncompressed (B)", "md5",
+                        "Compressed (B)", "Ratio", "Non-zero frames", "Unique frames", "gzip", "xz"], tab), "",
+          "- \"Ratio\" = compressed size ÷ uncompressed size of the same design.",
+          "- \"Non-zero/unique frames\" and gzip/xz are computed on the FDRI data of the uncompressed bitstream (`tools/bitstream_frames.py`).", ""]
 
     # ---- hypotheses
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 4. Hypothesis checks", ""]
     usizes = {p: lib.to_int(r["bin_bytes"]) for p, r in u.items()}
     doc = next((lib.to_int(r.get("doc_bits")) for r in u.values() if r.get("doc_bits")), None)
     h1 = None
     if len(usizes) >= 2:
         h1 = len(set(usizes.values())) == 1
-    L.append("**H1 – اندازه‌ی غیرفشرده ثابت:** %s" % verdict(h1))
+    L.append("**H1 – constant uncompressed size:** %s" % verdict(h1))
     if usizes:
         vals = sorted(set(usizes.values()))
         L.append("")
-        L.append("- اندازه‌های متمایز مشاهده‌شده: %s بایت" % ", ".join(lib.fnum(v) for v in vals))
+        L.append("- Distinct sizes observed: %s bytes" % ", ".join(lib.fnum(v) for v in vals))
         if doc:
-            L.append("- عدد مستند (%s): %s بیت = %s بایت → %s" % (
+            L.append("- Documented number (%s): %s bits = %s bytes → %s" % (
                 next((r.get("doc_source") for r in u.values() if r.get("doc_source")), ""), lib.fnum(doc),
-                lib.fnum(doc / 8), "مطابق ✅" if all(v * 8 == doc for v in vals) else "**نامطابق** ❌"))
+                lib.fnum(doc / 8), "match ✅" if all(v * 8 == doc for v in vals) else "**mismatch** ❌"))
     md5s = {r["bin_md5"] for r in u.values()}
     h2 = (len(md5s) == len(u)) if len(u) >= 2 else None
-    L += ["", "**H2 – محتوا متفاوت است:** %s (%d md5 متمایز از %d طراحی)" % (verdict(h2), len(md5s), len(u)), ""]
+    L += ["", "**H2 – content differs:** %s (%d distinct md5 out of %d designs)" % (verdict(h2), len(md5s), len(u)), ""]
     cs = {p: lib.to_int(r["bin_bytes"]) for p, r in c.items()}
     h3 = None
     if len(cs) >= 3:
         h3 = max(cs.values()) > min(cs.values())
         lo = min(cs, key=cs.get); hi = max(cs, key=cs.get)
-        L.append("**H3 – اندازه‌ی فشرده تغییر می‌کند:** %s" % verdict(h3))
+        L.append("**H3 – compressed size changes:** %s" % verdict(h3))
         L.append("")
-        L.append("- کمترین: `%s` با %s بایت؛ بیشترین: `%s` با %s بایت؛ نسبت بیشترین به کمترین: **%.2f×**" % (
+        L.append("- Smallest: `%s` with %s bytes; largest: `%s` with %s bytes; largest to smallest ratio: **%.2f×**" % (
             lo, lib.fnum(cs[lo]), hi, lib.fnum(cs[hi]), cs[hi] / cs[lo]))
         xs = [lib.to_float(u[p].get("lut_pct")) for p in cs if p in u]
         ys = [cs[p] for p in cs if p in u]
         r = lib.pearson(xs, ys)
-        L.append("- همبستگی اندازه‌ی فشرده با درصد LUT: r = %s" % (("%.2f" % r) if r is not None else "—"))
+        L.append("- Correlation of compressed size with LUT percentage: r = %s" % (("%.2f" % r) if r is not None else "—"))
         nz = [lib.to_float(u[p].get("nonzero_frac")) for p in cs if p in u]
         r2 = lib.pearson(nz, ys)
-        L.append("- همبستگی اندازه‌ی فشرده با سهم frameهای غیرصفر: r = %s" % (("%.2f" % r2) if r2 is not None else "—"))
+        L.append("- Correlation of compressed size with the share of non-zero frames: r = %s" % (("%.2f" % r2) if r2 is not None else "—"))
     L.append("")
 
     # ---- what it means for configuration time
     if usizes and cs:
-        L += ["## ۵. پیامد برای زمان کانفیگ (فقط بخش انتقال، تئوری)", "",
-              "زمان انتقال = بیت ÷ (عرض × فرکانس). بخش ثابت (`TPL` ≤ ۵ ms و `TPOR` تا ۵۰ ms در 7-series، DS181) در این جدول نیست و برای همه‌ی طراحی‌ها یکسان است.", ""]
+        L += ["## 5. Consequence for configuration time (transfer part only, theory)", "",
+              "Transfer time = bits ÷ (width × frequency). The fixed part (`TPL` ≤ 5 ms and `TPOR` up to 50 ms in 7-series, DS181) is not in this table and is the same for all designs.", ""]
         tt = []
         for p in names:
             if p in u and p in c:
                 ub, cb = usizes[p], cs[p]
                 tt.append([p, lib.fnum(ub * 8 / (4 * 50e6) * 1e3, 1), lib.fnum(cb * 8 / (4 * 50e6) * 1e3, 1),
                            lib.fnum(ub * 8 / (32 * 100e6) * 1e3, 2), lib.fnum(cb * 8 / (32 * 100e6) * 1e3, 2)])
-        L += [lib.md_table(["طراحی", "QSPI x4 @50MHz بدون comp. (ms)", "QSPI x4 با comp. (ms)",
-                            "SelectMAP x32 @100MHz (ms)", "SelectMAP با comp. (ms)"], tt), ""]
+        L += [lib.md_table(["Design", "QSPI x4 @50MHz uncompressed (ms)", "QSPI x4 compressed (ms)",
+                            "SelectMAP x32 @100MHz (ms)", "SelectMAP compressed (ms)"], tt), ""]
 
-    L += ["## ۶. جمع‌بندی", ""]
+    L += ["## 6. Summary", ""]
     if h1 is not None:
-        L.append("- %s" % ("اندازه‌ی بیت‌استریم کامل بدون compression روی یک دیوایس **مستقل از RTL** است."
-                           if h1 else "اندازه‌ی غیرفشرده بین طراحی‌ها **فرق کرد**؛ این خلاف ادبیات است و باید بررسی شود (گزینه‌های bitstream؟ نسخه‌ی ابزار؟)."))
+        L.append("- %s" % ("The full bitstream size without compression on one device is **independent of the RTL**."
+                           if h1 else "The uncompressed size **differed** between designs; this contradicts the literature and must be checked (bitstream options? tool version?)."))
     if h3:
-        L.append("- با compression، RTL روی اندازه و در نتیجه روی زمان انتقال اثر دارد (تا %.2f برابر در این مجموعه)." % (max(cs.values()) / min(cs.values())))
-    L.append("- برای سنجش این‌که این اختلاف‌ها بزرگ‌تر از «نویز پیاده‌سازی» هستند، نتیجه‌ی S06 را ببینید (در `experiments/SUMMARY.md` کنار هم آمده‌اند).")
+        L.append("- With compression, the RTL affects the size and therefore the transfer time (up to %.2f times in this set)." % (max(cs.values()) / min(cs.values())))
+    L.append("- To judge whether these differences are larger than \"implementation noise\", see the result of S06 (both are side by side in `results/SUMMARY.md`).")
     L.append("")
     return "\n".join(L + failures(rows))

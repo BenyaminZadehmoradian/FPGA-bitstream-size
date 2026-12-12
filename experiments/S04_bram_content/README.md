@@ -1,45 +1,45 @@
-# S04 — اثر محتوای اولیه‌ی BRAM
+# S04 — Effect of the initial BRAM content
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-محتوای مقداردهی BRAM (صفر، ثابت، شمارنده، پراکنده، تصادفی) چه اثری روی اندازه‌ی بیت‌استریم بدون و با compression دارد؟ BRAM چه سهمی از بیت‌استریم دارد؟
+What effect does the BRAM initialization content (zero, constant, counter, sparse, random) have on the bitstream size without and with compression? What share of the bitstream is BRAM?
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده مستقل از تعداد و محتوای BRAM است (frameهای محتوای BRAM همیشه نوشته می‌شوند).
-- H2: با compression، BRAM با محتوای صفر تقریباً هیچ هزینه‌ای ندارد و BRAM تصادفی بیشترین هزینه را دارد (Duhem 2012؛ Koch 2007).
-- H3: هزینه‌ی هر BRAM36 تصادفی در بیت‌استریم فشرده تقریباً برابر داده‌ای است که در آن نوشته‌ایم (۱۰۲۴ × ۳۲ بیت = ۴,۰۹۶ بایت؛ بیت‌های parity صفر می‌مانند).
+- H1: The uncompressed size is independent of the number and content of BRAMs (BRAM content frames are always written).
+- H2: With compression, a BRAM with zero content costs almost nothing and a random BRAM costs the most (Duhem 2012; Koch 2007).
+- H3: The cost of each random BRAM36 in the compressed bitstream is about the data written into it (1024 × 32 bits = 4,096 bytes; the parity bits stay zero).
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | حالت محتوای BRAM (zero / const / counter / sparse / random) و تعداد BRAM (۰، ۳۲٪، ۶۴٪). |
-| متغیرهای کنترل | دیوایس (xc7a35t یا جایگزین)، منطق ثابت (۱۰ lane)، Vivado، گزینه‌ها. |
-| خروجی‌ها | اندازه‌ی بدون/با compression، frame غیرصفر، gzip، تعداد BRAM استفاده‌شده. |
+| Independent variable | BRAM content mode (zero / const / counter / sparse / random) and number of BRAMs (0, 32%, 64%). |
+| Controlled variables | Device (xc7a35t or substitute), fixed logic (10 lanes), Vivado, options. |
+| Outputs | Size without/with compression, non-zero frames, gzip, number of BRAMs used. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-Koch 2007: preload RAM حدود ۱۴٪ بیت‌استریم؛ UG380 (Spartan-6): BRAM ۱۶ تا ۲۲٪؛ Duhem 2012: BRAM صفر بیشترین فشرده‌سازی.
+Koch 2007: preloaded RAM about 14% of the bitstream; UG380 (Spartan-6): BRAM 16 to 22%; Duhem 2012: zero BRAM compresses the most.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S04/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S04/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S04 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

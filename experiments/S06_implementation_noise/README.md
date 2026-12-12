@@ -1,45 +1,45 @@
-# S06 — نویز پیاده‌سازی: یک RTL، directiveهای مختلف placer
+# S06 — Implementation noise: one RTL, different placer directives
 
-> تعریف مطالعه (این فایل از `META` در `study.py` تولید شده است). نتایج بعد از اجرا در `results/` نوشته می‌شوند.
+> Study definition (this file is generated from `META` in `study.py`). Results are written to `results/` after the run.
 
-## سؤال
+## Question
 
-اگر RTL و دیوایس ثابت باشند و فقط استراتژی place عوض شود، اندازه‌ی بیت‌استریم (بدون/با compression) چقدر تغییر می‌کند؟ این «کف نویز» برای تفسیر S01 و S03 لازم است.
+If the RTL and the device are fixed and only the place strategy changes, how much does the bitstream size (without/with compression) change? This "noise floor" is needed to interpret S01 and S03.
 
-## فرضیه‌ها
+## Hypotheses
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی اجراها یکسان است.
-- H2: محتوای بیت‌استریم (md5) بین اجراها متفاوت است.
-- H3: اندازه‌ی فشرده فقط کمی (ضریب تغییرات زیر ۵٪) تغییر می‌کند؛ پس اختلاف‌های بزرگ‌تر در S01 از RTL است، نه از نویز.
+- H1: The uncompressed size is the same in all runs.
+- H2: The bitstream content (md5) differs between runs.
+- H3: The compressed size changes only a little (coefficient of variation below 5%); so larger differences in S01 come from the RTL, not from noise.
 
-## طراحی آزمایش
+## Experiment design
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| متغیر مستقل | `place_design -directive` (۷ مقدار). |
-| متغیرهای کنترل | RTL و پارامترها (۵۰٪ LUT ناهمگن)، دیوایس، route directive پیش‌فرض، گزینه‌های bitstream. |
-| خروجی‌ها | اندازه‌ی بدون/با compression، md5، frame یکتا، gzip، زمان اجرا. |
+| Independent variable | `place_design -directive` (7 values). |
+| Controlled variables | RTL and parameters (50% heterogeneous LUT), device, default route directive, bitstream options. |
+| Outputs | Size without/with compression, md5, unique frames, gzip, run time. |
 | flow | `build` (`experiments/common/build.tcl`) |
-| دیوایس‌های کاندید (به ترتیب ترجیح) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
+| Candidate devices (in order of preference) | `xc7a35t`, `xc7a50t`, `xc7a100t`, `xc7z020` |
 
-## انتظار از ادبیات
+## Expectation from the literature
 
-منبعی که مستقیم این را اندازه گرفته باشد پیدا نشد؛ این مطالعه کف نویز را برای S01/S03 تعیین می‌کند.
+No source that measured this directly was found; this study sets the noise floor for S01/S03.
 
-## استقلال
+## Independence
 
-- هر نقطه یک فرایند Vivado جدا در `work/S06/<point>/` است؛ هیچ checkpoint یا فایلی بین نقاط مشترک نیست.
-- variantهای bitstream یک نقطه هر کدام از یک `open_checkpoint` تازه‌ی همان طراحی مسیریابی‌شده نوشته می‌شوند.
-- گزارش فقط `results/results.csv` همین مطالعه را می‌خواند.
+- Each point is a separate Vivado process in `work/S06/<point>/`; no checkpoint or file is shared between points.
+- The bitstream variants of a point are each written from a fresh `open_checkpoint` of the same routed design.
+- The report reads only `results/results.csv` of this study.
 
-## اجرا
+## Run
 
 ```bash
 python3 experiments/run.py run S06 -j 2
 ```
 
-## خروجی
+## Output
 
-- `results/results.csv` — یک سطر برای هر (نقطه، variant)
-- `results/report.md` — گزارش کامل با بررسی فرضیه‌ها
-- `results/environment.json` — نسخه‌ی Vivado، سیستم‌عامل، CPU/RAM، commit
+- `results/results.csv` — one row per (point, variant)
+- `results/report.md` — full report with hypothesis checks
+- `results/environment.json` — Vivado version, OS, CPU/RAM, commit

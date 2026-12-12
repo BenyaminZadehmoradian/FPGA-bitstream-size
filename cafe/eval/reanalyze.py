@@ -76,8 +76,8 @@ def median(v):
 
 def main(folder="results/S28_cafe_evaluation"):
     ev = rd(os.path.join(folder, "eval.csv"))
-    L = ["# S28: بازتحلیل داده‌ی منتشرشده (پاسخ به بازبینی، بندهای M1 تا M4 و M7)", "",
-         "این صفحه با `python3 -m cafe.eval.reanalyze` از همان فایل‌های این پوشه ساخته شده است و Vivado لازم ندارد.", ""]
+    L = ["# S28: re-analysis of the published data (response to the review, items M1 to M4 and M7)", "",
+         "This page is built with `python3 -m cafe.eval.reanalyze` from the files in this folder and does not need Vivado.", ""]
     csv_rows = []
 
     # ---- M1 ----
@@ -87,18 +87,18 @@ def main(folder="results/S28_cafe_evaluation"):
         rho = [w["rho_est"] for w in wp]
         r_rt = [w["r_route"] for w in wp]
         hits = sum(w["cheapest_is_smallest"] for w in wp)
-        L += ["## M1. قدرت پیش‌بینی مدل تحلیلی درون هر طراحی", "",
-              f"روی {len(wp)} جفت، بین ۶ floorplan هر جفت:", "",
-              "| معیار | میانه | میانگین | کمینه | جفت‌های منفی |", "|---|---|---|---|---|",
-              f"| Pearson r(est_cost، بایت) | {fmt(median(r_est))} | {fmt(S.mean(r_est))} | {fmt(min(r_est))} | {sum(x < 0 for x in r_est)} |",
-              f"| Spearman ρ(est_cost، بایت) | {fmt(median(rho))} | {fmt(S.mean(rho))} | {fmt(min(rho))} | {sum(x < 0 for x in rho)} |",
-              f"| Pearson r((ستون، CR) پس از route، بایت) | {fmt(median(r_rt), 3)} | {fmt(S.mean([x for x in r_rt if x is not None]), 3)} | {fmt(min(x for x in r_rt if x is not None), 3)} | {sum(1 for x in r_rt if x is not None and x < 0)} |",
+        L += ["## M1. Predictive power of the analytic model within each design", "",
+              f"Over {len(wp)} pairs, between the 6 floorplans of each pair:", "",
+              "| Metric | Median | Mean | Min | Negative pairs |", "|---|---|---|---|---|",
+              f"| Pearson r(est_cost, bytes) | {fmt(median(r_est))} | {fmt(S.mean(r_est))} | {fmt(min(r_est))} | {sum(x < 0 for x in r_est)} |",
+              f"| Spearman ρ(est_cost, bytes) | {fmt(median(rho))} | {fmt(S.mean(rho))} | {fmt(min(rho))} | {sum(x < 0 for x in rho)} |",
+              f"| Pearson r((column, CR) after route, bytes) | {fmt(median(r_rt), 3)} | {fmt(S.mean([x for x in r_rt if x is not None]), 3)} | {fmt(min(x for x in r_rt if x is not None), 3)} | {sum(1 for x in r_rt if x is not None and x < 0)} |",
               "",
-              f"- ارزان‌ترین تخمین فقط در **{hits} از {len(wp)}** جفت واقعاً کوچک‌ترین floorplan بود؛ "
-              f"فاصله‌ی میانه‌ی آن تا بهترین {fmt(median([w['cheapest_gap_pct'] for w in wp]), 1)}٪ است.",
-              "- نتیجه: سازوکار (تعداد (ستون، CR) لمس‌شده پس از route) اندازه را درون هر طراحی خیلی خوب توضیح می‌دهد، "
-              "ولی تخمین پیش از اجرا فقط رتبه‌بندی تقریبی می‌دهد. به همین دلیل cafe چند کاندید را واقعاً اجرا می‌کند و "
-              "عدد r ≈ ۰٫۹۷ که قبلاً گزارش شده بود همبستگی بین طراحی‌ها و اندازه‌های مختلف است، نه قدرت انتخاب درون یک طراحی.", ""]
+              f"- The cheapest estimate was really the smallest floorplan in only **{hits} of {len(wp)}** pairs; "
+              f"its median distance to the best is {fmt(median([w['cheapest_gap_pct'] for w in wp]), 1)}%.",
+              "- Conclusion: the mechanism (number of (column, CR) touched after route) explains the size within each design very well, "
+              "but the estimate before the run gives only an approximate ranking. That is why cafe really implements several candidates, and "
+              "the r ≈ 0.97 reported earlier is the correlation across designs and pblock sizes, not the selection power within one design.", ""]
         for w in wp:
             csv_rows.append(dict(item="M1", design=w["design"], device=w["device"],
                                  r_est=round(w["r_est"], 3), rho_est=round(w["rho_est"], 3),
@@ -111,11 +111,11 @@ def main(folder="results/S28_cafe_evaluation"):
     if d_wns:
         worse = [x for x in d_wns if x[0] < 0]
         w0 = min(d_wns, key=lambda x: x[0])
-        L += ["## M2. WNS انتخاب cafe در برابر baseline", "",
-              f"- WNS انتخاب cafe در **{len(worse)} از {len(d_wns)}** جفت از WNS baseline کمتر است "
-              f"(بیشترین افت: {w0[1]['design']}@{w0[1]['device']}، {fmt(w0[0], 3)} ns)، ولی در همه‌ی جفت‌ها WNS ≥ ۰ است.",
-              "- پس ادعای درست «بدون نقض timing» است، نه «timing بدتر نمی‌شود». "
-              "برای حالت دوم اکنون `--timing no-worse` (و `--wns-tol`) وجود دارد.", ""]
+        L += ["## M2. WNS of cafe's choice against the baseline", "",
+              f"- The WNS of cafe's choice is lower than the baseline WNS in **{len(worse)} of {len(d_wns)}** pairs "
+              f"(largest drop: {w0[1]['design']}@{w0[1]['device']}, {fmt(w0[0], 3)} ns), but WNS ≥ 0 in every pair.",
+              "- So the correct claim is \"without timing violation\", not \"timing does not get worse\". "
+              "For the latter there is now `--timing no-worse` (and `--wns-tol`).", ""]
 
     # ---- M3 + M4 ----
     # Preferred: the raw replicates (noise_runs.csv, fresh runs only). Fallback:
@@ -156,7 +156,7 @@ def main(folder="results/S28_cafe_evaluation"):
                              sel_gap_cafe=100 * (fc - c0) / fc, sel_gap_base=100 * (fb - b0) / fb,
                              welch_p=pw, perm_p=pp[1] if isinstance(pp, tuple) else pp,
                              approx=approx.get((e["design"], e["device"]))))
-        source = "داده‌ی خام تکرارهای تازه (`noise_runs.csv`)"
+        source = "raw data of the fresh replicates (`noise_runs.csv`)"
     if recs:
         holm = S.holm([x["welch_p"] for x in recs])
         holm_perm = S.holm([x["perm_p"] for x in recs])
@@ -165,25 +165,25 @@ def main(folder="results/S28_cafe_evaluation"):
         _, p_w = S.wilcoxon_signed_rank([x["fresh_base"] - x["fresh_cafe"] for x in recs])
         low = min(recs, key=lambda x: x["fresh_saving"])
         ap = [x["approx"]["saving"] for x in recs if x["approx"]]
-        L += ["## M3. صرفه‌جویی از تکرارهای تازه", "",
-              f"منبع: {source}. اجرای انتخاب‌شده کمینه‌ی ۷ اجرا (۶ floorplan و baseline) است و در هیچ آماری نیامده. "
-              f"هر گروه {recs[0]['n']} تکرار تازه دارد (کلاک در گام‌های ۰٫۲٪ شل‌تر).", "",
-              "| معیار | مقدار |", "|---|---|",
-              f"| صرفه‌جویی تک‌اجرا (میانگین {m} جفت) | {fmt(S.mean([x['single_saving'] for x in recs]))}٪ |",
-              f"| **صرفه‌جویی میانگین تکرارهای تازه** | **{fmt(S.mean([x['fresh_saving'] for x in recs]))}٪** (میانه {fmt(median([x['fresh_saving'] for x in recs]))}٪) |",
-              f"| همان، تخمین‌زده از خلاصه‌ی کارزار اول (پیش از داده‌ی خام) | {fmt(S.mean(ap)) if ap else '—'}٪ |",
-              f"| اجرای انتخابی cafe نسبت به میانگین تکرارهای تازه‌ی خودش | {fmt(S.mean([x['sel_gap_cafe'] for x in recs]))}٪ کوچک‌تر (تا {fmt(max(x['sel_gap_cafe'] for x in recs), 1)}٪) |",
-              f"| همین فاصله برای baseline | {fmt(S.mean([x['sel_gap_base'] for x in recs]))}٪ |",
-              f"| کمترین صرفه‌جویی تازه | {low['design']}@{low['device']}: {fmt(low['fresh_saving'])}٪ |", "",
-              "## M4. آزمون‌های چندگانه", "",
-              f"- Welch روی تکرارهای تازه، بدون تصحیح: {sum(1 for x in recs if x['welch_p'] < 0.05)} از {m} معنادار.",
-              f"- پس از Holm: **{sum(1 for p in holm if p < 0.05)} از {m}**؛ پس از Bonferroni (p < 0.05/{m}): **{bonf} از {m}**.",
-              f"- آزمون جایگشت دقیق: {sum(1 for x in recs if x['perm_p'] < 0.05)} از {m} بدون تصحیح، "
-              f"{sum(1 for p in holm_perm if p < 0.05)} از {m} پس از Holm. با {recs[0]['n']} در برابر {recs[0]['n']} اجرا "
-              "کوچک‌ترین p ممکن ۰٫۰۰۷۹ است، پس این آزمون در سطح هر جفت پس از تصحیح نمی‌تواند معنادار شود.",
-              f"- آزمون جفتی Wilcoxon روی {m} جفت (میانگین تازه‌ی baseline در برابر cafe): **p = {p_w:.2g}**. این آزمون اصلی در سطح کارزار است.",
-              "- تخمین پیشین (۶ اجرا، شامل اجرای انتخابی) Holm را ۳۲ از ۳۳ نشان می‌داد؛ با داده‌ی خام عدد درست بالاست.",
-              "- تکرارها نمونه‌ی تصادفی مستقل نیستند (گام‌های منظم کلاک)؛ این آزمون‌ها پراکندگی جایابی را می‌سنجند.", ""]
+        L += ["## M3. Saving from fresh replicates", "",
+              f"Source: {source}. The selected run is the minimum of 7 runs (6 floorplans and the baseline) and is not in any statistic. "
+              f"Each group has {recs[0]['n']} fresh replicates (clock 0.2% looser per step).", "",
+              "| Metric | Value |", "|---|---|",
+              f"| Single-run saving (mean of {m} pairs) | {fmt(S.mean([x['single_saving'] for x in recs]))}% |",
+              f"| **Mean saving of the fresh replicates** | **{fmt(S.mean([x['fresh_saving'] for x in recs]))}%** (median {fmt(median([x['fresh_saving'] for x in recs]))}%) |",
+              f"| Same, estimated from the first campaign's summary (before raw data) | {fmt(S.mean(ap)) if ap else '—'}% |",
+              f"| cafe's selected run against the mean of its own fresh replicates | {fmt(S.mean([x['sel_gap_cafe'] for x in recs]))}% smaller (up to {fmt(max(x['sel_gap_cafe'] for x in recs), 1)}%) |",
+              f"| Same gap for the baseline | {fmt(S.mean([x['sel_gap_base'] for x in recs]))}% |",
+              f"| Lowest fresh saving | {low['design']}@{low['device']}: {fmt(low['fresh_saving'])}% |", "",
+              "## M4. Multiple tests", "",
+              f"- Welch on fresh replicates, uncorrected: {sum(1 for x in recs if x['welch_p'] < 0.05)} of {m} significant.",
+              f"- After Holm: **{sum(1 for p in holm if p < 0.05)} of {m}**; after Bonferroni (p < 0.05/{m}): **{bonf} of {m}**.",
+              f"- Exact permutation test: {sum(1 for x in recs if x['perm_p'] < 0.05)} of {m} uncorrected, "
+              f"{sum(1 for p in holm_perm if p < 0.05)} of {m} after Holm. With {recs[0]['n']} against {recs[0]['n']} runs "
+              "the smallest possible p is 0.0079, so this test cannot be significant per pair after correction.",
+              f"- Paired Wilcoxon test over {m} pairs (fresh mean of baseline against cafe): **p = {p_w:.2g}**. This is the main campaign-level test.",
+              "- The earlier estimate (6 runs, including the selected run) gave Holm 32 of 33; with the raw data the correct number is the one above.",
+              "- The replicates are not independent random samples (regular clock steps); these tests measure placement spread.", ""]
         for x, ph, pp in zip(recs, holm, holm_perm):
             csv_rows.append(dict(item="M3/M4", design=x["design"], device=x["device"],
                                  fresh_saving=round(x["fresh_saving"], 2), single_saving=x["single_saving"],
@@ -194,10 +194,10 @@ def main(folder="results/S28_cafe_evaluation"):
     apath = os.path.join(folder, "ablate.csv")
     if os.path.exists(apath):
         ab = rd(apath)
-        L += ["## M7. ablation روی زیرمجموعه‌ی یکسان", "",
-              "هر حالت فقط روی جفت‌هایی که آن حالت route شد با cafe مقایسه می‌شود:", "",
-              "| حالت | n | میانگین حالت (٪) | cafe روی همان جفت‌ها (٪) | انحراف معیار حالت |", "|---|---|---|---|---|"]
-        names = {"io_only": "فقط پایه‌ها", "pb_only": "فقط pblock", "misaligned": "pblock ناهم‌تراز",
+        L += ["## M7. Ablation on the same subset", "",
+              "Each variant is compared with cafe only on the pairs where that variant routed:", "",
+              "| Variant | n | Variant mean (%) | cafe on the same pairs (%) | Variant std. dev. |", "|---|---|---|---|---|"]
+        names = {"io_only": "pins only", "pb_only": "pblock only", "misaligned": "misaligned pblock",
                  "contain": "pblock + CONTAIN_ROUTING"}
         for k, lbl in names.items():
             sub = [r for r in ab if fl(r.get(f"{k}_pct")) is not None and fl(r.get("cafe_pct")) is not None]
@@ -205,8 +205,8 @@ def main(folder="results/S28_cafe_evaluation"):
                 continue
             v = [fl(r[f"{k}_pct"]) for r in sub]
             L.append(f"| {lbl} | {len(sub)} | {fmt(S.mean(v), 1)} | {fmt(S.mean([fl(r['cafe_pct']) for r in sub]), 1)} | {fmt(S.sd(v), 1)} |")
-        L += ["", "- هر حالت ablation فقط یک اجرا دارد، در حالی که CV خود baseline تا ۱۴٪ است؛ پس تفاوت‌های کوچک (مثل «فقط پایه‌ها») در حد نویز است.",
-              "- ارزیابی با پایه‌های ثابت و پراکنده (`--pins scatter|far`) در `cafe/eval/run_all2.sh` آمده و باید روی Vivado اجرا شود.", ""]
+        L += ["", "- Each ablation variant has a single run, while the CV of the baseline itself is up to 14%; so small differences (such as \"pins only\") are within noise.",
+              "- The evaluation with fixed, scattered pins (`--pins scatter|far`) is in `cafe/eval/run_all2.sh` and must be run on Vivado.", ""]
 
     with open(os.path.join(folder, "reanalysis.md"), "w") as fh:
         fh.write("\n".join(L))

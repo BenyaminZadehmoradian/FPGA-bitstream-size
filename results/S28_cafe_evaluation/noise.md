@@ -1,8 +1,8 @@
-# تکرارها: معناداری آماری صرفه‌جویی cafe
+# Replicates: statistical significance of the cafe saving
 
-برای هر جفت، baseline و floorplan انتخابی cafe هر کدام 5 بار دیگر پیاده‌سازی شده‌اند؛ دوره‌ی کلاک در هر تکرار ۰٫۲٪ شل‌تر است (۰٫۲٪ تا 1.0٪). اجرای اصلی cafe در هیچ آماری نیامده، چون کمینه‌ی ۷ اجرا بوده و سوگیری انتخاب دارد. آزمون‌ها: Welch و جایگشت دقیق (دوطرفه). p-ها با روش Holm روی همه‌ی جفت‌ها تصحیح شده‌اند. داده‌ی خام: `noise_runs.csv`.
+For every pair, the baseline and cafe's chosen floorplan were each implemented 5 more times; the clock period is 0.2% looser in each replicate (0.2% to 1.0%). cafe's original run is not in any statistic, because it is the minimum of 7 runs and has a selection bias. Tests: Welch and exact permutation (two-sided). p-values are Holm-corrected over all pairs. Raw data: `noise_runs.csv`.
 
-| طراحی | دیوایس | n | baseline میانگین (B) | CV٪ | cafe میانگین (B) | CV٪ | صرفه‌جویی میانگین‌ها (٪) | تک‌اجرا (٪) | بدترین cafe / بهترین baseline (٪) | Welch p (Holm) | جایگشت p (Holm) |
+| Design | Device | n | baseline mean (B) | CV% | cafe mean (B) | CV% | Saving of the means (%) | Single run (%) | Worst cafe / best baseline (%) | Welch p (Holm) | Permutation p (Holm) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | aes2 | a100t | 5/5 | 964518 | 4.4 | 965682 | 8.0 | **-0.12** | 13.49 | -12.5 | 0.977 (0.977) | 0.984 (0.984) |
 | aes2 | a200t | 5/5 | 1594585 | 5.2 | 1430840 | 1.0 | **10.27** | 7.56 | 3.6 | 0.0107 (0.0747) | 0.00794 (0.262) |
@@ -38,8 +38,8 @@
 | sha4 | a200t | 5/5 | 1740391 | 4.5 | 1298614 | 1.1 | **25.38** | 24.06 | 21.1 | 0.000162 (0.0026) | 0.00794 (0.262) |
 | sha4 | zu3eg | 5/5 | 2309991 | 8.4 | 2003042 | 2.7 | **13.29** | 8.16 | 4.3 | 0.0212 (0.0908) | 0.00794 (0.262) |
 
-- میانگین صرفه‌جویی (تکرارهای تازه): **21.3٪** (میانه 17.6٪).
-- معنادار با Welch (p < 0.05): 31 از 33؛ پس از تصحیح Holm: 26.
-- معنادار با آزمون جایگشت دقیق: 32؛ پس از Holm: 0. (با ۵ در برابر ۵ اجرا کوچک‌ترین p ممکن ۰٫۰۰۷۹ است.)
-- در سطح کارزار (Wilcoxon علامت‌رتبه روی میانگین‌های 33 جفت): p = 5.9e-07.
-- تکرارها مستقل و تصادفی نیستند (گام‌های منظم کلاک)؛ این آزمون‌ها پراکندگی جایابی را می‌سنجند، نه نمونه‌ی تصادفی از همه‌ی محیط‌ها.
+- Mean saving (fresh replicates): **21.3%** (median 17.6%).
+- Significant with Welch (p < 0.05): 31 of 33; after Holm correction: 26.
+- Significant with the exact permutation test: 32; after Holm: 0. (With 5 against 5 runs the smallest possible p is 0.0079.)
+- At campaign level (Wilcoxon signed-rank on the means of 33 pairs): p = 5.9e-07.
+- The replicates are not independent random samples (regular clock steps); these tests measure placement spread, not a random sample of all environments.

@@ -13,6 +13,8 @@ Schemes (FDRI payload of the UNCOMPRESSED full bitstream v_u.bin):
   mfw_actual          Vivado BITSTREAM.GENERAL.COMPRESS (v_c.bin of the same run)
 
 Writes experiments/analysis/results/{compressors.csv, report.md}.
+Rebuild only the report from a published CSV:
+    python3 -I experiments/analysis/compressors.py --report results/S27_compressors/compressors.csv results/S27_compressors
 """
 import glob, os, random, sys
 
@@ -56,10 +58,25 @@ def main(args):
         if k % 25 == 0:
             print("[compressors] %d/%d" % (k + 1, len(bins)), flush=True)
     lib.write_csv(os.path.join(OUT, "compressors.csv"), rows)
-    L = ["# S27 — فشرده‌سازهای ادبیات روی بیت‌استریم‌های واقعی این پروژه (بدون Vivado)", "",
-         "> `python3 experiments/run.py compressors`. ورودی: `v_u.bin` (بیت‌استریم کامل غیرفشرده) %d اجرا از مطالعه‌های %s. "
-         "نسبت = اندازه ÷ داده‌ی خام frame (FDRI)." % (len(rows), ", ".join(sorted({r["study"] for r in rows}))), "",
-         "## ۱. نسبت فشرده‌سازی", ""]
+    report(rows, OUT)
+
+
+def report_from_csv(path, out):
+    """Rebuild report.md from a published compressors.csv (no bitstreams needed)."""
+    rows = []
+    for r in lib.read_csv(path):
+        for s in SCHEMES:
+            for k in (s, s + "_ratio"):
+                r[k] = lib.to_float(r.get(k))
+        rows.append(r)
+    report(rows, out)
+
+
+def report(rows, OUT):
+    L = ["# S27 — Compressors from the literature on the real bitstreams of this project (no Vivado)", "",
+         "> `python3 experiments/run.py compressors`. Input: `v_u.bin` (full uncompressed bitstream) of %d runs from studies %s. "
+         "Ratio = size ÷ raw frame data (FDRI)." % (len(rows), ", ".join(sorted({r["study"] for r in rows}))), "",
+         "## 1. Compression ratio", ""]
     tab = []
     for s in SCHEMES[1:]:
         v = sorted(r[s + "_ratio"] for r in rows if r.get(s + "_ratio") is not None)
@@ -67,27 +84,32 @@ def main(args):
             continue
         med = v[len(v) // 2]
         tab.append([s, len(v), lib.pct(v[0], 1), lib.pct(med, 1), lib.pct(lib.mean(v), 1), lib.pct(v[-1], 1)])
-    L += [lib.md_table(["روش", "n", "کمینه", "میانه", "میانگین", "بیشینه"], tab), ""]
-    L += ["## ۲. هر روش نسبت به compression خود Xilinx (MFW)", ""]
+    L += [lib.md_table(["Method", "n", "Min", "Median", "Mean", "Max"], tab), ""]
+    L += ["## 2. Each method relative to Xilinx's own compression (MFW)", ""]
     tab = []
     for s in SCHEMES[1:-1]:
         v = [r[s] / float(r["mfw_actual"]) for r in rows if r.get(s) and r.get("mfw_actual")]
         if v:
             better = sum(1 for x in v if x < 1) / float(len(v))
             tab.append([s, lib.pct(lib.mean(v) - 1, 1), lib.pct(better, 0)])
-    L += [lib.md_table(["روش", "اندازه نسبت به MFW (میانگین)", "سهم اجراهایی که از MFW کوچک‌تر است"], tab), ""]
+    L += [lib.md_table(["Method", "Size relative to MFW (mean)", "Share of runs where it is smaller than MFW"], tab), ""]
     cc = [(lib.to_float(r["m_all_colcr"]), r) for r in rows if lib.to_float(r.get("m_all_colcr"))]
     if len(cc) > 5:
-        L += ["## ۳. همبستگی با جای‌پای فیزیکی (ستون×CR)", ""]
+        L += ["## 3. Correlation with the physical footprint (column×CR)", ""]
         tab = []
         for s in SCHEMES[1:]:
             pairs = [(x, r[s]) for x, r in cc if r.get(s)]
             if len(pairs) > 5:
                 tab.append([s, "%.3f" % lib.pearson([p[0] for p in pairs], [p[1] for p in pairs])])
-        L += [lib.md_table(["روش", "r با ستون×CR"], tab), "",
-              "اگر همبستگی همه‌ی روش‌ها با جای‌پا بالا باشد، floorplan آگاه از پیکربندی مستقل از نوع فشرده‌ساز مفید است.", ""]
-    L += ["## ۴. تفسیر", "",
-          "- MFW فقط frameهای کاملاً صفر یا کاملاً تکراری را حذف می‌کند؛ LZ/BWT آنتروپی داخل frame را هم می‌بینند ولی به decompressor سخت‌افزاری (روی ICAP/PCAP) نیاز دارند (Koch 2009، Qin 2011، Iša 2017).",
-          "- فاصله‌ی `zero_frame_removal` تا `mfw_actual` سهم frameهای تکراری (dedup) را نشان می‌دهد.", ""]
+        L += [lib.md_table(["Method", "r with column×CR"], tab), "",
+              "If all methods correlate strongly with the footprint, configuration-aware floorplanning is useful independently of the compressor.", ""]
+    L += ["## 4. Interpretation", "",
+          "- MFW only removes frames that are completely zero or completely repeated; LZ/BWT also see the entropy inside a frame, but need a hardware decompressor (on ICAP/PCAP) (Koch 2009, Qin 2011, Iša 2017).",
+          "- The gap between `zero_frame_removal` and `mfw_actual` shows the share of repeated frames (dedup).", ""]
     open(os.path.join(OUT, "report.md"), "w").write("\n".join(L))
     print("[compressors] %d bitstreams -> %s" % (len(rows), os.path.relpath(os.path.join(OUT, "report.md"), lib.ROOT)))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "--report":
+        report_from_csv(sys.argv[2], sys.argv[3])

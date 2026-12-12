@@ -1,15 +1,15 @@
-# تحلیل یادگیری ماشین روی نتایج همه‌ی مطالعه‌ها
+# Machine-learning analysis of the results of all studies
 
-> ساخته‌شده با `python3 experiments/run.py ml --target c_ratio`. داده: `dataset.csv` (هر سطر = یک نقطه با variant بدون و با compression).
+> Built with `python3 experiments/run.py ml --target c_ratio`. Data: `dataset.csv` (each row = one point with the variants without and with compression).
 
-- تعداد نقاط: **906** از مطالعه‌های S01, S02, S03, S04, S06, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S21, S22, S23, S24, S25, S26
-- هدف: `c_ratio` (اندازه‌ی فشرده / اندازه‌ی کامل دیوایس)
+- Number of points: **906** from studies S01, S02, S03, S04, S06, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S21, S22, S23, S24, S25, S26
+- Target: `c_ratio` (compressed size / full size of the device)
 
-## ۱. دقت پیش‌بینی
+## 1. Prediction accuracy
 
-`kfold` = اعتبارسنجی متقاطع 5-تایی تصادفی (تکرارهای نزدیک‌به‌هم یک طراحی ممکن است در هر دو طرف باشند)؛ `group-design` = 5-تایی گروهی: همه‌ی نقاط یک طراحی (همان part، top و generics به‌جز SEED) در یک fold؛ `leave-study-out` = مدل روی بقیه‌ی مطالعه‌ها آموزش می‌بیند و روی مطالعه‌ی کنار گذاشته‌شده آزموده می‌شود.
+`kfold` = random 5-fold cross-validation (close replicates of one design may be on both sides); `group-design` = 5-fold grouped: all points of one design (same part, top and generics except SEED) in one fold; `leave-study-out` = the model is trained on the other studies and tested on the study left out.
 
-| ویژگی‌ها | مدل | n | طراحی‌ها | تعداد ویژگی | R² kfold | R² group-design | MAE group-design | R² leave-study-out | MAE leave-study-out |
+| Features | Model | n | Designs | Number of features | R² kfold | R² group-design | MAE group-design | R² leave-study-out | MAE leave-study-out |
 |---|---|---|---|---|---|---|---|---|---|
 | A_synthesis | ridge | 821 | 284 | 7 | 0.602 | 0.580 | 0.0606 | 0.320 | 0.0733 |
 | A_synthesis | random_forest | 821 | 284 | 7 | 0.792 | 0.677 | 0.0529 | 0.676 | 0.0515 |
@@ -27,18 +27,18 @@
 | D_all | random_forest | 808 | 284 | 123 | 0.950 | 0.810 | 0.0354 | 0.819 | 0.0283 |
 | D_all | gradient_boosting | 808 | 284 | 123 | 0.966 | 0.881 | 0.0283 | 0.863 | 0.0270 |
 
-تفسیر:
+Interpretation:
 
-- **A_synthesis** خوب باشد ⇒ می‌شود زمان کانفیگ را قبل از place & route تخمین زد (برای DSE زودهنگام).
-- فاصله‌ی **B@C_rows** تا **C** (روی همان سطرها) ⇒ سهم «جای‌پای فیزیکی» (جایابی و مسیریابی) که utilization نمی‌بیند؛ این همان چیزی است که floorplanning (S10) و AI (S19) از آن استفاده می‌کنند.
-- **D** ⇒ آیا دانستن تنظیمات ابزار، چیزی فراتر از جای‌پا اضافه می‌کند.
-- ویژگی‌های `m_*` در C و D بعد از place و route **همان** پیاده‌سازی اندازه‌گیری می‌شوند و مستقیماً frameهای لمس‌شده را توصیف می‌کنند. پس R² آن‌ها **توضیح** سازوکار است، نه پیش‌بینی پیش از اجرا. فقط A یک تخمین واقعی پیش از place و route است.
+- If **A_synthesis** is good ⇒ the configuration time can be estimated before place & route (for early DSE).
+- The gap between **B@C_rows** and **C** (on the same rows) ⇒ the share of the "physical footprint" (placement and routing) that utilization does not see; this is what floorplanning (S10) and AI (S19) use.
+- **D** ⇒ whether knowing the tool settings adds anything beyond the footprint.
+- The `m_*` features in C and D are measured after place and route of the **same** implementation and directly describe the touched frames. So their R² is an **explanation** of the mechanism, not a prediction before the run. Only A is a real estimate before place and route.
 
-## ۲. اهمیت عوامل (permutation importance)
+## 2. Factor importance (permutation importance)
 
-مدل: بهترین مدلِ مجموعه‌ی **D_all** (`gradient_boosting`، R² = 0.966) — همه‌ی عوامل با هم. افت R² وقتی هر ویژگی در داده‌ی آزمون به‌هم ریخته شود:
+Model: the best model of the **D_all** set (`gradient_boosting`, R² = 0.966) — all factors together. Drop of R² when each feature is shuffled in the test data:
 
-| رتبه | ویژگی | افت R² |
+| Rank | Feature | R² drop |
 |---|---|---|
 | 1 | m_place_colcr | 0.5690 |
 | 2 | ff_pct | 0.2379 |
@@ -61,8 +61,8 @@
 | 19 | m_lut6 | 0.0028 |
 | 20 | m_route_cols | 0.0021 |
 
-## ۳. محدودیت‌ها
+## 3. Limitations
 
-- داده از چند دیوایس و چند RTL مصنوعی/واقعی است؛ تعمیم به دیوایس یا خانواده‌ی دیگر را فقط ستون leave-study-out نشان می‌دهد.
-- اهمیت permutation بین ویژگی‌های همبسته تقسیم می‌شود (مثلاً `m_all_colcr` و `m_route_colcr`).
+- The data come from several devices and several synthetic/real RTLs; only the leave-study-out column shows generalization to another device or family.
+- Permutation importance is split between correlated features (for example `m_all_colcr` and `m_route_colcr`).
 

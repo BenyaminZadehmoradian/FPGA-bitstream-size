@@ -1,66 +1,66 @@
-# S18 — طراحی آزمایش تصادفی روی همه‌ی عوامل با هم (+ تکرار برای نویز) — داده‌ی یادگیری ماشین
+# S18 — Random design of experiments over all factors together (+ replicates for noise) — machine-learning data
 
-> این گزارش به‌طور خودکار از `results/results.csv` همین مطالعه ساخته شده است (`python3 experiments/run.py report S18`). هیچ داده‌ای از مطالعه‌های دیگر خوانده نشده است.
+> This report is generated automatically from `results/results.csv` of this study (`python3 experiments/run.py report S18`). No data from other studies is read.
 
-## ۱. تعریف مطالعه
+## 1. Study definition
 
-**سؤال:** وقتی همه‌ی عوامل (RTL، سنتز، پیاده‌سازی، قید کلاک، floorplan) با هم تغییر کنند، کدام‌ها بیشترین سهم را در اندازه‌ی فشرده دارند؟ یک مدل یادگیری ماشین با داده‌های قبل از تولید بیت‌استریم چقدر دقیق آن را پیش‌بینی می‌کند؟ کف نویز (همان پیکربندی، RTL هم‌اندازه با seed دیگر) چقدر است؟
+**Question:** When all factors (RTL, synthesis, implementation, clock constraint, floorplan) change together, which have the largest share in the compressed size? How accurately does a machine-learning model predict it from data available before bitstream generation? What is the noise floor (same configuration, same-size RTL with another seed)?
 
-**فرضیه‌ها:**
+**Hypotheses:**
 
-- H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.
-- H2: کف نویز (CV دوازده تکرار با SEED متفاوت) زیر ۱٪ است.
-- H3: منابع (LUT/FF/BRAM/DSP) بیش از ۸۰٪ واریانس اندازه‌ی فشرده را توضیح می‌دهند (R² مدل خطی).
-- H4: افزودن ویژگی‌های جای‌پا (ستون×CR) و تنظیمات پیاده‌سازی، خطای پیش‌بینی را به‌طور معنادار کم می‌کند (در `run.py ml`).
+- H1: The uncompressed size is constant at all points.
+- H2: The noise floor (CV of twelve replicates with different SEED) is below 1%.
+- H3: Resources (LUT/FF/BRAM/DSP) explain more than 80% of the variance of the compressed size (R² of a linear model).
+- H4: Adding footprint features (column×CR) and implementation settings significantly reduces the prediction error (in `run.py ml`).
 
-**متغیر مستقل:** نمونه‌ی تصادفی (seed ثابت ۲۰۲۶) از: LANES، HETERO، MULT_LANES، NBRAM و محتوای آن، MEM_N/MEM_STYLE، SR_N، SEED، directive سنتز، opt، power_opt، place، phys_opt، route، دوره‌ی کلاک، pblock (fill، ارتفاع، هم‌ترازی).
+**Independent variable:** Random sample (fixed seed 2026) of: LANES, HETERO, MULT_LANES, NBRAM and its content, MEM_N/MEM_STYLE, SR_N, SEED, synthesis directive, opt, power_opt, place, phys_opt, route, clock period, pblock (fill, height, alignment).
 
-**متغیرهای ثابت (کنترل):** دیوایس (xc7a35t)، Vivado، گزینه‌های bitstream.
+**Fixed (controlled) variables:** Device (xc7a35t), Vivado, bitstream options.
 
-**خروجی‌های اندازه‌گیری‌شده:** همه‌ی ستون‌ها: منابع، WNS/TNS، توان، ستون×CR جایابی/مسیریابی، frame غیرصفر، اندازه‌ی بدون/با compression.
+**Measured outputs:** All columns: resources, WNS/TNS, power, placement/routing column×CR, non-zero frames, size without/with compression.
 
-## ۲. محیط اجرا
+## 2. Run environment
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| نسخه‌ی Vivado | 2025.2.1 |
-| سیستم‌عامل | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
-| CPU / RAM | 16 هسته / 91.7 GB |
-| commit مخزن | 953a4eb |
-| شروع / پایان | 2026-10-28T11:02:27 / 2026-10-28T16:46:55 |
-| نقاط اجراشده (موفق/کل) | 170 / 172 |
+| Vivado version | 2025.2.1 |
+| Operating system | Linux-7.0.0-38-generic-x86_64-with-glibc2.43 |
+| CPU / RAM | 16 cores / 91.7 GB |
+| Repository commit | 953a4eb |
+| Start / end | 2026-10-28T11:02:27 / 2026-10-28T16:46:55 |
+| Points run (successful/total) | 170 / 172 |
 
-## ۳. نتایج
+## 3. Results
 
-- نقاط موفق DoE: 158 از 160؛ تکرارهای نویز: 12
+- Successful DoE points: 158 of 160; noise replicates: 12
 
-- اندازه‌ی فشرده: کمینه 334,772، بیشینه 1,383,760، میانگین 836,033 B
+- Compressed size: min 334,772, max 1,383,760, mean 836,033 B
 
-| پیش‌بین | r با اندازه‌ی فشرده | n |
+| Predictor | r with compressed size | n |
 |---|---|---|
 | LUT | 0.749 | 158 |
 | FF | 0.724 | 158 |
 | BRAM | -0.065 | 158 |
 | DSP | 0.131 | 158 |
-| frame غیرصفر | 0.999 | 158 |
-| ستون×CR جایابی | 0.976 | 158 |
-| ستون×CR مسیریابی | 0.971 | 158 |
-| ستون×CR کل | 0.971 | 158 |
+| Non-zero frames | 0.999 | 158 |
+| Placement column×CR | 0.976 | 158 |
+| Routing column×CR | 0.971 | 158 |
+| Total column×CR | 0.971 | 158 |
 | WNS | -0.093 | 121 |
-| توان | 0.214 | 158 |
+| Power | 0.214 | 158 |
 
-## ۴. بررسی فرضیه‌ها
+## 4. Hypothesis checks
 
 - **H1**: ✅ (2,192,012)
-- **H2** کف نویز: CV = 18.64%، بازه = 68.27% (n = 12) → ❌
-- **H3** R² مدل خطی (LUT، FF، BRAM، DSP) = 0.566 → ❌؛ ضرایب (B به ازای هر واحد): LUT 55.4، FF 10.4، BRAM -853، DSP 556
-- **H4**: با `python3 experiments/run.py ml` بررسی می‌شود (`experiments/ml/results/report.md`).
+- **H2** noise floor: CV = 18.64%, range = 68.27% (n = 12) → ❌
+- **H3** R² of the linear model (LUT, FF, BRAM, DSP) = 0.566 → ❌; coefficients (B per unit): LUT 55.4, FF 10.4, BRAM -853, DSP 556
+- **H4**: checked with `python3 experiments/run.py ml` (`experiments/ml/results/report.md`).
 
-## پیوست: خطاها و اجراهای ناموفق
+## Appendix: errors and failed runs
 
-این نقاط در تحلیل بالا شرکت داده نشده‌اند. لاگ کامل: `work/<study>/<point>/vivado.log`.
+These points are not included in the analysis above. Full log: `work/<study>/<point>/vivado.log`.
 
-| نقطه | variant | وضعیت | پیام |
+| Point | variant | Status | Message |
 |---|---|---|---|
 | doe_070 |  | FAILED | pblock: device too small for fill=0.5 rows_cr=2 x0_frac=0.0 |
 | doe_111 |  | FAILED | pblock: device too small for fill=0.9 rows_cr=1 x0_frac=0.0 |

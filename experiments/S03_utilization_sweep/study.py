@@ -4,19 +4,19 @@ from studylib import build_point, header, failures, by_point, verdict, pick, res
 
 META = {
     "id": "S03",
-    "title": "جاروب مصرف منابع: compression در برابر utilization و تنوع محتوا",
+    "title": "Resource-usage sweep: compression against utilization and content diversity",
     "flow": "build",
-    "question": "اندازه‌ی بیت‌استریم فشرده چگونه با درصد استفاده از منابع تغییر می‌کند؟ و آیا تکرار منطقِ یکسان (همگن) نسبت به منطق ناهمگن فشرده‌تر می‌شود (یافته‌ی Iša 2017)؟",
+    "question": "How does the compressed bitstream size change with the percentage of resources used? And does repeating identical (homogeneous) logic compress better than heterogeneous logic (finding of Iša 2017)?",
     "hypotheses": [
-        "H1: اندازه‌ی غیرفشرده در همه‌ی نقاط ثابت است.",
-        "H2: اندازه‌ی فشرده (MFW خود Xilinx) با utilization به‌طور یکنوا رشد می‌کند و همبستگی قوی دارد (r > 0.9).",
-        "H3: نسبت gzip روی داده‌ی FDRI هم با utilization همبستگی قوی دارد (Yan 2017: r ≈ 0.98).",
-        "H4: در utilization برابر، طراحی همگن (lane‌های یکسان) فشرده‌تر از طراحی ناهمگن است.",
-        "H5: compression خود Xilinx در utilization بالا اشباع می‌شود (نزدیک ۱۰۰٪ اندازه‌ی اصلی).",
+        "H1: The uncompressed size is constant at all points.",
+        "H2: The compressed size (Xilinx's own MFW) grows monotonically with utilization and is strongly correlated with it (r > 0.9).",
+        "H3: The gzip ratio on the FDRI data is also strongly correlated with utilization (Yan 2017: r ≈ 0.98).",
+        "H4: At equal utilization, a homogeneous design (identical lanes) compresses better than a heterogeneous design.",
+        "H5: Xilinx's own compression saturates at high utilization (close to 100% of the original size).",
     ],
-    "independent": "تعداد lane (۰ تا حدود ۸۰٪ LUT) × سبک (همگن / ناهمگن).",
-    "controls": "دیوایس (xc7a100t یا جایگزین)، Vivado، directiveها، نبودِ BRAM و DSP.",
-    "measured": "LUT٪، اندازه‌ی بدون/با compression، frame غیرصفر/یکتا، gzip، xz.",
+    "independent": "Number of lanes (0 to about 80% LUT) × style (homogeneous / heterogeneous).",
+    "controls": "Device (xc7a100t or substitute), Vivado, directives, no BRAM and no DSP.",
+    "measured": "LUT%, size without/with compression, non-zero/unique frames, gzip, xz.",
 }
 
 DEVICES = ["xc7a100t", "xc7a75t", "xc7a50t", "xc7a35t", "xc7z020"]
@@ -56,12 +56,12 @@ def report(rows, env):
             lib.pct(x["cb"] / x["ub"]) if x["cb"] else "—", lib.pct(x["nz"]), lib.pct(x["uq"]),
             lib.pct(x["gz"]), lib.pct(x["xz"])] for x in recs]
     part = next((r["part"] for r in rows if r.get("part")), "—")
-    L += ["## ۳. نتایج", "", "دیوایس: `%s`" % part, "",
-          lib.md_table(["نقطه", "lane", "LUT", "بدون comp. (B)", "با comp. (B)", "نسبت MFW",
-                        "frame غیرصفر", "frame یکتا", "gzip", "xz"], tab), ""]
-    L += ["## ۴. بررسی فرضیه‌ها", ""]
+    L += ["## 3. Results", "", "Device: `%s`" % part, "",
+          lib.md_table(["Point", "Lanes", "LUT", "Uncompressed (B)", "Compressed (B)", "MFW ratio",
+                        "Non-zero frames", "Unique frames", "gzip", "xz"], tab), ""]
+    L += ["## 4. Hypothesis checks", ""]
     h1 = len({x["ub"] for x in recs}) == 1 if len(recs) > 1 else None
-    L.append("**H1 – اندازه‌ی غیرفشرده ثابت:** %s" % verdict(h1))
+    L.append("**H1 – constant uncompressed size:** %s" % verdict(h1))
     L.append("")
     for style in ("homo", "hetero"):
         s = [x for x in recs if x["style"] == style and x["cb"]]
@@ -71,19 +71,19 @@ def report(rows, env):
         r_gz = lib.pearson([x["lut"] for x in s], [x["gz"] for x in s])
         f_gz = lib.linfit([x["lut"] for x in s], [x["gz"] for x in s])
         f_mfw = lib.linfit([x["lut"] for x in s], [x["cb"] / x["ub"] for x in s])
-        L.append("**سبک %s:**" % ("همگن" if style == "homo" else "ناهمگن"))
+        L.append("**Style %s:**" % ("homogeneous" if style == "homo" else "heterogeneous"))
         L.append("")
-        L.append("- H2: r(LUT٪، نسبت MFW) = %s → %s" % ("%.3f" % r_mfw if r_mfw is not None else "—",
+        L.append("- H2: r(LUT%%, MFW ratio) = %s → %s" % ("%.3f" % r_mfw if r_mfw is not None else "—",
                                                     verdict(r_mfw is not None and r_mfw > 0.9) if r_mfw is not None else verdict(None)))
         if f_mfw:
-            L.append("  - برازش: نسبت ≈ %.3f + %.4f × LUT٪ (R² = %.3f)" % f_mfw)
-        L.append("- H3: r(LUT٪، gzip) = %s → %s" % ("%.3f" % r_gz if r_gz is not None else "—",
+            L.append("  - Fit: ratio ≈ %.3f + %.4f × LUT%% (R² = %.3f)" % f_mfw)
+        L.append("- H3: r(LUT%%, gzip) = %s → %s" % ("%.3f" % r_gz if r_gz is not None else "—",
                                                 verdict(r_gz is not None and r_gz > 0.9) if r_gz is not None else verdict(None)))
         if f_gz:
-            L.append("  - برازش: gzip ≈ %.3f + %.4f × LUT٪ (R² = %.3f). مقایسه: Yan 2017 روی Zynq: ۰.۰۰۵ + ۰.۰۰۲۳ × LUT٪." % f_gz)
+            L.append("  - Fit: gzip ≈ %.3f + %.4f × LUT%% (R² = %.3f). Comparison: Yan 2017 on Zynq: 0.005 + 0.0023 × LUT%%." % f_gz)
         top = max(s, key=lambda x: x["lut"] or 0)
-        L.append("- H5: در بیشترین utilization (%.1f%% LUT) نسبت MFW = %s → %s" % (
-            top["lut"] or 0, lib.pct(top["cb"] / top["ub"]), "اشباع" if top["cb"] / top["ub"] > 0.9 else "هنوز اشباع نشده"))
+        L.append("- H5: at the highest utilization (%.1f%% LUT) the MFW ratio = %s → %s" % (
+            top["lut"] or 0, lib.pct(top["cb"] / top["ub"]), "saturated" if top["cb"] / top["ub"] > 0.9 else "not yet saturated"))
         L.append("")
     # H4 - matched points
     het = {round(x["lut"] or 0): x for x in recs if x["style"] == "hetero" and x["cb"]}
@@ -98,12 +98,12 @@ def report(rows, env):
         # verdict on the bitstream's own compressor (MFW); gzip shown as a second view (review Q9)
         h4 = sum(1 for d in diff if d > 0) > len(diff) / 2
         h4g = sum(1 for d in gdiff if d > 0) > len(gdiff) / 2
-        L.append("**H4 – همگن فشرده‌تر از ناهمگن:** با MFW (فشرده‌ساز خود بیت‌استریم) %s؛ با gzip %s" % (verdict(h4), verdict(h4g)))
-        L += ["", lib.md_table(["LUT٪ همگن", "LUT٪ ناهمگن", "MFW همگن", "MFW ناهمگن", "gzip همگن", "gzip ناهمگن"],
+        L.append("**H4 – homogeneous compresses better than heterogeneous:** with MFW (the bitstream's own compressor) %s; with gzip %s" % (verdict(h4), verdict(h4g)))
+        L += ["", lib.md_table(["LUT% homo.", "LUT% hetero.", "MFW homo.", "MFW hetero.", "gzip homo.", "gzip hetero."],
                                [[lib.fnum(o["lut"], 1), lib.fnum(h["lut"], 1), lib.pct(o["cb"] / o["ub"]),
                                  lib.pct(h["cb"] / h["ub"]), lib.pct(o["gz"]), lib.pct(h["gz"])] for o, h in pairs]),
-              "", "- میانگین اختلاف (ناهمگن − همگن): MFW %s، gzip %s" % (lib.pct(lib.mean(diff), 2), lib.pct(lib.mean(gdiff), 2)), ""]
-    L += ["## ۵. جمع‌بندی", "",
-          "- این مطالعه تعیین می‌کند utilization تا چه حد پیش‌بین اندازه‌ی فشرده است، و اثر «تنوع محتوا» را جدا از «مقدار منابع» نشان می‌دهد.",
-          "- اگر H4 تأیید شود، توضیح Iša (تکرار IP → فشرده‌سازی بهتر) روی یک دیوایس کنترل‌شده هم دیده می‌شود.", ""]
+              "", "- Mean difference (hetero. − homo.): MFW %s, gzip %s" % (lib.pct(lib.mean(diff), 2), lib.pct(lib.mean(gdiff), 2)), ""]
+    L += ["## 5. Summary", "",
+          "- This study determines how well utilization predicts the compressed size, and separates the effect of \"content diversity\" from \"amount of resources\".",
+          "- If H4 holds, Iša's explanation (repeated IP → better compression) is also seen on a controlled device.", ""]
     return "\n".join(L + failures(rows))
