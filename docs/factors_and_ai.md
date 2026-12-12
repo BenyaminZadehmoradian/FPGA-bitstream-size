@@ -1,116 +1,116 @@
-# نقشه‌ی همه‌ی عوامل مؤثر و نقش هوش مصنوعی
+# Map of all influencing factors and the role of AI
 
-این سند دو سؤال را جواب می‌دهد:
+This document answers two questions:
 
-1. چه عواملی ممکن است اندازه‌ی بیت‌استریم و زمان کانفیگ را تغییر دهند، و کدام مطالعه هر کدام را می‌سنجد؟
-2. هوش مصنوعی کجا کمک می‌کند و کجا نه؟
+1. Which factors may change the bitstream size and the configuration time, and which study measures each of them?
+2. Where does AI help, and where not?
 
-## ۱. سازوکار: چرا یک عامل می‌تواند اثر داشته باشد؟
+## 1. Mechanism: why can a factor have an effect?
 
-از S01 تا S08 سه قاعده به دست آمد:
+S01 to S08 gave three rules:
 
-- **بیت‌استریم کامل بدون compression** فقط به دای بستگی دارد: frame × کلمه‌ی frame + سربار.
-  - هیچ عامل طراحی یا پیاده‌سازی آن را تغییر نمی‌دهد؛ فقط چند گزینه‌ی bitstream (PERFRAMECRC و DEBUG) این کار را می‌کنند.
-- **بیت‌استریم فشرده (MFW)** یک کف ثابت دارد (حدود ۹٪ در 7-series) به‌اضافه‌ی سهمی برای frameهای غیرصفر و غیرتکراری (در S01 همبستگی r = 1.00).
-  - پس هر عاملی که **تعداد frameهای لمس‌شده** را عوض کند، روی اندازه‌ی فشرده اثر دارد. این شامل جایابی، مسیریابی، منابع، I/O و کلاک است.
-- **زمان کانفیگ** برابر است با `TPL + bits / (width × f)`.
-  - `TPL` ثابت است و کسر دوم با اندازه‌ی فشرده متناسب است. نتیجه‌ی S08 همین را تأیید می‌کند.
+- **The full bitstream without compression** depends only on the die: frames × words per frame + overhead.
+  - No design or implementation factor changes it; only a few bitstream options (PERFRAMECRC and DEBUG) do.
+- **The compressed bitstream (MFW)** has a fixed floor (about 9% on 7-series) plus a share for the non-zero, non-repeated frames (correlation r = 1.00 in S01).
+  - So any factor that changes **the number of touched frames** affects the compressed size. This includes placement, routing, resources, I/O and clocks.
+- **The configuration time** is `TPL + bits / (width × f)`.
+  - `TPL` is fixed and the second term is proportional to the compressed size. The result of S08 confirms this.
 
-بنابراین برای اندازه‌ی فشرده، سؤال درست این نیست که «RTL چقدر بزرگ است»، بلکه این است که «پیکربندی چند (ستون × ردیف clock region) را لمس می‌کند». برای همین همه‌ی مطالعه‌های جدید این جای‌پا را مستقیم اندازه می‌گیرند:
+So for the compressed size the right question is not "how big is the RTL" but "how many (column × clock-region row) does the configuration touch". That is why all new studies measure this footprint directly:
 
-- `m_place_colcr`: ستون × CR که جایابی لمس می‌کند.
-- `m_route_colcr`: ستون × CR که مسیریابی لمس می‌کند.
-- `m_all_colcr`: اجتماع این دو.
+- `m_place_colcr`: column × CR touched by placement.
+- `m_route_colcr`: column × CR touched by routing.
+- `m_all_colcr`: the union of the two.
 
-## ۲. نقشه‌ی عوامل
+## 2. Map of the factors
 
-| گروه | عامل | مطالعه |
+| Group | Factor | Study |
 |---|---|---|
-| دیوایس | دای، خانواده، تعداد frame | S02 |
-| دیوایس | پکیج | S02 |
-| دیوایس | درجه‌ی سرعت، دما، ولتاژ (L)، نسخه‌ی خودرویی (xa) و نظامی (xq) | **S17** |
-| RTL | مقدار منطق (LUT/FF) | S01, S03 |
-| RTL | تنوع محتوا (همگن/ناهمگن) | S03 |
-| RTL | محتوای BRAM | S04 |
-| RTL | IP واقعی، پیکربندی آن، تکثیر و ترکیب | **S14** |
-| RTL | سبک پیاده‌سازی: BRAM یا LUTRAM یا FF؛ DSP یا LUT؛ SRL یا FF | **S15** |
-| RTL | تعداد پایه‌ی I/O | **S16** |
-| RTL | تعداد دامنه‌ی کلاک، BUFG، MMCM | **S16** |
-| قید | دوره‌ی کلاک (فشار timing) | **S13** |
-| قید | IOSTANDARD، DRIVE، SLEW، PULLTYPE، IOB | **S16** |
-| قید | floorplan: مساحت، شکل، هم‌ترازی با ردیف frame، محل، CONTAIN_ROUTING | **S10** |
-| سنتز | همه‌ی گزینه‌های `synth_design` (۳۷ مورد) | **S11** |
-| پیاده‌سازی | opt_design (۸ directive و حالت بدون opt) | **S12** |
-| پیاده‌سازی | power_opt_design قبل و بعد از place | **S12** |
-| پیاده‌سازی | place_design: همه‌ی directiveها، `-no_timing_driven`، و `Auto_1..3` (ML خود Vivado) | S06, **S12** |
-| پیاده‌سازی | phys_opt_design (۹ directive) و phys_opt بعد از route | **S12** |
-| پیاده‌سازی | route_design: همه‌ی directiveها و `-no_timing_driven` | **S12** |
-| پیاده‌سازی | نویز: همان پیکربندی با RTL هم‌اندازه و seed دیگر | S06, **S18** |
-| bitstream | گزینه‌های انتخابی | S05 |
-| bitstream | **همه‌ی** خواص `BITSTREAM.*` و `CONFIG_*` با همه‌ی مقادیر مجاز؛ فهرست را خود Vivado می‌دهد | **S21** |
-| bitstream | حالت و پهنای رابط کانفیگ، CONFIGRATE | S08 |
-| bitstream | UNUSEDPIN | **S16** |
-| partial | اندازه‌ی pblock در برابر محتوای RM | S07 |
-| partial | ارتفاع و هم‌ترازی pblock، compression، RESET_AFTER_RECONFIG | **S20** |
-| همه با هم | نمونه‌ی تصادفی ۱۶۰ نقطه‌ای از همه‌ی عوامل (برای ML) | **S18** |
-| همه با هم | جست‌وجوی هوشمند در برابر تصادفی | **S19** |
-| سخت‌افزار | زمان واقعی برنامه‌ریزی روی برد | S09 |
+| Device | Die, family, number of frames | S02 |
+| Device | Package | S02 |
+| Device | Speed grade, temperature, voltage (L), automotive (xa) and defense (xq) versions | **S17** |
+| RTL | Amount of logic (LUT/FF) | S01, S03 |
+| RTL | Content diversity (homogeneous/heterogeneous) | S03 |
+| RTL | BRAM content | S04 |
+| RTL | Real IP, its configuration, replication and combination | **S14** |
+| RTL | Implementation style: BRAM or LUTRAM or FF; DSP or LUT; SRL or FF | **S15** |
+| RTL | Number of I/O pins | **S16** |
+| RTL | Number of clock domains, BUFG, MMCM | **S16** |
+| Constraint | Clock period (timing pressure) | **S13** |
+| Constraint | IOSTANDARD, DRIVE, SLEW, PULLTYPE, IOB | **S16** |
+| Constraint | Floorplan: area, shape, alignment with the frame rows, location, CONTAIN_ROUTING | **S10** |
+| Synthesis | All `synth_design` options (37 items) | **S11** |
+| Implementation | opt_design (8 directives and no opt) | **S12** |
+| Implementation | power_opt_design before and after place | **S12** |
+| Implementation | place_design: all directives, `-no_timing_driven`, and `Auto_1..3` (Vivado's own ML) | S06, **S12** |
+| Implementation | phys_opt_design (9 directives) and phys_opt after route | **S12** |
+| Implementation | route_design: all directives and `-no_timing_driven` | **S12** |
+| Implementation | Noise: the same configuration with a same-size RTL and another seed | S06, **S18** |
+| Bitstream | Selected options | S05 |
+| Bitstream | **All** `BITSTREAM.*` and `CONFIG_*` properties with all allowed values; the list comes from Vivado itself | **S21** |
+| Bitstream | Configuration interface mode and width, CONFIGRATE | S08 |
+| Bitstream | UNUSEDPIN | **S16** |
+| Partial | pblock size against RM content | S07 |
+| Partial | pblock height and alignment, compression, RESET_AFTER_RECONFIG | **S20** |
+| All together | Random sample of 160 points over all factors (for ML) | **S18** |
+| All together | Smart search against random | **S19** |
+| Hardware | Real programming time on a board | S09 |
 
-### عواملی که عمداً بیرون مانده‌اند
+### Factors left out on purpose
 
-- **نسخه‌ی Vivado:**
-  - S02 نشان داد اندازه‌ی غیرفشرده بین PlanAhead 2014 و Vivado 2025 یکی است.
-  - اگر نسخه‌ی دیگری (مثلاً 2024.2) نصب کنید، همین مطالعه‌ها را می‌توان با `BITSTREAM_WORK` جدا اجرا و مقایسه کرد.
-- **Versal (فایل PDI):**
-  - flow آن (CIPS و NoC و `write_device_image`) کاملاً متفاوت است و یک طراحی فقط-PL بدون block design ساخته نمی‌شود.
-  - اگر لازم شد، مطالعه‌ی جدا می‌خواهد.
-- **رمزنگاری با کلید واقعی و احراز هویت:**
-  - S21 هر مقداری را که Vivado مجاز بداند امتحان می‌کند.
-  - تولید و مدیریت کلید در این پروژه نیست.
-- **انرژی و دما هنگام کانفیگ:**
-  - به برد و اندازه‌گیری جریان نیاز دارد (S09 زمان را می‌سنجد).
-  - طبق ادبیات (Qian 2026، Liu 2010)، توان هنگام کانفیگ تقریباً ثابت است، پس انرژی ≈ توان × زمان.
+- **Vivado version:**
+  - S02 showed that the uncompressed size is the same in PlanAhead 2014 and Vivado 2025.
+  - If you install another version (for example 2024.2), the same studies can be run separately with `BITSTREAM_WORK` and compared.
+- **Versal (PDI file):**
+  - Its flow (CIPS and NoC and `write_device_image`) is completely different, and a PL-only design without a block design cannot be built.
+  - If needed, it requires a separate study.
+- **Encryption with a real key and authentication:**
+  - S21 tries every value that Vivado allows.
+  - Key generation and management are not part of this project.
+- **Energy and temperature during configuration:**
+  - They need a board and current measurement (S09 measures time).
+  - According to the literature (Qian 2026, Liu 2010), the power during configuration is about constant, so energy ≈ power × time. See also [`config_time_energy_simulation.md`](config_time_energy_simulation.md).
 
-## ۳. هوش مصنوعی کمک می‌کند؟
+## 3. Does AI help?
 
-### جاهایی که کمک **می‌کند**
+### Where it **does** help
 
-1. **مدل جانشین برای بهینه‌سازی (S19).**
-   - هر اجرای Vivado چند دقیقه طول می‌کشد و فضای تنظیمات میلیون‌ها ترکیب دارد.
-   - یک random forest روی نتایج قبلی یاد می‌گیرد کدام ترکیب‌ها احتمالاً بیت‌استریم کوچک‌تری با timing برآورده می‌دهند.
-   - بعد فقط امیدوارکننده‌ترین‌ها اجرا می‌شوند.
-   - S19 این روش را با **همان بودجه** با جست‌وجوی تصادفی و با پیکربندی پیش‌فرض مقایسه می‌کند. این پاسخ تجربی به سؤال است، نه ادعا.
-2. **پیش‌بینی زودهنگام (`run.py ml`).**
-   - می‌سنجد که اندازه‌ی فشرده (و در نتیجه زمان کانفیگ) را چقدر دقیق می‌شود قبل از place & route و فقط از netlist سنتز پیش‌بینی کرد.
-   - این در جست‌وجوی فضای طراحی (DSE) و در سیستم‌هایی که زمان بازپیکربندی را زمان‌بندی می‌کنند مفید است.
-3. **تفسیر: کدام عامل مهم است؟**
-   - permutation importance روی مدلی که همه‌ی عوامل را می‌بیند، سهم هر عامل را رتبه‌بندی می‌کند.
-   - مدل به‌صورت leave-one-study-out هم آزموده می‌شود تا تعمیم آن به طراحی‌های دیده‌نشده معلوم شود.
-4. **ML داخل خود Vivado.**
-   - directiveهای `Auto_1..3` در place_design (فقط UltraScale+ و جدیدتر) استراتژی را با مدل ML انتخاب می‌کنند.
-   - S12 اثر آن‌ها را روی اندازه‌ی بیت‌استریم می‌سنجد.
+1. **Surrogate model for optimization (S19).**
+   - Each Vivado run takes several minutes and the settings space has millions of combinations.
+   - A random forest learns from previous results which combinations are likely to give a smaller bitstream with timing met.
+   - Then only the most promising ones are run.
+   - S19 compares this method with random search and the default configuration at the **same budget**. This is an empirical answer to the question, not a claim.
+2. **Early prediction (`run.py ml`).**
+   - It measures how accurately the compressed size (and therefore the configuration time) can be predicted before place & route from the synthesis netlist only.
+   - This is useful in design-space exploration (DSE) and in systems that schedule reconfiguration time.
+3. **Interpretation: which factor matters?**
+   - Permutation importance on a model that sees all factors ranks the share of each factor.
+   - The model is also tested leave-one-study-out to show its generalization to unseen designs.
+4. **ML inside Vivado itself.**
+   - The `Auto_1..3` directives of place_design (UltraScale+ and newer only) choose the strategy with an ML model.
+   - S12 measures their effect on the bitstream size.
 
-### جاهایی که کمک **نمی‌کند**
+### Where it does **not** help
 
-- **پیش‌بینی اندازه بعد از route:**
-  - `write_bitstream` چند ثانیه طول می‌کشد، پس پیش‌بینی آن در این نقطه ارزش عملی ندارد.
-  - ارزش در پیش‌بینیِ **قبل** از اجرای گران است.
-- **فشرده‌سازی بهتر با یادگیری عمیق:**
-  - decompressor داخل منطق کانفیگ FPGA ثابت است و فقط MFW را می‌فهمد.
-  - یک فشرده‌ساز یادگرفته‌شده فقط برای partial و با یک loader سفارشی روی ICAP قابل استفاده است. آن پروژه‌ی دیگری است و ادبیات خودش را دارد.
-- **مدل‌های زبانی (LLM):**
-  - برای نوشتن اسکریپت و مرور ادبیات مفیدند.
-  - برای پیش‌بینی عددی یا بهینه‌سازی این مسئله نه؛ داده‌ی عددی و مدل آماری کار را بهتر انجام می‌دهند.
-- **جایابی کامل با یادگیری تقویتی (مثل جایابی تراشه):**
-  - به دسترسی به placer نیاز دارد که Vivado نمی‌دهد.
-  - نسخه‌ی عملی آن همین جست‌وجوی هوشمند روی قیدها (pblock) و directiveهاست، یعنی S19.
+- **Predicting the size after route:**
+  - `write_bitstream` takes a few seconds, so predicting it at this point has no practical value.
+  - The value is in predicting **before** the expensive run.
+- **Better compression with deep learning:**
+  - The decompressor inside the FPGA configuration logic is fixed and understands only MFW.
+  - A learned compressor can only be used for partials with a custom loader on ICAP. That is a different project with its own literature.
+- **Language models (LLMs):**
+  - They are useful for writing scripts and reviewing the literature.
+  - Not for numeric prediction or optimization of this problem; numeric data and a statistical model do the job better.
+- **Full placement with reinforcement learning (as in chip placement):**
+  - It needs access to the placer, which Vivado does not give.
+  - Its practical version is exactly the smart search over constraints (pblock) and directives, i.e. S19.
 
-### معیار موفقیت
+### Success criterion
 
-AI را **مفید** می‌دانیم اگر سه شرط برقرار باشد:
+We consider AI **useful** if three conditions hold:
 
-1. در S19 بهترین نتیجه‌ی AI با بودجه‌ی برابر کوچک‌تر از تصادفی باشد و زودتر به آن برسد.
-2. پیکربندی برنده قابل تفسیر باشد و با S10 تا S12 بخواند.
-3. در `run.py ml`، مجموعه‌ی ویژگی **C** (با جای‌پا) روی همان سطرها خطای کمتری از **B** (فقط utilization) داشته باشد.
+1. In S19 the best AI result at an equal budget is smaller than random and is reached sooner.
+2. The winning configuration is interpretable and agrees with S10 to S12.
+3. In `run.py ml`, feature set **C** (with footprint) has a lower error than **B** (utilization only) on the same rows.
 
-اگر هیچ‌کدام برقرار نباشد، نتیجه‌ی منفی هم قابل گزارش است: «عوامل ساده (utilization) کافی‌اند».
+If none holds, a negative result is also reportable: "simple factors (utilization) are enough".

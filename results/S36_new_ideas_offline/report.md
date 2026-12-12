@@ -37,7 +37,7 @@ Stage 1 = full bitstream with an empty (blank) reconfigurable partition; stage 2
 
 - Stage 1 re-packed (skip_zero): 76296 B = 22.5 % of Vivado's full file with the module (339004 B).
 - Stage 2 (Vivado partial of the module): 156168 B; stage 1 + stage 2 = 232464 B.
-- The static part of this S20 design is small (a counter and the DFX interface); a real "mission-critical" stage 1 is larger. A study with real static logic (S37) is planned, not built yet.
+- The static part of this S20 design is small (a counter and the DFX interface); a real "mission-critical" stage 1 is larger. A study with real static logic is planned (not built yet; S37 is now the SIM_CONFIGE2 study).
 
 ## Idea 25 — CONTAIN_ROUTING first, cafe's floorplan as fallback (S28 ablation)
 

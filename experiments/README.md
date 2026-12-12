@@ -1,140 +1,140 @@
-# آزمایش‌های Vivado: اندازه‌ی بیت‌استریم و زمان کانفیگ
+# Vivado experiments: bitstream size and configuration time
 
-این پوشه ۲۶ مطالعه‌ی **مستقل** (S01 تا S26) دارد که ادعاهای بخش تحلیل (`docs/analysis.md`) را روی Vivado خود شما می‌آزمایند. S27 (`run.py compressors`) بدون Vivado روی بیت‌استریم‌های تولیدشده اجرا می‌شود و S28 ارزیابی فریم‌ورک cafe است (`cafe/eval/evaluate.py`).
+This folder has 26 **independent** studies (S01 to S26) that test the claims of the analysis (`docs/analysis.md`) on your own Vivado. S27 (`run.py compressors`) runs without Vivado on the generated bitstreams, and S28 is the evaluation of the cafe framework (`cafe/eval/evaluate.py`).
 
-- S01 تا S09: پرسش‌های اصلی.
-- S10 تا S21: همه‌ی عوامل پیاده‌سازی، به‌علاوه‌ی یک مطالعه‌ی هوش مصنوعی (S19).
-- S22 تا S26: تکرار مطالعه‌ی AI، floorplan در برابر utilization، نویز با floorplan، نسخه‌های طراحی و محل پایه‌ها.
-- نتایج منتشرشده در [`results/`](../results/) هستند و جمع‌بندی همه در [`results/SUMMARY.md`](../results/SUMMARY.md).
-- نقشه‌ی کامل عوامل و نقش AI: [`docs/factors_and_ai.md`](../docs/factors_and_ai.md).
+- S01 to S09: the main questions.
+- S10 to S21: all implementation factors, plus an AI study (S19).
+- S22 to S26: replication of the AI study, floorplan against utilization, noise with a floorplan, design versions and pin location.
+- Published results are in [`results/`](../results/), and the summary of all of them is in [`results/SUMMARY.md`](../results/SUMMARY.md).
+- Full map of the factors and the role of AI: [`docs/factors_and_ai.md`](../docs/factors_and_ai.md).
 
-## اصول طراحی آزمایش
+## Principles of the experiment design
 
-1. **هر مطالعه یک سؤال و فرضیه‌های مشخص دارد** (`SNN_*/README.md`) و فقط یک متغیر مستقل را تغییر می‌دهد.
-2. **استقلال کامل:**
-   - هر نقطه‌ی هر مطالعه یک فرایند Vivado جدا است، در پوشه‌ی جدای `work/SNN/<point>/`. هیچ checkpoint، IP یا فایل موقتی بین نقاط یا مطالعه‌ها مشترک نیست.
-   - variantهای bitstream (مثلاً بدون/با compression) از یک طراحی مسیریابی‌شده‌ی **یکسان** نوشته می‌شوند. هر variant از یک `open_checkpoint` تازه شروع می‌شود تا گزینه‌ها به هم نشت نکنند. این کار اثر compression را دقیق جدا می‌کند.
-   - هر مطالعه فقط در `SNN_*/results/` خودش می‌نویسد و گزارشش فقط `results.csv` خودش را می‌خواند.
-3. **بعد از هر نقطه** `results.csv` به‌روز می‌شود (اگر اجرا قطع شود، نتایج تا آن لحظه می‌مانند). **بعد از هر مطالعه** `report.md` کامل ساخته می‌شود.
-4. **قابل ادامه:** نقاطی که قبلاً تمام شده‌اند دوباره اجرا نمی‌شوند، مگر با `--force`.
-5. **مقایسه با سند:** اندازه‌ی هر بیت‌استریم غیرفشرده خودکار با جدول‌های `data/` (UG470، UG570، UG1085) مقایسه می‌شود.
-6. **ایمنی برد:** فقط S09 به برد دست می‌زند. طراحی آن هیچ پورت I/O ندارد و قبل از برنامه‌ریزی تأیید می‌گیرد.
+1. **Each study has one question and explicit hypotheses** (`SNN_*/README.md`) and changes only one independent variable.
+2. **Full independence:**
+   - Each point of each study is a separate Vivado process, in its own folder `work/SNN/<point>/`. No checkpoint, IP or temporary file is shared between points or studies.
+   - The bitstream variants (for example without/with compression) are written from the **same** routed design. Each variant starts from a fresh `open_checkpoint` so that options do not leak into each other. This isolates the effect of compression exactly.
+   - Each study writes only to its own `SNN_*/results/`, and its report reads only its own `results.csv`.
+3. **After each point** `results.csv` is updated (if the run stops, the results up to that moment are kept). **After each study** the full `report.md` is built.
+4. **Resumable:** points that have already finished are not run again, unless `--force` is given.
+5. **Comparison with the documentation:** the size of each uncompressed bitstream is automatically compared with the tables in `data/` (UG470, UG570, UG1085).
+6. **Board safety:** only S09 touches a board. Its design has no I/O ports, and it asks for confirmation before programming.
 
-## پیش‌نیاز
+## Requirements
 
-- Linux، Python ≥ 3.8 (فقط کتابخانه‌ی استاندارد)، Vivado (ML Standard رایگان کافی است) با device support برای Artix-7 و Spartan-7 و در صورت امکان Zynq-7000، Kintex-7 و UltraScale+.
-- حدود ۴ تا ۸ GB RAM به‌ازای هر job موازی و ۲۰ تا ۴۰ GB فضای دیسک در `work/`.
-- S07 (DFX) به لایسنس Dynamic Function eXchange نیاز دارد که در Vivado ML رایگان است.
+- Linux, Python ≥ 3.8 (standard library only), Vivado (the free ML Standard is enough) with device support for Artix-7 and Spartan-7, and if possible Zynq-7000, Kintex-7 and UltraScale+.
+- About 4 to 8 GB RAM per parallel job and 20 to 40 GB of disk space in `work/`.
+- S07 (DFX) needs the Dynamic Function eXchange license, which is free in Vivado ML.
 
-## اجرا
+## Run
 
 ```bash
 cd FPGA-bitstream-size
-source /tools/Xilinx/Vivado/<version>/settings64.sh      # یا: export VIVADO=/path/to/vivado
-python3 experiments/run.py preflight                     # نسخه‌ی Vivado و پارت‌های نصب‌شده
-python3 experiments/run.py list                          # نقاط هر مطالعه
-python3 experiments/run.py run S01                       # یک مطالعه
-python3 experiments/run.py run all -j 2                  # همه (به‌جز S09)
-python3 experiments/run.py summary                       # experiments/SUMMARY.md
-# اختیاری، فقط اگر برد 7-series وصل است:
+source /tools/Xilinx/Vivado/<version>/settings64.sh      # or: export VIVADO=/path/to/vivado
+python3 experiments/run.py preflight                     # Vivado version and installed parts
+python3 experiments/run.py list                          # points of each study
+python3 experiments/run.py run S01                       # one study
+python3 experiments/run.py run all -j 2                  # all (except S09)
+python3 experiments/run.py summary                       # results/SUMMARY.md
+# optional, only if a 7-series board is connected:
 python3 experiments/run.py hw --part xc7a35tcpg236-1 --repeats 5
 ```
 
-گزینه‌ها:
+Options:
 
-- `-j N`: تعداد Vivado موازی.
-- `--force`: اجرای دوباره.
-- `--keep-dcp`: نگه داشتن checkpointها.
-- `--timeout`: ثانیه، پیش‌فرض ۴ ساعت برای هر نقطه؛ S21 خودش حداقل ۱۶ ساعت می‌گیرد.
-- `--only`: فقط نقاط انتخاب‌شده.
+- `-j N`: number of parallel Vivado processes.
+- `--force`: run again.
+- `--keep-dcp`: keep the checkpoints.
+- `--timeout`: seconds, default 4 hours per point; S21 itself takes at least 16 hours.
+- `--only`: only the selected points.
 
-## مطالعه‌ها
+## Studies
 
-| مطالعه | سؤال | نقاط | زمان تقریبی (j=1) |
+| Study | Question | Points | Approximate time (j=1) |
 |---|---|---|---|
-| [S01](S01_same_device_different_rtl/README.md) | یک FPGA، ۸ RTL | ۸ | ۳۰ تا ۶۰ دقیقه |
-| [S02](S02_same_rtl_different_devices/README.md) | یک RTL، همه‌ی دیوایس‌های نصب‌شده | تا ۴۰ | ۱ تا ۴ ساعت |
-| [S03](S03_utilization_sweep/README.md) | جاروب utilization، همگن/ناهمگن | ۲۲ | ۲ تا ۵ ساعت |
-| [S04](S04_bram_content/README.md) | محتوای BRAM | ۷ | ۳۰ تا ۶۰ دقیقه |
-| [S05](S05_bitstream_options/README.md) | گزینه‌های bitstream | ۱ (۱۲ variant) | ۱۵ دقیقه |
-| [S06](S06_implementation_noise/README.md) | نویز پیاده‌سازی | ۷ | ۴۰ تا ۸۰ دقیقه |
-| [S07](S07_partial_reconfiguration/README.md) | DFX / partial | ۳ | ۳۰ تا ۶۰ دقیقه |
-| [S08](S08_configuration_time/README.md) | زمان کانفیگ | تا ۸ | ۱ تا ۲ ساعت |
-| [S09](S09_hardware_programming_time/README.md) | زمان واقعی روی برد (اختیاری) | ۲ build + برنامه‌ریزی | ۱۵ دقیقه |
-| [S10](S10_floorplan_compaction/README.md) | floorplan: مساحت، شکل، هم‌ترازی با ردیف frame، محل pblock | ۳۷ | ۴ ساعت |
-| [S11](S11_synthesis_options/README.md) | همه‌ی گزینه‌های `synth_design` (۲ طراحی) | ۷۶ | ۹ ساعت |
-| [S12](S12_implementation_options/README.md) | همه‌ی گزینه‌های opt/power_opt/place/phys_opt/route و `Auto_n` | ۵۶ | ۷ ساعت |
-| [S13](S13_timing_constraint/README.md) | جاروب قید کلاک | ۱۸ | ۲ ساعت |
-| [S14](S14_real_designs/README.md) | PicoRV32، SHA-256، AES: پیکربندی، تکثیر و ترکیب | ۲۶ | ۵ ساعت |
-| [S15](S15_implementation_style/README.md) | BRAM/LUTRAM/FF، DSP/LUT، SRL/FF (فاکتوریل) | ۱۲ | ۱٫۵ ساعت |
-| [S16](S16_io_clocking/README.md) | تعداد و استاندارد I/O، کلاک و MMCM، UNUSEDPIN | ۲۲ | ۲٫۵ ساعت |
-| [S17](S17_speed_temperature_grade/README.md) | درجه‌ی سرعت/دما/ولتاژ، xa/xq روی یک دای | ۵۴ | ۴ ساعت |
-| [S18](S18_random_doe/README.md) | ۱۶۰ نقطه‌ی تصادفی روی همه‌ی عوامل + ۱۲ تکرار نویز (داده‌ی ML) | ۱۷۲ | ۹ ساعت |
-| [S19](S19_ai_guided_optimization/README.md) | **AI**: مدل جانشین در برابر جست‌وجوی تصادفی (تطبیقی، ۸ دور) | ۶۴ | ۴ ساعت |
-| [S20](S20_dfx_alignment/README.md) | partial: ارتفاع و هم‌ترازی pblock، compression، reset | ۱۱ | ۲ ساعت |
-| [S21](S21_all_bitstream_properties/README.md) | همه‌ی خواص bitstream و همه‌ی مقادیر مجاز (از خود Vivado) | ۲ (چند صد variant) | ۳ تا ۸ ساعت |
-| [S22](S22_ai_search_replicated/README.md) | **AI نسخه‌ی ۲**: random forest، پیش‌بررسی شدنی بودن، ۳ تکرار مستقل | ۱۴۴ (۱۸ دور) | ۴ ساعت با -j 8 |
-| [S23](S23_floorplan_utilization/README.md) | floorplan × utilization (تا ۶۰٪) × دیوایس (7A100T، 7A200T، US+) | حدود ۴۰ | ۵ ساعت با -j 6 |
-| [S24](S24_noise_under_floorplan/README.md) | نویز جایابی (۱۰ seed) با و بدون floorplan؛ آزمون Welch | ۶۰ | ۶ ساعت با -j 6 |
-| [S25](S25_design_revisions/README.md) | دو نسخه‌ی طراحی: frameهای متفاوت (آزاد/pblock × تازه/incremental) | ۲۴ (هر کدام ۲ پیاده‌سازی) | ۳ ساعت |
-| [S26](S26_io_placement/README.md) | محل پایه‌های I/O نسبت به منطق | ۱۶ | ۱٫۵ ساعت |
-| S27 (`run.py compressors`) | فشرده‌سازهای ادبیات روی بیت‌استریم‌های تولیدشده، بدون Vivado | تا ۴۰۰ بیت‌استریم | ۲۰ دقیقه |
+| [S01](S01_same_device_different_rtl/README.md) | One FPGA, 8 RTLs | 8 | 30 to 60 minutes |
+| [S02](S02_same_rtl_different_devices/README.md) | One RTL, all installed devices | up to 40 | 1 to 4 hours |
+| [S03](S03_utilization_sweep/README.md) | Utilization sweep, homogeneous/heterogeneous | 22 | 2 to 5 hours |
+| [S04](S04_bram_content/README.md) | BRAM content | 7 | 30 to 60 minutes |
+| [S05](S05_bitstream_options/README.md) | Bitstream options | 1 (12 variants) | 15 minutes |
+| [S06](S06_implementation_noise/README.md) | Implementation noise | 7 | 40 to 80 minutes |
+| [S07](S07_partial_reconfiguration/README.md) | DFX / partial | 3 | 30 to 60 minutes |
+| [S08](S08_configuration_time/README.md) | Configuration time | up to 8 | 1 to 2 hours |
+| [S09](S09_hardware_programming_time/README.md) | Real time on a board (optional) | 2 builds + programming | 15 minutes |
+| [S10](S10_floorplan_compaction/README.md) | Floorplan: area, shape, alignment with the frame rows, pblock location | 37 | 4 hours |
+| [S11](S11_synthesis_options/README.md) | All `synth_design` options (2 designs) | 76 | 9 hours |
+| [S12](S12_implementation_options/README.md) | All opt/power_opt/place/phys_opt/route options and `Auto_n` | 56 | 7 hours |
+| [S13](S13_timing_constraint/README.md) | Clock-constraint sweep | 18 | 2 hours |
+| [S14](S14_real_designs/README.md) | PicoRV32, SHA-256, AES: configuration, replication and combination | 26 | 5 hours |
+| [S15](S15_implementation_style/README.md) | BRAM/LUTRAM/FF, DSP/LUT, SRL/FF (factorial) | 12 | 1.5 hours |
+| [S16](S16_io_clocking/README.md) | Number and standard of I/O, clocks and MMCM, UNUSEDPIN | 22 | 2.5 hours |
+| [S17](S17_speed_temperature_grade/README.md) | Speed/temperature/voltage grade, xa/xq on one die | 54 | 4 hours |
+| [S18](S18_random_doe/README.md) | 160 random points over all factors + 12 noise replicates (ML data) | 172 | 9 hours |
+| [S19](S19_ai_guided_optimization/README.md) | **AI**: surrogate model against random search (adaptive, 8 rounds) | 64 | 4 hours |
+| [S20](S20_dfx_alignment/README.md) | Partial: pblock height and alignment, compression, reset | 11 | 2 hours |
+| [S21](S21_all_bitstream_properties/README.md) | All bitstream properties and all allowed values (from Vivado itself) | 2 (several hundred variants) | 3 to 8 hours |
+| [S22](S22_ai_search_replicated/README.md) | **AI version 2**: random forest, feasibility pre-check, 3 independent replicates | 144 (18 rounds) | 4 hours with -j 8 |
+| [S23](S23_floorplan_utilization/README.md) | Floorplan × utilization (up to 60%) × device (7A100T, 7A200T, US+) | about 40 | 5 hours with -j 6 |
+| [S24](S24_noise_under_floorplan/README.md) | Placement noise (10 seeds) with and without a floorplan; Welch test | 60 | 6 hours with -j 6 |
+| [S25](S25_design_revisions/README.md) | Two design versions: differing frames (free/pblock × fresh/incremental) | 24 (each 2 implementations) | 3 hours |
+| [S26](S26_io_placement/README.md) | Location of the I/O pins relative to the logic | 16 | 1.5 hours |
+| S27 (`run.py compressors`) | Literature compressors on the generated bitstreams, no Vivado | up to 400 bitstreams | 20 minutes |
 
-زمان‌های S10 تا S21 تخمینی و برای `-j 1` روی یک دسکتاپ هستند (هر نقطه روی xc7a100t حدود ۴ تا ۸ دقیقه). با `-j 6` تقریباً بر ۵ تقسیم می‌شوند.
+The times of S10 to S21 are estimates for `-j 1` on a desktop (each point on xc7a100t takes about 4 to 8 minutes). With `-j 6` they are divided by about 5.
 
-### ابزارهای جدید (S10 به بعد)
+### New tools (S10 onwards)
 
-- **`rtl/top2.v`:** نسخه‌ی گسترش‌یافته‌ی `top.v` با:
-  - سبک حافظه، ضرب و شیفت؛
-  - تعداد I/O، تعداد کلاک و MMCM؛
-  - `SEED` (برای تکرار نویز).
-- **`rtl/real_top.v`:** هسته‌های واقعی (`rtl/third_party`) پشت سه پایه.
-- **`common/build.tcl`** knobهای تازه دارد (همه اختیاری؛ پیش‌فرض‌ها همان رفتار S01 تا S08 را می‌دهند):
-  - قید کلاک و XDC؛
-  - directive برای opt، power_opt، phys_opt و phys_opt بعد از route؛
-  - **pblock خودکار** با پارامترهای fill، ارتفاع بر حسب clock region، جابه‌جایی و محل؛
-  - **معیارهای جای‌پا**: ستون × clock region که جایابی و مسیریابی لمس می‌کنند؛
-  - WNS، TNS، توان، تعداد control set و ترکیب سلول‌ها؛
-  - **فهرست خودکار همه‌ی خواص bitstream**.
-- **`run.py run SNN --only a,b*`:** فقط چند نقطه را اجرا می‌کند (برای آزمون سریع).
-- **`run.py ml`:** تحلیل یادگیری ماشین روی نتایج همه‌ی مطالعه‌ها. خروجی در `ml/results/report.md` نوشته می‌شود. با scikit-learn از random forest و gradient boosting استفاده می‌کند؛ بدون آن، ridge خالص پایتون.
-- **مطالعه‌ی تطبیقی (S19):**
-  - runner آن را دور به دور اجرا می‌کند و نتایج هر دور به `propose()` دور بعد داده می‌شود.
-  - اگر اجرا قطع شود، دورهای انجام‌شده دوباره استفاده می‌شوند.
+- **`rtl/top2.v`:** an extended version of `top.v` with:
+  - memory, multiply and shift style;
+  - number of I/O, number of clocks and MMCM;
+  - `SEED` (for noise replicates).
+- **`rtl/real_top.v`:** real cores (`rtl/third_party`) behind three pins.
+- **`common/build.tcl`** has new knobs (all optional; the defaults give the same behaviour as S01 to S08):
+  - clock constraint and XDC;
+  - directives for opt, power_opt, phys_opt and phys_opt after route;
+  - **automatic pblock** with the parameters fill, height in clock regions, offset and location;
+  - **footprint metrics**: column × clock region touched by placement and routing;
+  - WNS, TNS, power, number of control sets and cell mix;
+  - **automatic list of all bitstream properties**.
+- **`run.py run SNN --only a,b*`:** runs only a few points (for a quick test).
+- **`run.py ml`:** machine-learning analysis over the results of all studies. The output is written to `ml/results/report.md`. With scikit-learn it uses random forest and gradient boosting; without it, a pure-Python ridge.
+- **Adaptive study (S19):**
+  - the runner executes it round by round, and the results of each round are passed to `propose()` of the next round.
+  - if the run stops, the finished rounds are reused.
 
-## خروجی هر مطالعه
+## Output of each study
 
 ```
-SNN_*/results/results.csv        یک سطر برای هر (نقطه، variant)
-SNN_*/results/report.md          گزارش کامل: تعریف، محیط، جدول‌ها، بررسی فرضیه‌ها، جمع‌بندی، خطاها
-SNN_*/results/environment.json   نسخه‌ی Vivado، سیستم‌عامل، CPU، RAM، commit، بازه‌ی واقعی اجرای نقاط
-work/SNN/<point>/                خروجی خام: vivado.log، util.rpt، v_<variant>.bin، facts.txt، stages.csv
+SNN_*/results/results.csv        one row per (point, variant)
+SNN_*/results/report.md          full report: definition, environment, tables, hypothesis checks, summary, errors
+SNN_*/results/environment.json   Vivado version, OS, CPU, RAM, commit, real time span of the points
+work/SNN/<point>/                raw output: vivado.log, util.rpt, v_<variant>.bin, facts.txt, stages.csv
 ```
 
-`SNN_*/results/` محلی است و در git نمی‌آید. برای انتشار، `python3 experiments/run.py publish all` فایل‌های آن را (بدون بیت‌استریم) در `results/SNN_*/` کپی می‌کند و `python3 experiments/run.py summary` فایل `results/SUMMARY.md` را می‌سازد.
+`SNN_*/results/` is local and not in git. To publish, `python3 experiments/run.py publish all` copies its files (without bitstreams) to `results/SNN_*/`, and `python3 experiments/run.py summary` builds `results/SUMMARY.md`.
 
-ستون‌های اصلی `results.csv`: `point`، `variant`، `part`، `status`، `bin_bytes`، `bin_md5`، `doc_bits`، `match_doc`، `frames`، `nonzero_frac`، `unique_frac`، `gzip`، `xz`، `mfwr`، `lut_used/pct`، `ff_used`، `bram_used`، `dsp_used`، `run_seconds` و برچسب‌های هر مطالعه.
+Main columns of `results.csv`: `point`, `variant`, `part`, `status`, `bin_bytes`, `bin_md5`, `doc_bits`, `match_doc`, `frames`, `nonzero_frac`, `unique_frac`, `gzip`, `xz`, `mfwr`, `lut_used/pct`, `ff_used`, `bram_used`, `dsp_used`, `run_seconds` and the labels of each study.
 
 ## RTL
 
-همه‌ی مدارهای S01 تا S06 و S08 از **یک** فایل پارامتری می‌آیند (`rtl/top.v` + `rtl/lane.v`)، با فقط سه پورت `clk`، `din` و `dout`. بنابراین در هر پکیجی جا می‌شوند و هیچ قید پایه‌ای لازم ندارند. چون پایه‌ها قید ندارند، DRCهای `NSTD-1` و `UCIO-1` به هشدار تبدیل شده‌اند. **این بیت‌استریم‌ها را روی برد بار نکنید.** فقط بیت‌استریم S09 برای برد امن است.
+All circuits of S01 to S06 and S08 come from **one** parametric file (`rtl/top.v` + `rtl/lane.v`), with only three ports `clk`, `din` and `dout`. So they fit in any package and need no pin constraint. Because the pins are not constrained, the DRCs `NSTD-1` and `UCIO-1` are turned into warnings. **Do not load these bitstreams onto a board.** Only the S09 bitstream is safe for a board.
 
-| پارامتر | اثر |
+| Parameter | Effect |
 |---|---|
-| `LANES` | تعداد lane (هر lane: LFSR ۳۲ بیتی + انباشتگر ۳۲ بیتی، حدود ۶۳ LUT در Vivado (عددی که S23 استفاده می‌کند) و حدود ۷۵ LUT در Yosys، و ۶۴ FF) |
-| `HETERO` | ۰: laneها هم‌منطق (فقط seed متفاوت)؛ ۱: tap، چرخش و ثابت هر lane متفاوت |
-| `MULT_LANES` | laneهای ضرب‌کننده (DSP) |
-| `NBRAM` | تعداد بانک BRAM ۱۰۲۴×۳۲ با محتوای `bram_init.mem` (برای هر نقطه تولید می‌شود) |
-| `COUNTER` | شمارنده‌ی ۳۲ بیتی |
+| `LANES` | Number of lanes (each lane: 32-bit LFSR + 32-bit accumulator, about 63 LUTs in Vivado (the number S23 uses) and about 75 LUTs in Yosys, and 64 FFs) |
+| `HETERO` | 0: lanes with the same logic (only a different seed); 1: tap, rotation and constant differ per lane |
+| `MULT_LANES` | Multiplier (DSP) lanes |
+| `NBRAM` | Number of 1024×32 BRAM banks with the content `bram_init.mem` (generated for each point) |
+| `COUNTER` | 32-bit counter |
 
-## اعتبارسنجی بدون Vivado
+## Validation without Vivado
 
-کل زنجیره (runner، Tcl، تحلیل bin، گزارش‌ها) با یک Vivado شبیه‌سازی‌شده (stub در tclsh) آزموده شده است. RTL با Yosys (`synth_xilinx -family xc7`) سنتز شد: هر lane حدود ۷۵ LUT است (در Vivado حدود ۶۳)، BRAM به RAMB36E1 و ضرب به DSP48E1 نگاشت می‌شود. اعداد واقعی فقط از اجرای Vivado شما به دست می‌آیند.
+The whole chain (runner, Tcl, bin analysis, reports) was tested with a simulated Vivado (a stub in tclsh). The RTL was synthesized with Yosys (`synth_xilinx -family xc7`): each lane is about 75 LUTs (about 63 in Vivado), BRAM maps to RAMB36E1 and the multiply to DSP48E1. Real numbers only come from running your Vivado.
 
-## عیب‌یابی
+## Troubleshooting
 
-- **`vivado not found`**: `settings64.sh` را source کنید یا `export VIVADO=/path/to/bin/vivado`.
-- **دیوایسی در فهرست نیست**: خروجی `preflight` دیوایس‌های نصب‌نشده را نشان می‌دهد. با Vivado Installer → Add Design Tools or Devices نصبشان کنید و مطالعه را دوباره اجرا کنید (نقاط انجام‌شده تکرار نمی‌شوند).
-- **نقطه‌ی FAILED**: `work/SNN/<point>/vivado.log` و `FAILED` را ببینید. گزارش، خطاها را در پیوست می‌آورد.
-- **کمبود RAM**: `-j 1`.
-- **`calc_config_time`**: اگر در S08 خروجی عددی نداد، بخش `@@CCT_HELP` در `work/S08/*/vivado.log` راهنمای آن را دارد؛ همان را بفرستید.
+- **`vivado not found`**: source `settings64.sh` or `export VIVADO=/path/to/bin/vivado`.
+- **A device is not in the list**: the `preflight` output shows the devices that are not installed. Install them with Vivado Installer → Add Design Tools or Devices and run the study again (finished points are not repeated).
+- **A FAILED point**: see `work/SNN/<point>/vivado.log` and `FAILED`. The report lists the errors in its appendix.
+- **Not enough RAM**: `-j 1`.
+- **`calc_config_time`**: if S08 gave no number, the `@@CCT_HELP` section in `work/S08/*/vivado.log` has its help text; send that.

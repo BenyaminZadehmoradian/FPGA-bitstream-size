@@ -1,114 +1,114 @@
-# S28: ارزیابی فریم‌ورک cafe (کارزار نهایی)
+# S28: evaluation of the cafe framework (final campaign)
 
-ابزار: [`cafe/eval/evaluate.py`](../../cafe/eval/evaluate.py) و `cafe/eval/run_all.sh`، با Vivado 2025.2.1. همه‌ی اعداد بخش‌های ۱ تا ۴ از یک نسخه‌ی کد (commit `f89fb52`) و از اجرای واقعی‌اند، در مجموع حدود ۱۲۰۰ پیاده‌سازی. تنها استثنا حساسیت به تعداد کاندید در بخش ۳ است که از اجرای اول آمده و همین‌جا علامت خورده است. [`reanalysis.md`](reanalysis.md) همین داده را برای پاسخ به بازبینی دوباره تحلیل می‌کند (`python3 -m cafe.eval.reanalyze`).
+Tools: [`cafe/eval/evaluate.py`](../../cafe/eval/evaluate.py) and `cafe/eval/run_all.sh`, with Vivado 2025.2.1. All numbers in sections 1 to 4 come from one version of the code (commit `f89fb52`) and from real runs, about 1200 implementations in total. The only exception is the sensitivity to the number of candidates in section 3, which comes from the first run and is marked there. [`reanalysis.md`](reanalysis.md) re-analyses the same data to answer the review (`python3 -m cafe.eval.reanalyze`).
 
-| فایل | محتوا |
+| File | Content |
 |---|---|
-| `eval.csv`، `report.md`، `runs/` | ارزیابی اصلی (کلاک با ۱۰٪ حاشیه) |
-| `noise.csv`، `noise.md` | تکرارها و آزمون Welch |
-| `ablate.csv`، `ablate.md` | حذف یک‌به‌یک اجزا |
-| `tight/` | همان ارزیابی با کلاک سخت (حاشیه‌ی صفر) |
+| `eval.csv`, `report.md`, `runs/` | Main evaluation (clock with 10% margin) |
+| `noise.csv`, `noise.md` | Replicates and Welch test |
+| `ablate.csv`, `ablate.md` | Ablation (one component at a time) |
+| `tight/` | The same evaluation with a tight clock (zero margin) |
 
-## طرح آزمایش
+## Experiment design
 
-- **طراحی‌ها و دیوایس‌ها:** ۱۱ طراحی روی ۳ دیوایس (xc7a100t، xc7a200t، ZU3EG)، یعنی ۳۳ جفت.
-  - PicoRV32 ×۴، SHA-256 ×۴، AES ×۲، و دو ترکیب.
-  - منطق کوچک و بزرگ.
-  - DSP، BRAM، LUTRAM/SRL و ۶۴ پایه‌ی I/O.
-- **کلاک:** برای هر جفت از یک اجرای کالیبراسیون به دست می‌آید: دوره = (دوره‌ی شل − WNS) × حاشیه. حاشیه در ارزیابی اصلی ۱٫۱۰ و در ارزیابی سخت ۱٫۰۰ است.
-- **اجراها برای هر جفت:** baseline پیش‌فرض، ۴ directive دیگر جایابی، و ۶ floorplan از cafe.
-- **معیار «مجاز»:** routing کامل و WNS ≥ ۰. اگر خود baseline منفی باشد، WNS نباید از baseline بدتر شود. (کد فعلی WHS ≥ ۰ را هم می‌خواهد؛ در این داده همه‌ی اجراها WHS مثبت داشتند.)
-- **پایه‌ها:** در این کارزار cafe با `--io near` پایه‌ها را خودش کنار مستطیل گذاشته است. هیچ طراحی پایه‌ی ثابت PCB نداشت؛ آن حالت در `cafe/eval/run_all2.sh` آمده و هنوز اجرا نشده است. ۶ از ۱۱ طراحی مولد پارامتری‌اند.
+- **Designs and devices:** 11 designs on 3 devices (xc7a100t, xc7a200t, ZU3EG), i.e. 33 pairs.
+  - PicoRV32 ×4, SHA-256 ×4, AES ×2, and two combinations.
+  - Small and large logic.
+  - DSP, BRAM, LUTRAM/SRL and 64 I/O pins.
+- **Clock:** for each pair it comes from a calibration run: period = (loose period − WNS) × margin. The margin is 1.10 in the main evaluation and 1.00 in the tight evaluation.
+- **Runs per pair:** the default baseline, 4 other placement directives, and 6 floorplans from cafe.
+- **"Valid" criterion:** complete routing and WNS ≥ 0. If the baseline itself is negative, WNS must not be worse than the baseline. (The current code also requires WHS ≥ 0; in this data every run had a positive WHS.)
+- **Pins:** in this campaign cafe placed the pins next to the rectangle itself with `--io near`. No design had fixed PCB pins; that case is in `cafe/eval/run_all2.sh` and had not been run yet. 6 of the 11 designs are parametric generators.
 
-## ۱. نتیجه‌ی اصلی
+## 1. Main result
 
-صرفه‌جویی در بیت‌استریم فشرده نسبت به baseline، به درصد:
+Saving in the compressed bitstream relative to the baseline, in percent:
 
-| روش | xc7a100t | xc7a200t | ZU3EG | همه (۳۳) |
+| Method | xc7a100t | xc7a200t | ZU3EG | All (33) |
 |---|---|---|---|---|
-| بهترین از ۵ directive | ۶٫۷ | ۲٫۸ | ۲٫۸ | ۴٫۱ |
-| مدل تحلیلی به‌تنهایی (ارزان‌ترین floorplan) | ۲۷٫۶ | ۱۴٫۵ | ۱۵٫۸ | ۱۹٫۳ |
-| **cafe** (اجرای انتخابی) | **۲۹٫۳** | **۱۹٫۷** | **۱۹٫۳** | **۲۲٫۸** (میانه ۲۱٫۲؛ بازه ۷٫۱ تا ۴۳٫۷) |
+| Best of 5 directives | 6.7 | 2.8 | 2.8 | 4.1 |
+| Analytic model alone (cheapest floorplan) | 27.6 | 14.5 | 15.8 | 19.3 |
+| **cafe** (selected run) | **29.3** | **19.7** | **19.3** | **22.8** (median 21.2; range 7.1 to 43.7) |
 
-- **عدد قابل گزارش حدود ۲۱٪ است:** اجرای انتخابی کمینه‌ی ۷ اجراست و کمی خوش‌بینانه است. میانگین ۵ تکرار تازه ۲۱٫۲۵٪ است (بخش ۲).
-- **انتخاب cafe:** در ۳۲ از ۳۳ جفت همان بهترین اجرای مجاز (oracle) است.
-- **timing:** هر ۱۹۸ floorplan و همه‌ی انتخاب‌ها WNS ≥ ۰ دارند، یعنی timing نقض نشد. ولی WNS انتخاب در ۱۸ از ۳۳ جفت از baseline کمتر است (بیشترین افت dsp@a200t، از ۱٫۸۴۳ به ۰٫۵۸۶ ns). پس ادعای درست «بدون نقض timing» است، نه «timing بدتر نمی‌شود».
-- **توان:** تفاوت میانگین ۰٫۰۰۱ W است.
-- **مدل تحلیلی درون هر جفت:** فقط رتبه‌بندی تقریبی می‌دهد (Spearman میانه ۰٫۵۸، Pearson میانه ۰٫۵۵ و در ۵ جفت منفی). ارزان‌ترین تخمین فقط در ۶ از ۳۳ جفت واقعاً کوچک‌ترین بود. برای همین اجرای چند کاندید لازم است.
-- **سازوکار:** روی ۷۲۶ پیاده‌سازی (اصلی و سخت)، همبستگی تعداد (ستون، CR) لمس‌شده با اندازه‌ی فشرده (درون هر جفت میانه‌ی r = ۰٫۹۴):
+- **The reportable number is about 21%:** the selected run is the minimum of 7 runs and is slightly optimistic. The mean of 5 fresh replicates is 21.25% (section 2).
+- **cafe's choice:** in 32 of 33 pairs it is the best valid run (oracle).
+- **Timing:** all 198 floorplans and all choices have WNS ≥ 0, so timing was not violated. But the WNS of the choice is lower than the baseline in 18 of 33 pairs (largest drop dsp@a200t, from 1.843 to 0.586 ns). So the correct claim is "without a timing violation", not "timing does not get worse".
+- **Power:** the mean difference is 0.001 W.
+- **Analytic model within each pair:** it gives only an approximate ranking (median Spearman 0.58, median Pearson 0.55, negative in 5 pairs). The cheapest estimate was really the smallest in only 6 of 33 pairs. That is why several candidates have to be run.
+- **Mechanism:** over 726 implementations (main and tight), the correlation of the number of touched (column, CR) with the compressed size (median r within each pair = 0.94):
 
-  | دیوایس | r |
+  | Device | r |
   |---|---|
-  | xc7a100t | ۰٫۹۷۳ |
-  | xc7a200t | ۰٫۹۴۹ |
-  | ZU3EG | ۰٫۹۶۱ |
+  | xc7a100t | 0.973 |
+  | xc7a200t | 0.949 |
+  | ZU3EG | 0.961 |
 
-## ۲. تکرارها: نتیجه اتفاقی نیست
+## 2. Replicates: the result is not chance
 
-هر جفت ۶ پیاده‌سازی baseline و ۶ پیاده‌سازی از floorplan انتخابی دارد. Vivado seed جایابی ندارد، پس تکرارها با شل کردن کلاک در گام‌های ۰٫۲٪ ساخته شده‌اند. این کار واقعاً جایابی‌های متفاوتی می‌دهد.
+Each pair has 6 implementations of the baseline and 6 of the selected floorplan. Vivado has no placement seed, so the replicates were made by loosening the clock in steps of 0.2%. This really gives different placements.
 
-آمار این بخش فقط از ۵ تکرار تازه‌ی هر گروه است؛ اجرای انتخابی در آن نیامده. داده‌ی خام در [`noise_runs.csv`](noise_runs.csv) و گزارش در [`noise.md`](noise.md) است. نسخه‌ی پیشین (۶ اجرا، شامل اجرای انتخابی) در `noise_v1.*` مانده است.
+The statistics of this section come only from the 5 fresh replicates of each group; the selected run is not included. The raw data are in [`noise_runs.csv`](noise_runs.csv) and the report in [`noise.md`](noise.md). The previous version (6 runs, including the selected run) is kept in `noise_v1.*`.
 
-- **صرفه‌جویی میانگین تکرارهای تازه:** **۲۱٫۲۵٪** (میانه ۱۷٫۶٪؛ اجرای تکی: ۲۲٫۸٪). اجرای انتخابی cafe به‌طور میانگین ۲٪ (تا ۱۲٪) از تکرارهای خودش کوچک‌تر است؛ برای baseline تقریباً صفر. در aes2@a100t صرفه‌جویی عملاً صفر است (−۰٫۱٪).
-- **معناداری:** Welch بدون تصحیح ۳۱ از ۳۳ جفت. پس از Holm **۲۶ از ۳۳** و با Bonferroni ‏۲۱ از ۳۳. آزمون جایگشت دقیق ۳۲ از ۳۳ بدون تصحیح، ولی با ۵ در برابر ۵ کوچک‌ترین p ممکن ۰٫۰۰۷۹ است و پس از Holm هیچ جفتی نمی‌ماند. در سطح کارزار، Wilcoxon جفتی روی ۳۳ جفت **p ≈ 6e-7**.
-- **پراکندگی:** ضریب تغییرات اندازه بدون floorplan به‌طور میانگین ۴٫۲٪ است (تا ۱۴٪) و با floorplan ‏۲٫۳٪.
-- **بدترین در برابر بهترین:** در ۳۱ از ۳۳ جفت، بدترین تکرار cafe از بهترین تکرار baseline کوچک‌تر است.
-- **timing:** هیچ‌کدام از ۱۹۸ تکرار cafe شکست نخورد.
+- **Mean saving of the fresh replicates:** **21.25%** (median 17.6%; single run: 22.8%). cafe's selected run is on average 2% (up to 12%) smaller than its own replicates; for the baseline about zero. On aes2@a100t the saving is practically zero (−0.1%).
+- **Significance:** Welch without correction 31 of 33 pairs. After Holm **26 of 33**, and with Bonferroni 21 of 33. The exact permutation test is significant in 32 of 33 without correction, but with 5 against 5 the smallest possible p is 0.0079, and after Holm no pair remains. At campaign level, the paired Wilcoxon over 33 pairs gives **p ≈ 6e-7**.
+- **Spread:** the coefficient of variation of the size without a floorplan is 4.2% on average (up to 14%), and 2.3% with a floorplan.
+- **Worst against best:** in 31 of 33 pairs the worst cafe replicate is smaller than the best baseline replicate.
+- **Timing:** none of the 198 cafe replicates failed.
 
-## ۳. ablation: سود از کجا می‌آید
+## 3. Ablation: where the gain comes from
 
-میانگین صرفه‌جویی نسبت به baseline:
+Mean saving relative to the baseline:
 
-| حالت | صرفه‌جویی (٪) | n |
+| Variant | Saving (%) | n |
 |---|---|---|
-| cafe کامل (pblock هم‌تراز + پایه‌ها کنار آن) | ۲۲٫۸ | ۳۳ |
-| فقط پایه‌ها کنار هم، بدون pblock | −۱٫۲ | ۳۳ |
-| فقط pblock، پایه‌ها به انتخاب Vivado | ۲۱٫۶ | ۳۳ |
-| همان pblock، نیم‌ردیف CR جابه‌جا (ناهم‌تراز) | ۱۱٫۵ | ۳۰ |
-| pblock + `CONTAIN_ROUTING` | ۳۸٫۰ | ۸ |
+| Full cafe (aligned pblock + pins next to it) | 22.8 | 33 |
+| Only pins next to each other, no pblock | −1.2 | 33 |
+| Only pblock, pins chosen by Vivado | 21.6 | 33 |
+| Same pblock, shifted by half a CR row (misaligned) | 11.5 | 30 |
+| pblock + `CONTAIN_ROUTING` | 38.0 | 8 |
 
-هر حالت فقط یک اجرا دارد، و مقایسه باید روی زیرمجموعه‌ی یکسان باشد: cafe روی همان ۳۰ جفت ناهم‌تراز ۲۳٫۲٪ و روی همان ۸ جفت `CONTAIN_ROUTING` ‏۲۸٫۷٪ است. «فقط پایه‌ها» بین −۱۹٫۶ و +۱۸٫۹٪ پراکنده است (انحراف معیار ۸٫۶)، یعنی در حد نویز baseline.
+Each variant has a single run, and the comparison must be on the same subset: cafe on the same 30 misaligned pairs is 23.2%, and on the same 8 `CONTAIN_ROUTING` pairs 28.7%. "Pins only" spreads between −19.6 and +18.9% (standard deviation 8.6), i.e. within the baseline noise.
 
-- **pblock:** تقریباً کل سود از pblock است. جای پایه‌ها به‌تنهایی اثری ندارد، پس مقایسه با baseline منصفانه است.
-- **هم‌ترازی:** هم‌ترازی با ردیف‌های clock region نیمی از سود را می‌سازد.
-- **`CONTAIN_ROUTING`:** در ۲۵ از ۳۳ جفت `route_design` شکست می‌خورد. در ۸ جفتی که مسیریابی شد، سود به ۳۸٪ می‌رسد. پس به‌عنوان پیش‌فرض قابل استفاده نیست، ولی به‌عنوان یک کاندید اضافه ارزش آزمودن دارد.
+- **pblock:** almost the whole gain comes from the pblock. The pin location alone has no effect, so the comparison with the baseline is fair.
+- **Alignment:** alignment with the clock-region rows makes half of the gain.
+- **`CONTAIN_ROUTING`:** `route_design` fails in 25 of 33 pairs. In the 8 pairs that routed, the gain reaches 38%. So it cannot be used as a default, but it is worth trying as an extra candidate.
 
-از داده‌ی **اجرای اول** حساب شده است (پیش از اصلاح‌های این کارزار، پس با بقیه‌ی این صفحه هم‌نسخه نیست): با ۱، ۲، ۳ و ۶ کاندید میانگین سود ۱۶٫۹، ۱۹٫۱، ۲۰٫۷ و ۲۱٫۱٪ بود. زمان هر پیاده‌سازی با و بدون floorplan برابر است.
+Computed from the data of the **first run** (before the fixes of this campaign, so not the same code version as the rest of this page): with 1, 2, 3 and 6 candidates the mean gain was 16.9, 19.1, 20.7 and 21.1%. The time of each implementation is the same with and without a floorplan.
 
-## ۴. کلاک سخت
+## 4. Tight clock
 
-با حاشیه‌ی صفر، baseline در ۵ از ۳۳ جفت timing را برآورده نکرد و ۱۴ از ۱۹۸ floorplan رد شدند. نتیجه:
+With zero margin, the baseline did not meet timing in 5 of 33 pairs, and 14 of 198 floorplans were rejected. Result:
 
-| | xc7a100t | xc7a200t | ZU3EG | همه |
+| | xc7a100t | xc7a200t | ZU3EG | All |
 |---|---|---|---|---|
-| بهترین از ۵ directive | ۴٫۷ | ۲٫۵ | ۲٫۵ | ۳٫۲ |
-| **cafe** | **۳۱٫۱** | **۱۸٫۵** | **۱۹٫۲** | **۲۲٫۹** (کمینه ۶٫۵) |
+| Best of 5 directives | 4.7 | 2.5 | 2.5 | 3.2 |
+| **cafe** | **31.1** | **18.5** | **19.2** | **22.9** (min 6.5) |
 
-- **انتخاب cafe:** در هر ۳۳ جفت همان oracle است.
-- **timing:** WNS در ۲۴ جفت از baseline بهتر شد. در ۳۲ جفت WNS ≥ ۰ است. در sha4@a100t ‏WNS از −۰٫۳۰۴ به −۰٫۰۲۴ رسید.
-- **مدل تحلیلی:** ارزان‌ترین floorplan در ۲ جفت timing را شکست. انتخاب با اجرای Vivado برای همین لازم است.
+- **cafe's choice:** the oracle in all 33 pairs.
+- **Timing:** WNS was better than the baseline in 24 pairs. WNS ≥ 0 in 32 pairs. In sha4@a100t WNS went from −0.304 to −0.024.
+- **Analytic model:** the cheapest floorplan failed timing in 2 pairs. That is why the choice needs Vivado runs.
 
-## ۵. کارزار دوم (پس از بازبینی)
+## 5. Second campaign (after the review)
 
-داده: [`campaign2/`](campaign2/). اجرا با `cafe/eval/run_all2.sh`، همان ۱۱ طراحی و ۳ دیوایس، کد پس از بازبینی (pblock پیش از `opt_design`، XDC تحویلی کامل، اجرای تأیید، شرط WHS).
+Data: [`campaign2/`](campaign2/). Run with `cafe/eval/run_all2.sh`, the same 11 designs and 3 devices, code after the review (pblock before `opt_design`, complete delivered XDC, confirmation run, WHS condition).
 
-| کارزار | پایه‌ها | n | cafe (٪) | بهترین directive (٪) | فقط مدل تحلیلی (٪) | cafe = oracle | WNS کمتر از baseline | کمترین WNS cafe (ns) |
+| Campaign | Pins | n | cafe (%) | Best directive (%) | Analytic model only (%) | cafe = oracle | WNS below baseline | Lowest cafe WNS (ns) |
 |---|---|---|---|---|---|---|---|---|
-| اول | cafe کنار pblock (`--io near`) | ۳۳ | ۲۲٫۸ | ۴٫۱ | ۱۹٫۳ | ۳۲ | ۱۸ | ≥ ۰ |
-| دوم، `eval2` | cafe کنار pblock (`--io near`) | ۳۳ | ۲۳٫۱ | ۴٫۱ | ۱۹٫۶ | ۳۲ | ۱۵ | ۰٫۱۸۵ |
-| دوم، `pins_scatter` | **ثابت، پراکنده در همه‌ی بانک‌ها** (`--io keep`) | ۳۲ | **۲۴٫۱** | ۳٫۸ | ۲۰٫۳ | ۳۲ | ۱۳ | ۰٫۰۵۶ |
+| First | cafe next to the pblock (`--io near`) | 33 | 22.8 | 4.1 | 19.3 | 32 | 18 | ≥ 0 |
+| Second, `eval2` | cafe next to the pblock (`--io near`) | 33 | 23.1 | 4.1 | 19.6 | 32 | 15 | 0.185 |
+| Second, `pins_scatter` | **fixed, scattered over all banks** (`--io keep`) | 32 | **24.1** | 3.8 | 20.3 | 32 | 13 | 0.056 |
 
-- **کد جدید همان نتیجه را می‌دهد:** تفاوت eval2 با کارزار اول روی همان ۳۳ جفت معنادار نیست (Wilcoxon p = 0.64).
-- **اجرای تأیید:** در هر ۳۳ جفت eval2، پیاده‌سازی دوباره‌ی فقط با `best_pblock.xdc` تحویلی دقیقاً همان تعداد بایت را داد. پس فایل تحویلی همان پیکربندی اندازه‌گیری‌شده است.
-- **پایه‌های ثابت:** با پایه‌های ثابت و پراکنده‌ای که baseline و همه‌ی floorplanها با هم دارند، صرفه‌جویی کم نشد (۲۴٫۱٪ نسبت به baseline با همان پایه‌ها). این به پرسش M7 بازبینی پاسخ می‌دهد. نقشه‌ی پایه ساختگی است و برای ارزیابی ساخته شده، نه پین‌اوت یک برد واقعی.
-- **io_wide@zu3eg در pins_scatter اجرا نشد:** روی UltraScale+ خاصیت `IS_CLK_CAPABLE` پایه‌ها خالی است، پس هیچ پایه‌ای clock-capable شناخته نشد. ۶۴ پورت داده پایه‌های GC را گرفتند و `clk` جایی نداشت. این باگ رفع شد: تشخیص از `PIN_FUNC`، و اگر پایه‌ی clock-capable نماند خطای صریح. تست رگرسیون هم اضافه شد.
-- **مدل تحلیلی درون هر جفت:** میانه‌ی r برابر ۰٫۵۱ در eval2 و ۰٫۴۷ در pins_scatter (۱۰ جفت منفی) است. یعنی با پایه‌های ثابت، اجرای چند کاندید در Vivado مهم‌تر می‌شود.
-- **در حال اجرا:** پایه‌های دور از منطق، تکرارهای کارزار دوم، و نقاط mix در S10 و S24.
+- **The new code gives the same result:** the difference between eval2 and the first campaign on the same 33 pairs is not significant (Wilcoxon p = 0.64).
+- **Confirmation run:** in all 33 eval2 pairs, re-implementation with only the delivered `best_pblock.xdc` gave exactly the same number of bytes. So the delivered file is the configuration that was measured.
+- **Fixed pins:** with fixed, scattered pins that the baseline and all floorplans share, the saving did not decrease (24.1% relative to the baseline with the same pins). This answers question M7 of the review. The pin map is synthetic and made for the evaluation, not the pinout of a real board.
+- **io_wide@zu3eg did not run in pins_scatter:** on UltraScale+ the `IS_CLK_CAPABLE` property of the pins is empty, so no pin was recognized as clock-capable. The 64 data ports took the GC pins and `clk` had no place. This bug was fixed: detection from `PIN_FUNC`, and an explicit error if no clock-capable pin remains. A regression test was added too.
+- **Analytic model within each pair:** the median r is 0.51 in eval2 and 0.47 in pins_scatter (10 negative pairs). So with fixed pins, running several candidates in Vivado matters even more.
+- **Running:** pins far from the logic, replicates of the second campaign, and the mix points in S10 and S24.
 
-## محدودیت‌ها
+## Limitations
 
-- **زمان کانفیگ:** از اندازه و با فرمول S08 حساب شده و روی برد اندازه‌گیری نشده است.
-- **تکرارها:** با تغییر جزئی کلاک ساخته شده‌اند، نه با seed.
-- **کلاک سخت:** «حاشیه‌ی صفر» از یک اجرای کالیبراسیون می‌آید. در ۲۸ جفت baseline هنوز اندکی slack مثبت داشت.
-- **طراحی‌ها:** ۵ تا از ۱۱ طراحی هسته‌ی واقعی‌اند و بقیه مولد پارامتری.
-- **`Explore`:** این directive در بیشتر جفت‌ها همان نتیجه‌ی Default را داد، پس «۵ directive» در عمل حدود ۴ نتیجه‌ی متمایز است.
+- **Configuration time:** computed from the size with the S08 formula and not measured on a board.
+- **Replicates:** made with small clock changes, not with a seed.
+- **Tight clock:** "zero margin" comes from one calibration run. In 28 pairs the baseline still had a little positive slack.
+- **Designs:** 5 of the 11 designs are real cores and the rest parametric generators.
+- **`Explore`:** this directive gave the same result as Default in most pairs, so "5 directives" are in practice about 4 distinct results.

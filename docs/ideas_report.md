@@ -1,269 +1,270 @@
-# بررسی ۱۸ ایده‌ی ادامه‌ی کار: کدام نوآوری جواب می‌دهد؟
+# Review of the 18 follow-up ideas: which innovation works?
 
-> وضعیت: ۱۲ دسامبر ۲۰۲۶. هر عدد این گزارش از اندازه‌گیری آمده است: بایت فایل، مقایسه‌ی دقیق محتوای حافظه، یا گزارش‌های رسمی Vivado (timing، توان تخمینی). جایی که هنوز اجرا نشده، «در انتظار اجرا» نوشته شده و هیچ عددی حدس زده نشده است.
+> Status: 12 December 2026. Every number in this report comes from a measurement: file bytes, an exact comparison of memory content, or Vivado's official reports (timing, estimated power). Where something has not been run yet, it says "waiting for a run" and no number is guessed.
 >
-> ایده‌ها همان ۱۸ پیشنهاد اسلایدهای ۲۴۷ تا ۲۸۲ هستند (`docs/slides`). ایده‌های ۱۹ تا ۳۱ از مرور کامل ادبیات آمده‌اند: [`literature_review.md`](literature_review.md).
+> The ideas are the 18 proposals of slides 247 to 282 (`docs/slides`). Ideas 19 to 31 come from the full literature review: [`literature_review.md`](literature_review.md).
 
-## خلاصه
+## Summary
 
-| # | ایده | مطالعه | وضعیت | نتیجه‌ی اندازه‌گیری‌شده | حکم |
+| # | Idea | Study | Status | Measured result | Verdict |
 |---|---|---|---|---|---|
-| ۱ | تمیزکاری بعد از جای‌گذاری | S32 (`ideas.py hooks`) | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۲ | حصار غیرمستطیلی | S32 (`ideas.py hooks`) | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۳ | فریم‌های عمداً یکسان | S29 (خط پایه) | فقط خط پایه | فقط ۱٫۹۸٪ (میانه) از فریم‌های غیرصفر امروز تکراری‌اند | ❔ آزمون Vivado ممکن نیست؛ RapidWright لازم است |
-| ۴ | جمع کردن BRAMها | S32 (`ideas.py hooks`) | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۵ | پیش‌بینی footprint قبل از Vivado | S31 | **اندازه‌گیری شد** | مدل یادگرفته از هزینه‌ی تحلیلی فعلی بهتر نیست (۱۸ در برابر ۱۷ از ۶۶) | ❌ به‌شکل پیشنهادی نه؛ جایگزین بهتر: ایده‌ی ۱۹ (غربال پس از placement) |
-| ۶ | جست‌وجوی هوشمندتر حصار | S32 (`evaluate.py -k 18`) | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۷ | اندازه، سرعت و توان با هم (Pareto) | S31 | **اندازه‌گیری شد** | در ۱۲ از ۱۸ جفتی که WNS افت کرد، اجرایی با WNS ≥ baseline و فایل کوچک‌تر وجود دارد (میانه ۸٫۸٪ کوچک‌تر) | ✅ |
-| ۸ | پیش‌بینی ریسک timing | S31 | **اندازه‌گیری شد** | AUC = ۰٫۸۱، ولی فقط ۱ از ۳۹۶ حصار را بدون از دست دادن برنده می‌شود رد کرد | ❌ |
-| ۹ | فایل کوچک‌تر با همان فرمان‌ها | S29 (+ S30) | **اندازه‌گیری شد** روی xc7a35t/xc7a50t/xc7s50؛ دای‌های دیگر در انتظار | بدون فرض: میانه ۳٫۷٪ کوچک‌تر؛ با رد فریم صفر: میانه ۱۸٫۶٪ کوچک‌تر؛ ۱۰۳ از ۱۰۳ فایل | ✅ در نرم‌افزار؛ ⏳ روی برد آزموده نشده |
-| ۱۰ | مدل نرم‌افزاری حافظه‌ی پیکربندی | S29 (+ S30) | **اندازه‌گیری شد** | CRC ‏۱۰۳/۱۰۳؛ بازپخش u = c ‏۴۹/۴۹؛ بازنویسی = اصل ۲۰۶/۲۰۶ | ✅ |
-| ۱۱ | حصار برای به‌روزرسانی | S33 | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۱۲ | شکل بهینه‌ی ناحیه‌ی DFX | S34 | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۱۳ | پایه‌ها و حصار با هم | S32 (`--io-weight`) | در انتظار اجرا (Vivado) | — | ⏳ |
-| ۱۴ | اجرای کمتر با آزمون ترتیبی | S31 (+ S32) | **اندازه‌گیری شد** (تکرارها)؛ حذف زود نامزدها در انتظار | ۳۹٪ اجرای کمتر (۶٫۱۱ به‌جای ۱۰)، همان تصمیم در ۳۱٫۷ از ۳۳ جفت | ✅ |
-| ۱۵ | یادگیری روی یک تراشه، استفاده روی دیگری | S31 | **اندازه‌گیری شد** | از هزینه‌ی تحلیلی بدون یادگیری بهتر نیست | ❌ با این داده |
-| ۱۶ | دستیار هوش مصنوعی | — | اجرا نشده | — | ❔ اکتشافی؛ کار پیشین: PACT و LATCH (۲۰۲۶)؛ ادامه در ایده‌ی ۲۸ |
-| ۱۷ | بنچمارک و داده‌ی باز | مخزن | انجام شده (داده) | ۹۲۹ نقطه‌ی مطالعه + ۷۲۶ اجرای S28 + ۳۳۰ تکرار + ablation ≈ ۲٬۱۰۰ پیاده‌سازی منتشرشده | ✅ داده؛ قاعده‌ی رسمی مقایسه هنوز نوشته نشده |
-| ۱۸ | افزونه‌ی Vivado | S32 (`ideas.py app`) | در انتظار اجرا (Vivado) | — | ⏳ |
-| — | خانواده‌های دیگر AMD | S35 (`evaluate.py --devices families`) | در انتظار اجرا (Vivado) | — | ⏳ |
+| 1 | Clean-up after placement | S32 (`ideas.py hooks`) | Waiting for a run (Vivado) | — | ⏳ |
+| 2 | Non-rectangular fence | S32 (`ideas.py hooks`) | Waiting for a run (Vivado) | — | ⏳ |
+| 3 | Deliberately identical frames | S29 (baseline) | Baseline only | Only 1.98% (median) of today's non-zero frames are repeated | ❔ Cannot be tested with Vivado; RapidWright needed |
+| 4 | Packing the BRAMs together | S32 (`ideas.py hooks`) | Waiting for a run (Vivado) | — | ⏳ |
+| 5 | Predicting the footprint before Vivado | S31 | **Measured** | A learned model is not better than the current analytic cost (18 against 17 of 66) | ❌ not in the proposed form; better replacement: idea 19 (screening after placement) |
+| 6 | Smarter fence search | S32 (`evaluate.py -k 18`) | Waiting for a run (Vivado) | — | ⏳ |
+| 7 | Size, speed and power together (Pareto) | S31 | **Measured** | In 12 of the 18 pairs where WNS dropped, there is a run with WNS ≥ baseline and a smaller file (median 8.8% smaller) | ✅ |
+| 8 | Predicting timing risk | S31 | **Measured** | AUC = 0.81, but only 1 of 396 fences could be rejected without losing the winner | ❌ |
+| 9 | Smaller file with the same commands | S29 (+ S30) | **Measured** on xc7a35t/xc7a50t/xc7s50; other dies waiting | Without assumption: median 3.7% smaller; skipping zero frames: median 18.6% smaller; 103 of 103 files | ✅ in software; ⏳ not tested on a board |
+| 10 | Software model of the configuration memory | S29 (+ S30) | **Measured** | CRC 103/103; replay u = c 49/49; re-packed = original 206/206 | ✅ |
+| 11 | Fence for updates | S33 | Waiting for a run (Vivado) | — | ⏳ |
+| 12 | Best shape of the DFX region | S34 | Waiting for a run (Vivado) | — | ⏳ |
+| 13 | Pins and fence together | S32 (`--io-weight`) | Waiting for a run (Vivado) | — | ⏳ |
+| 14 | Fewer runs with a sequential test | S31 (+ S32) | **Measured** (replicates); early removal of candidates waiting | 39% fewer runs (6.11 instead of 10), same decision in 31.7 of 33 pairs | ✅ |
+| 15 | Learn on one chip, use on another | S31 | **Measured** | Not better than the analytic cost without learning | ❌ with this data |
+| 16 | AI assistant | — | Not run | — | ❔ exploratory; prior work: PACT and LATCH (2026); continued in idea 28 |
+| 17 | Open benchmark and data | Repository | Done (data) | 929 study points + 726 S28 runs + 330 replicates + ablation ≈ 2,100 published implementations | ✅ data; a formal comparison rule is not written yet |
+| 18 | Vivado plug-in | S32 (`ideas.py app`) | Waiting for a run (Vivado) | — | ⏳ |
+| — | Other AMD families | S35 (`evaluate.py --devices families`) | Waiting for a run (Vivado) | — | ⏳ |
 
-✅ جواب داد · ❌ جواب نداد · ⏳ مطالعه آماده است و منتظر اجرای Vivado است · ❔ با ابزارهای موجود قابل آزمون نیست
+✅ worked · ❌ did not work · ⏳ the study is ready and waiting for a Vivado run · ❔ cannot be tested with the available tools
 
-### ایده‌های تازه از مرور کامل ادبیات (۱۹ تا ۳۱)
+### New ideas from the full literature review (19 to 31)
 
-جزئیات و منابع در [`literature_review.md`](literature_review.md) آمده است. مرور ادبیات ۴٬۳۲۹ رکورد را پوشش داد.
+Details and sources are in [`literature_review.md`](literature_review.md). The literature review covered 4,329 records.
 
-| # | ایده | ترکیب از | وضعیت | نتیجه‌ی اندازه‌گیری‌شده | حکم |
+| # | Idea | Combines | Status | Measured result | Verdict |
 |---|---|---|---|---|---|
-| ۱۹ | غربال با جای‌گذاری تنها: placement همه‌ی حصارها، route فقط ۲ تا | ۵ + ۶ + ۱۴ | **اندازه‌گیری شد** (S31) | در ۶۰ از ۶۶ مجموعه همان برنده پیدا شد؛ میانگین ضرر ۰٫۶۹ واحد درصد؛ **۳۳٫۴٪ زمان Vivado کمتر** | ✅ |
-| ۲۰ | فشرده‌سازی لایه‌ای (بازنویسی و بعد zlib، LZMA، Zstd یا LZ4) | ۹ + S27 | **اندازه‌گیری شد** (S36) | LZMA روی فایل Vivado ۸۵٫۰٪ و روی فایل بازنویسی‌شده ۸۵٫۲٪ کوچک‌تر | ➖ وقتی decompressor هست، بازنویسی تقریباً بی‌اثر است |
-| ۲۱ | boot دومرحله‌ای با بازنویسی مرحله‌ی اول | ۹ + ۱۲ + Tandem | **اندازه‌گیری شد** روی یک طرح DFX (S36) | مرحله‌ی اول ۷۶٬۲۹۶ B؛ یعنی ۲۲٫۵٪ فایل کامل Vivado | ✅ در اثبات امکان؛ ⏳ طرح واقعی (S37) |
-| ۲۲ | به‌روزرسانی تفاضلی روی محتوای حافظه | ۹ + ۱۰ + ۱۱ | منتظر ترتیب آدرس xc7a100t از S30؛ بعد روی ۲۴ جفت S25 | — | ⏳ |
-| ۲۳ | essential bits و scrubbing با حصار cafe | cafe + قابلیت اطمینان | مرحله‌ی B (`ebd`/`febd`) | — | ⏳ |
-| ۲۴ | جای‌گشت ورودی LUT و قفل پایه | ۳ | نیاز به RapidWright | — | ❔ |
-| ۲۵ | اول `CONTAIN_ROUTING`، بعد حصار cafe به‌عنوان پشتیبان | ۲ + routing فریم‌محور | **اندازه‌گیری شد** (ablation S28، S36) | میانگین روی ۳۳ جفت از ۲۲٫۸ به ۲۵٫۰٪ می‌رسد؛ فقط ۸ جفت route شد | ✅ به‌عنوان نامزد اضافه |
-| ۲۶ | BOHB برای شکل حصار | ۶ + ۱۴ + ۱۹ | تحلیل داده‌ی مرحله‌ی D | — | ⏳ |
-| ۲۷ | ماژول‌های یکسان با relocation (byteman) | ۳ + ۱۲ | مطالعه‌ی تازه لازم است | — | ❔ |
-| ۲۸ | عامل LLM داخل harness قطعی cafe | ۱۶ + ۷ + ۱۹ | — | — | ❔ |
-| ۲۹ | hookهای ۱، ۲ و ۴ در یک اجرا | ۱ + ۲ + ۴ | مرحله‌ی B (`combo`) | — | ⏳ |
-| ۳۰ | floorplan درشت‌دانه‌ی HLS با هزینه‌ی frame | ۵ + AutoBridge | این پروژه طرح HLS ندارد | — | ❔ |
-| ۳۱ | cafe برای Dynamic Circuit Specialization | ۴ + ۱۲ | این پروژه طرح DCS ندارد | — | ❔ |
+| 19 | Screening with placement only: place all fences, route only 2 | 5 + 6 + 14 | **Measured** (S31) | The same winner was found in 60 of 66 sets; mean loss 0.69 percentage points; **33.4% less Vivado time** | ✅ |
+| 20 | Layered compression (re-packing, then zlib, LZMA, Zstd or LZ4) | 9 + S27 | **Measured** (S36) | LZMA makes Vivado's file 85.0% smaller and the re-packed file 85.2% smaller | ➖ when a decompressor exists, re-packing has almost no effect |
+| 21 | Two-stage boot with a re-packed first stage | 9 + 12 + Tandem | **Measured** on one DFX design (S36) | First stage 76,296 B, i.e. 22.5% of Vivado's full file | ✅ as a proof of concept; ⏳ real design |
+| 22 | Differential update on the memory content | 9 + 10 + 11 | Waiting for the xc7a100t address order from S30; then on the 24 S25 pairs | — | ⏳ |
+| 23 | Essential bits and scrubbing with the cafe fence | cafe + reliability | Stage B (`ebd`/`febd`) | — | ⏳ |
+| 24 | LUT input permutation and pin locking | 3 | Needs RapidWright | — | ❔ |
+| 25 | `CONTAIN_ROUTING` first, then the cafe fence as fallback | 2 + frame-driven routing | **Measured** (S28 ablation, S36) | The mean over 33 pairs goes from 22.8 to 25.0%; only 8 pairs routed | ✅ as an extra candidate |
+| 26 | BOHB for the fence shape | 6 + 14 + 19 | Analysis of stage D data | — | ⏳ |
+| 27 | Identical modules with relocation (byteman) | 3 + 12 | A new study is needed | — | ❔ |
+| 28 | LLM agent inside cafe's deterministic harness | 16 + 7 + 19 | — | — | ❔ |
+| 29 | Hooks 1, 2 and 4 in one run | 1 + 2 + 4 | Stage B (`combo`) | — | ⏳ |
+| 30 | Coarse-grained HLS floorplan with a frame cost | 5 + AutoBridge | This project has no HLS design | — | ❔ |
+| 31 | cafe for Dynamic Circuit Specialization | 4 + 12 | This project has no DCS design | — | ❔ |
 
-**اثر مرور ادبیات روی ادعای نوآوری.** P. Stepien و M. Vasilko (FPL 2006) و L. Bozzoli و L. Sterpone (IEEE Access 2020) پیش‌تر جای‌گذاری یا مسیریابی را برای کم کردن داده‌ی پیکربندی جهت داده‌اند. ادعای «اولین بار» ممکن نیست. آنچه تازه می‌ماند:
-- Vivado تجاری بدون تغییر و فشرده‌ساز خود AMD؛
-- سازوکار اندازه‌گیری‌شده (ستون × CR)؛
-- نویز و آمار؛
-- ارزیابی باز با timing.
+**Effect of the literature review on the novelty claim.** P. Stepien and M. Vasilko (FPL 2006) and L. Bozzoli and L. Sterpone (IEEE Access 2020) already steered placement or routing to reduce configuration data. A "first time" claim is not possible. What remains new:
+- unmodified commercial Vivado and AMD's own compressor;
+- the measured mechanism (column × CR);
+- noise and statistics;
+- an open evaluation with timing.
 
-این در `analysis.md` بخش ۱۸٫۱ هم آمده است. ایده‌ی ۱۶ هم دیگر بی‌سابقه نیست: PACT و LATCH (۲۰۲۶) عامل LLM را روی DCP خود Vivado اجرا کرده‌اند.
+This is also in `analysis.md` section 18.1. Idea 16 is no longer without precedent either: PACT and LATCH (2026) ran an LLM agent on Vivado's own DCP.
 
-همه‌ی مطالعه‌های Vivado در یک اسکریپت قابل‌ازسرگیری جمع شده‌اند: [`cafe/eval/run_ideas.sh`](../cafe/eval/run_ideas.sh) (مراحل A تا J، حدود ۴۸ ساعت با ۶ اجرای موازی). دستور اجرا برای runner در [`docs/runner_ideas.md`](runner_ideas.md) است.
+All Vivado studies are collected in one resumable script: [`cafe/eval/run_ideas.sh`](../cafe/eval/run_ideas.sh) (stages A to K, about 48 hours with 6 parallel runs). The run instructions for the runner are in [`docs/runner_ideas.md`](runner_ideas.md).
 
 ---
 
-## ایده‌های ۹ و ۱۰: مدل حافظه‌ی پیکربندی و بازنویسی فایل فشرده (S29)
+## Ideas 9 and 10: configuration-memory model and re-packing of the compressed file (S29)
 
-**ابزار:** [`tools/cfgmem7.py`](../tools/cfgmem7.py) و [`experiments/analysis/repack_study.py`](../experiments/analysis/repack_study.py). نتیجه: [`results/S29_repack/`](../results/S29_repack/report.md).
+**Tools:** [`tools/cfgmem7.py`](../tools/cfgmem7.py) and [`experiments/analysis/repack_study.py`](../experiments/analysis/repack_study.py). Result: [`results/S29_repack/`](../results/S29_repack/report.md).
 
-**روش.**
-- ترتیب آدرس فریم‌ها حدس زده نشده است. آن را از یک بیت‌استریم debug خود Vivado خواندیم: با `BITSTREAM.GENERAL.DEBUGBITSTREAM` بعد از هر فریم یک `LOUT` با آدرس آن فریم نوشته می‌شود (۵٬۴۰۸ آدرس برای دای xc7a35t).
-- مدل، فایل را فرمان‌به‌فرمان اجرا می‌کند: `FAR`، `FDRI`، `CMD MFW` و `MFWR`. خروجی آن محتوای هر ۵٬۴۰۸ فریم است.
-- CRC همان CRC32C ‏۳۷ بیتی دستگاه است.
-- بازنویسی فقط از همان فرمان‌هایی استفاده می‌کند که Vivado در فایل فشرده‌اش به کار می‌برد:
-  - فریم‌های یکتا با `FDRI` پشت‌سرهم نوشته می‌شوند.
-  - محتوای تکراری یک‌بار نوشته می‌شود و بعد با `MFWR` کپی می‌شود.
-- دو حالت بازنویسی داریم:
-  - **keep_zero:** همه‌ی فریم‌ها نوشته می‌شوند، پس هیچ فرضی لازم نیست.
-  - **skip_zero:** فریم‌های تمام‌صفر نوشته نمی‌شوند. این حالت فرض می‌کند حافظه‌ی پیکربندی پیش از پیکربندی پاک شده است (روشن شدن یا PROG_B، UG470).
+**Method.**
+- The frame address order was not guessed. It was read from a debug bitstream of Vivado itself: with `BITSTREAM.GENERAL.DEBUGBITSTREAM`, an `LOUT` with the address of the frame is written after every frame (5,408 addresses for the xc7a35t die).
+- The model executes the file command by command: `FAR`, `FDRI`, `CMD MFW` and `MFWR`. Its output is the content of all 5,408 frames.
+- The CRC is the device's 37-bit CRC32C.
+- Re-packing uses only the commands that Vivado uses in its compressed file:
+  - unique frames are written back to back with `FDRI`;
+  - repeated content is written once and then copied with `MFWR`.
+- There are two re-packing modes:
+  - **keep_zero:** all frames are written, so no assumption is needed.
+  - **skip_zero:** all-zero frames are not written. This mode assumes that the configuration memory was cleared before configuration (power-up or PROG_B, UG470).
 
-**داده.** ۱۰۳ فایل فشرده‌ی Vivado از ۹ مطالعه: S01، S02، S04، S06، S17، S18، S19، S21 و S22. پارت‌ها xc7a35t، xc7a50t، xc7a15t و xc7s50 هستند. همه‌ی آن‌ها هم‌اندازه‌اند (۲٬۱۹۲٬۰۱۲ بایت غیرفشرده) و با همین ترتیب آدرس درست بازپخش شدند. برای ۴۹ فایل، فایل غیرفشرده‌ی همان طرح هم موجود بود.
+**Data.** 103 compressed Vivado files from 9 studies: S01, S02, S04, S06, S17, S18, S19, S21 and S22. The parts are xc7a35t, xc7a50t, xc7a15t and xc7s50. All have the same size (2,192,012 bytes uncompressed) and replayed correctly with the same address order. For 49 files, the uncompressed file of the same design was also available.
 
-**ایده‌ی ۱۰، درستی مدل:**
+**Idea 10, correctness of the model:**
 
-| آزمون | قبول / کل |
+| Test | Pass / total |
 |---|---|
-| CRCهای نوشته‌شده‌ی Vivado با CRC محاسبه‌شده‌ی مدل برابرند | ۱۰۳ / ۱۰۳ |
-| بازپخش فایل غیرفشرده = بازپخش فایل فشرده‌ی Vivado (هر ۵٬۴۰۸ فریم، کلمه‌به‌کلمه) | ۴۹ / ۴۹ |
-| بازپخش فایل بازنویسی‌شده = بازپخش فایل Vivado (keep_zero و skip_zero) | ۲۰۶ / ۲۰۶ |
-| CRC فایل بازنویسی‌شده درست است | ۲۰۶ / ۲۰۶ |
-| کنترل منفی: دو طرح متفاوت (D0_empty و D4_logic75) | ۳٬۰۶۸ فریم متفاوت (مدل تفاوت را می‌بیند) |
-| آزمون واحد: یک بیت عوض شده در یک فریم | دقیقاً همان یک فریم گزارش شد (`tests/test_cfgmem7.py`) |
+| The CRCs written by Vivado equal the CRC computed by the model | 103 / 103 |
+| Replay of the uncompressed file = replay of Vivado's compressed file (all 5,408 frames, word by word) | 49 / 49 |
+| Replay of the re-packed file = replay of Vivado's file (keep_zero and skip_zero) | 206 / 206 |
+| The CRC of the re-packed file is correct | 206 / 206 |
+| Negative control: two different designs (D0_empty and D4_logic75) | 3,068 differing frames (the model sees the difference) |
+| Unit test: one bit changed in one frame | exactly that one frame was reported (`tests/test_cfgmem7.py`) |
 
-**ایده‌ی ۹، اندازه** (نسبت به فایل فشرده‌ی خود Vivado؛ منفی یعنی کوچک‌تر):
+**Idea 9, size** (relative to Vivado's own compressed file; negative means smaller):
 
-| حالت | کمینه | چارک اول | میانه | میانگین | چارک سوم | بیشینه | فایل‌های کوچک‌تر |
+| Mode | Min | First quartile | Median | Mean | Third quartile | Max | Smaller files |
 |---|---|---|---|---|---|---|---|
-| keep_zero (بدون فرض) | −۱۷٫۲٪ | −۴٫۶٪ | **−۳٫۷٪** | −۴٫۳٪ | −۳٫۰٪ | −۱٫۵٪ | ۱۰۳ / ۱۰۳ |
-| skip_zero (حافظه‌ی پاک) | −۹۰٫۶٪ | −۲۲٫۳٪ | **−۱۸٫۶٪** | −۲۰٫۷٪ | −۱۲٫۸٪ | −۷٫۰٪ | ۱۰۳ / ۱۰۳ |
+| keep_zero (no assumption) | −17.2% | −4.6% | **−3.7%** | −4.3% | −3.0% | −1.5% | 103 / 103 |
+| skip_zero (cleared memory) | −90.6% | −22.3% | **−18.6%** | −20.7% | −12.8% | −7.0% | 103 / 103 |
 
-- **جمع ۱۰۳ فایل:**
-  - Vivado: ۸۱٬۵۰۷٬۷۸۰ بایت
-  - keep_zero: ۷۸٬۴۴۲٬۴۴۰ بایت (−۳٫۸٪)
-  - skip_zero: ۶۷٬۳۸۷٬۸۸۴ بایت (−۱۷٫۳٪)
-- **پیش‌بینی اسلاید ۲۶۷ درست بود:**
-  - آن اسلاید از S27 و بدون شبیه‌سازی حدود ۲۰٪ پیش‌بینی کرده بود.
-  - اندازه‌گیری دقیق: میانه ۱۸٫۶٪ و میانگین ۲۰٫۷٪.
-- **از کجا می‌آید:**
-  - سود skip_zero با سهم فریم‌های خالی رابطه دارد (r = ۰٫۸۵ بین سهم فریم غیرصفر و درصد تغییر).
-  - هرچه طرح کوچک‌تر باشد، سود بیشتر است: D0_empty از ۲۰۵٬۶۶۸ به ۱۹٬۳۴۸ بایت می‌رسد.
-- **حکم:** ✅ هر دو ایده در نرم‌افزار جواب داده‌اند.
-  - ایده‌ی ۱۰ کاملاً دقیق است.
-  - ایده‌ی ۹ بدون هیچ فرضی ۳٫۷٪ و با فرض حافظه‌ی پاک ۱۸٫۶٪ (میانه) کوچک‌تر است.
-- **محدودیت‌ها:**
-  - این پروژه برد ندارد، پس پذیرفته شدن فایل بازنویسی‌شده روی تراشه‌ی واقعی اندازه‌گیری نشده است.
-  - skip_zero برای بارگذاری روی یک طرح دیگر، بدون reset کامل، معتبر نیست.
-  - دای‌های بزرگ‌تر (xc7a100t، xc7a200t، Kintex-7، Zynq-7000) در **S30** (مرحله‌ی A) اندازه‌گیری می‌شوند. آن‌جا Vivado برای هر دای یک بیت‌استریم debug می‌نویسد.
-  - UltraScale+ بیت‌استریم debug ندارد، پس ترتیب آدرس آن از این راه به دست نمی‌آید.
+- **Total of 103 files:**
+  - Vivado: 81,507,780 bytes
+  - keep_zero: 78,442,440 bytes (−3.8%)
+  - skip_zero: 67,387,884 bytes (−17.3%)
+- **The prediction of slide 267 was correct:**
+  - that slide had predicted about 20% from S27, without simulation.
+  - exact measurement: median 18.6% and mean 20.7%.
+- **Where it comes from:**
+  - the gain of skip_zero is related to the share of empty frames (r = 0.85 between the share of non-zero frames and the percentage change).
+  - the smaller the design, the larger the gain: D0_empty goes from 205,668 to 19,348 bytes.
+- **Verdict:** ✅ both ideas worked in software.
+  - Idea 10 is completely exact.
+  - Idea 9 is 3.7% smaller without any assumption and 18.6% smaller (median) with the cleared-memory assumption.
+- **Limitations:**
+  - This project has no board, so acceptance of the re-packed file on a real chip was not measured. Acceptance by AMD's configuration-engine simulation model is tested in S37 (stage K).
+  - skip_zero is not valid for loading over another design without a full reset.
+  - Larger dies (xc7a100t, xc7a200t, Kintex-7, Zynq-7000) are measured in **S30** (stage A). There Vivado writes a debug bitstream for each die.
+  - UltraScale+ has no debug bitstream, so its address order cannot be obtained this way.
 
-## ایده‌ی ۳: فریم‌های عمداً یکسان (فقط خط پایه)
+## Idea 3: deliberately identical frames (baseline only)
 
-- **خط پایه:** در همان ۱۰۳ فایل، سهم فریم‌های غیرصفری که محتوایشان با فریم دیگری یکی است این‌قدر است:
-  - میانه ۱٫۹۸٪ و میانگین ۳٫۲۶٪
-  - بیشینه ۵۱٫۲٪، در طرح‌های BRAM با محتوای یکسان
-  - بزرگ‌ترین گروه هم‌محتوا: میانه ۴ و بیشینه ۱۲۸ فریم
-- پس امروز تکرار فریم کم است، و اگر بشود عمداً ساختش، جای سود وجود دارد.
-- **چرا آزمون Vivado ساخته نشد:** این ایده می‌خواهد دو کپی از یک ماژول با **جای‌گذاری و مسیریابی کاملاً یکسان** در دو ردیف بنشینند.
-  - Vivado مسیریابی را بین ناحیه‌ها کپی نمی‌کند.
-  - این کار با RapidWright (module relocation) شدنی است، ولی RapidWright هنوز در این پروژه نصب نشده است.
-- **حکم:** ❔ با ابزارهای فعلی قابل آزمون نیست.
-  - گام بعد: نصب RapidWright، ساختن ۲ و ۴ کپی، و شمردن فریم‌های یکسان با `tools/cfgmem7.py`.
+- **Baseline:** in the same 103 files, the share of non-zero frames whose content equals another frame is:
+  - median 1.98% and mean 3.26%
+  - max 51.2%, in BRAM designs with identical content
+  - largest group with the same content: median 4 and max 128 frames
+- So frame repetition is rare today, and if it can be created on purpose, there is room for a gain.
+- **Why no Vivado test was built:** this idea needs two copies of one module with **exactly the same placement and routing** in two rows.
+  - Vivado does not copy routing between regions.
+  - This is possible with RapidWright (module relocation), but RapidWright is not installed in this project yet.
+- **Verdict:** ❔ cannot be tested with the current tools.
+  - Next step: install RapidWright, build 2 and 4 copies, and count identical frames with `tools/cfgmem7.py`.
 
-## ایده‌ی ۵: پیش‌بینی اندازه‌ی یک حصار قبل از Vivado (S31)
+## Idea 5: predicting the size of a fence before Vivado (S31)
 
-**ابزار:** [`experiments/analysis/ideas_offline.py`](../experiments/analysis/ideas_offline.py). نتیجه: [`results/S31_ideas_offline/report.md`](../results/S31_ideas_offline/report.md).
+**Tool:** [`experiments/analysis/ideas_offline.py`](../experiments/analysis/ideas_offline.py). Result: [`results/S31_ideas_offline/report.md`](../results/S31_ideas_offline/report.md).
 
-- **داده:** ۶۶ مجموعه، یعنی ۳۳ جفت (طرح، دیوایس) در دو کارزار اصلی و سخت. هر مجموعه ۶ حصار ساخته‌شده دارد، یعنی ۳۹۶ پیاده‌سازی.
-- **ارزیابی:** leave-one-design-out. یک طرح هیچ‌وقت هم در آموزش و هم در آزمون نمی‌آید.
-- **regret:** صرفه‌جویی بهترین حصار مجاز منهای صرفه‌جویی حصار انتخاب‌شده، به واحد درصد. حصاری که بعداً timing را رد کند کل سود را از دست می‌دهد.
+- **Data:** 66 sets, i.e. 33 (design, device) pairs in the two campaigns, main and tight. Each set has 6 built fences, i.e. 396 implementations.
+- **Evaluation:** leave-one-design-out. A design is never in both training and test.
+- **Regret:** the saving of the best valid fence minus the saving of the chosen fence, in percentage points. A fence that later fails timing loses its whole gain.
 
-| روش انتخاب | درست (top-1) از ۶۶ | میانگین regret | میانه | Spearman درون مجموعه |
+| Selection method | Correct (top-1) of 66 | Mean regret | Median | Spearman within set |
 |---|---|---|---|---|
-| تصادفی (۲۰۰ قرعه) | ۱۰٫۸ | ۶٫۸۳ | | |
-| هزینه‌ی تحلیلی امروز cafe (`est_cost`) | ۱۷ | ۴٫۰۱ | ۲٫۰۸ | ۰٫۵۷۸ |
-| یادگرفته، فقط ویژگی‌های پیش از جای‌گذاری | ۱۸ | ۵٫۵۷ | ۳٫۷۸ | ۰٫۲۷۳ |
-| یادگرفته، + اجرای baseline (که cafe در هر حال انجام می‌دهد) | ۱۸ | ۳٫۴۰ | ۲٫۰۸ | ۰٫۴۸۹ |
-| `est_cost`، ساختن ۲ تای ارزان‌تر از ۶ | ۳۲ | ۲٫۳۳ | ۰٫۱۸ | |
-| `est_cost`، ساختن ۳ تای ارزان‌تر از ۶ | ۴۳ | ۱٫۸۸ | ۰٫۰۰ | |
-| یادگرفته (+ baseline)، ساختن ۳ تا | ۳۹ | ۱٫۹۵ | ۰٫۰۰ | |
-| cafe امروز: ساختن هر ۶ تا | ۶۶ | ۰ | | |
+| Random (200 draws) | 10.8 | 6.83 | | |
+| cafe's current analytic cost (`est_cost`) | 17 | 4.01 | 2.08 | 0.578 |
+| Learned, pre-placement features only | 18 | 5.57 | 3.78 | 0.273 |
+| Learned, + the baseline run (which cafe does anyway) | 18 | 3.40 | 2.08 | 0.489 |
+| `est_cost`, build the 2 cheapest of 6 | 32 | 2.33 | 0.18 | |
+| `est_cost`, build the 3 cheapest of 6 | 43 | 1.88 | 0.00 | |
+| Learned (+ baseline), build 3 | 39 | 1.95 | 0.00 | |
+| cafe today: build all 6 | 66 | 0 | | |
 
-- عدد کارزار اصلی همان S28 را بازتولید می‌کند: ۶ از ۳۳.
-- **حکم:** ❌ به‌شکل پیشنهادی جواب نداد.
-  - مدل یادگرفته‌شده روی این ۱۱ طرح از هزینه‌ی تحلیلی فعلی بهتر نیست.
-  - مدل با فقط ویژگی‌های پیش از جای‌گذاری حتی بدتر است.
-- **یافته‌ی فرعی:** اگر فقط ۳ حصار با کمترین `est_cost` ساخته شوند (نصف اجراها)، در ۴۳ از ۶۶ مجموعه همان برنده پیدا می‌شود.
-  - میانگین ضرر ۱٫۸۸ واحد درصد و میانه صفر است.
-  - این بدترین حالت را بهتر نمی‌کند: بیشینه‌ی ضرر ۳۰ واحد درصد است، در مجموعه‌ای که حصار ارزان timing را رد کرد.
+- The number of the main campaign reproduces S28: 6 of 33.
+- **Verdict:** ❌ did not work in the proposed form.
+  - A model learned on these 11 designs is not better than the current analytic cost.
+  - The model with pre-placement features only is even worse.
+- **Side finding:** if only the 3 fences with the lowest `est_cost` are built (half the runs), the same winner is found in 43 of 66 sets.
+  - The mean loss is 1.88 percentage points and the median is zero.
+  - This does not improve the worst case: the maximum loss is 30 percentage points, in a set where the cheap fence failed timing.
 
-## ایده‌ی ۷: اندازه، slack و توان با هم (S31)
+## Idea 7: size, slack and power together (S31)
 
-- **روش:** برای هر مجموعه، جبهه‌ی Pareto روی ۱۱ اجرایی که cafe در هر حال می‌سازد:
-  - هدف‌ها: اندازه‌ی فشرده (کمینه)، WNS (بیشینه) و توان تخمینی Vivado (کمینه).
-  - اجراها: baseline، ۴ directive دیگر و ۶ حصار.
+- **Method:** for each set, the Pareto front over the 11 runs that cafe builds anyway:
+  - objectives: compressed size (minimize), WNS (maximize) and Vivado's estimated power (minimize).
+  - runs: baseline, 4 other directives and 6 fences.
 
-| | کارزار اصلی (حاشیه‌ی ۱۰٪) | کارزار سخت (حاشیه‌ی ۰) |
+| | Main campaign (10% margin) | Tight campaign (0 margin) |
 |---|---|---|
-| مجموعه‌ها | ۳۳ | ۳۳ |
-| نقطه‌های Pareto در هر مجموعه (میانه از ۱۱) | ۴ | ۴ |
-| مجموعه‌هایی که WNS انتخاب cafe از baseline کمتر است | ۱۸ | ۹ |
-| … و در آن‌ها اجرایی با WNS ≥ baseline و فایل کوچک‌تر هست | **۱۲** | **۸** |
-| صرفه‌جویی آن اجرا در برابر انتخاب cafe (میانه) | ۸٫۸٪ در برابر ۱۵٫۵٪ | ۱۶٫۱٪ در برابر ۱۹٫۴٪ |
+| Sets | 33 | 33 |
+| Pareto points per set (median of 11) | 4 | 4 |
+| Sets where the WNS of cafe's choice is lower than the baseline | 18 | 9 |
+| … and in them a run with WNS ≥ baseline and a smaller file exists | **12** | **8** |
+| Saving of that run against cafe's choice (median) | 8.8% against 15.5% | 16.1% against 19.4% |
 
-- **حکم:** ✅ جواب داد.
-  - برای ۱۲ از ۱۸ جفتی که S28 در آن‌ها افت WNS گزارش کرده بود، cafe بدون اجرای اضافه می‌تواند یک گزینه‌ی دوم هم بدهد: کوچک‌تر از baseline و بدون هیچ افت slack.
-  - هزینه‌ی این گزینه حدود نصف صرفه‌جویی است (میانه ۸٫۸٪ به‌جای ۱۵٫۵٪).
-  - این فقط گزارش‌دهی بهتر است، نه روش تازه.
-  - توان، تخمین Vivado است و روی برد اندازه‌گیری نشده است.
+- **Verdict:** ✅ worked.
+  - For 12 of the 18 pairs where S28 reported a WNS drop, cafe can give a second option without an extra run: smaller than the baseline and without any slack loss.
+  - The cost of this option is about half of the saving (median 8.8% instead of 15.5%).
+  - This is only better reporting, not a new method.
+  - Power is Vivado's estimate and was not measured on a board.
 
-## ایده‌ی ۸: پیش‌بینی شکست timing قبل از ساختن حصار (S31)
+## Idea 8: predicting timing failure before building a fence (S31)
 
-| معیار | مقدار |
+| Metric | Value |
 |---|---|
-| حصارهای ساخته‌شده | ۳۹۶ |
-| ردشده به‌خاطر timing یا routing | ۱۴ |
-| ROC AUC (leave-one-design-out) | ۰٫۸۰۶ |
-| حصارهایی که بدون از دست دادن برنده‌ی هیچ مجموعه می‌شد نساخت | **۱ از ۳۹۶ (۰٫۳٪)** |
+| Fences built | 396 |
+| Rejected because of timing or routing | 14 |
+| ROC AUC (leave-one-design-out) | 0.806 |
+| Fences that could have been skipped without losing the winner of any set | **1 of 396 (0.3%)** |
 
-- **حکم:** ❌ جواب نداد.
-  - مدل رتبه‌بندی معقولی دارد، ولی برنده‌ها اغلب همان حصارهای پرخطرند: باریک‌ترین و پرترین حصار هم کوچک‌ترین فایل را می‌دهد و هم بیشترین ریسک را دارد.
-  - برای همین هیچ آستانه‌ای اجرای قابل‌توجهی را حذف نمی‌کند.
+- **Verdict:** ❌ did not work.
+  - The model ranks reasonably, but the winners are often the risky fences themselves: the narrowest and fullest fence gives both the smallest file and the highest risk.
+  - That is why no threshold removes a significant number of runs.
 
-## ایده‌ی ۱۴: اجرای کمتر با وجود شانس (S31؛ بخش دوم در S32)
+## Idea 14: fewer runs despite chance (S31; second part in S32)
 
-- **بخش اول، تکرارهای baseline در برابر cafe:**
-  - داده: ۵ + ۵ تکرار تازه برای هر جفت (`noise_runs.csv`).
-  - قاعده‌ی ترتیبی: بعد از ۲، ۳، ۴ و ۵ اجرا در هر گروه، Welch یک‌طرفه با p < 0.05/4 (Bonferroni روی نگاه‌ها). هر جا معنادار شد، متوقف می‌شویم.
-  - نتیجه روی ۴۰۰ ترتیب تصادفی از همان اجراهای اندازه‌گیری‌شده میانگین گرفته شده است.
+- **First part, baseline replicates against cafe:**
+  - Data: 5 + 5 fresh replicates for each pair (`noise_runs.csv`).
+  - Sequential rule: after 2, 3, 4 and 5 runs in each group, one-sided Welch with p < 0.05/4 (Bonferroni over the looks). Stop wherever it is significant.
+  - The result is averaged over 400 random orders of the same measured runs.
 
-| | ثابت ۵ + ۵ | ترتیبی |
+| | Fixed 5 + 5 | Sequential |
 |---|---|---|
-| اجرا برای هر جفت (میانگین) | ۱۰ | **۶٫۱۱** |
-| کل اجرا برای ۳۳ جفت | ۳۳۰ | ۲۰۲ |
-| جفت‌های معنادار | ۳۲ (بدون تصحیح) | ۳۰٫۷ |
-| همان تصمیم آزمون ثابت | | **۳۱٫۷ از ۳۳** |
+| Runs per pair (mean) | 10 | **6.11** |
+| Total runs for 33 pairs | 330 | 202 |
+| Significant pairs | 32 (uncorrected) | 30.7 |
+| Same decision as the fixed test | | **31.7 of 33** |
 
-- **حکم:** ✅ جواب داد. ۳۹٪ اجرای کمتر، و در ۹۶٪ جفت‌ها همان تصمیم آزمون ثابت.
-- **محدودیت:** این آزمایش قاعده‌ی تصمیم را روی تکرارهای اندازه‌گیری‌شده می‌سنجد، نه نویز تازه‌ی Vivado.
-- **بخش دوم، حذف زود نامزدهای ضعیف (bandit):** ⏳ به تکرار همه‌ی ۶ حصار نیاز دارد. S28 برای هر حصار فقط یک اجرا دارد.
-  - مطالعه آماده است: `ideas.py reps`، مرحله‌ی C، ۳ تکرار برای هر حصار در ۶ جفت.
-  - بعد از اجرا، `ideas.py report` regret انتخاب تک‌اجرایی و successive halving را دقیق حساب می‌کند.
+- **Verdict:** ✅ worked. 39% fewer runs, and the same decision as the fixed test in 96% of the pairs.
+- **Limitation:** this experiment tests the decision rule on measured replicates, not on fresh Vivado noise.
+- **Second part, early removal of weak candidates (bandit):** ⏳ needs replicates of all 6 fences. S28 has only one run per fence.
+  - The study is ready: `ideas.py reps`, stage C, 3 replicates of each fence in 6 pairs.
+  - After the run, `ideas.py report` computes the regret of single-run selection and of successive halving exactly.
 
-## ایده‌ی ۱۵: یادگیری روی یک تراشه، استفاده روی دیگری (S31)
+## Idea 15: learn on one chip, use on another (S31)
 
-- **روش:** مدل ایده‌ی ۵ (ویژگی‌های پیش از جای‌گذاری + اجرای baseline) فقط روی xc7a100t آموزش داده شد و روی دو تراشه‌ی دیگر آزموده شد.
-- سپس k طرح از تراشه‌ی مقصد به آموزش اضافه شد (۲۰ قرعه). طرح آزمون هیچ‌وقت در آموزش نبود.
+- **Method:** the model of idea 5 (pre-placement features + the baseline run) was trained only on xc7a100t and tested on the two other chips.
+- Then k designs from the target chip were added to the training (20 draws). The test design was never in the training.
 
-| مقصد | آموزش | top-1 از ۲۲ | میانگین regret |
+| Target | Training | top-1 of 22 | Mean regret |
 |---|---|---|---|
-| xc7a200t | فقط a100t | ۲٫۰ | ۶٫۱۷ |
-| xc7a200t | a100t + ۶ طرح a200t | ۳٫۵ | ۵٫۴۱ |
-| xc7a200t | بدون یادگیری (`est_cost`) | ۱ | ۵٫۸۸ |
-| ZU3EG | فقط a100t | ۳٫۰ | ۴٫۳۵ |
-| ZU3EG | a100t + ۳ طرح ZU3EG | ۳٫۸ | ۳٫۵۹ |
-| ZU3EG | بدون یادگیری (`est_cost`) | ۳ | ۳٫۶۶ |
+| xc7a200t | a100t only | 2.0 | 6.17 |
+| xc7a200t | a100t + 6 a200t designs | 3.5 | 5.41 |
+| xc7a200t | no learning (`est_cost`) | 1 | 5.88 |
+| ZU3EG | a100t only | 3.0 | 4.35 |
+| ZU3EG | a100t + 3 ZU3EG designs | 3.8 | 3.59 |
+| ZU3EG | no learning (`est_cost`) | 3 | 3.66 |
 
-- **حکم:** ❌ با این داده جواب نداد.
-  - چند طرح از تراشه‌ی مقصد regret را کمی کم می‌کند.
-  - ولی مدل از هزینه‌ی تحلیلی بدون یادگیری به‌طور معنادار بهتر نیست (۲۲ مجموعه برای هر تراشه).
-  - پیش‌شرط این ایده یک پیش‌بین خوب روی خود یک تراشه است، و ایده‌ی ۵ نشان داد چنین پیش‌بینی هنوز نداریم.
+- **Verdict:** ❌ did not work with this data.
+  - A few designs from the target chip reduce the regret a little.
+  - But the model is not significantly better than the analytic cost without learning (22 sets per chip).
+  - The precondition of this idea is a good predictor on one chip itself, and idea 5 showed that we do not have one yet.
 
-## ایده‌ی ۱۷: بنچمارک و داده‌ی باز
+## Idea 17: open benchmark and data
 
-- **داده‌ی منتشرشده در `results/`:**
-  - ۹۲۹ نقطه‌ی مطالعه با اجرای موفق
-  - ۷۲۶ پیاده‌سازی S28 (اصلی و سخت)
-  - ۳۳۰ تکرار
-  - ablation روی ۳۳ جفت
-  - در مجموع حدود ۲٬۱۰۰ پیاده‌سازی Vivado، با همه‌ی اسکریپت‌ها
-- **حکم:** ✅ داده و اسکریپت‌ها باز هستند. چیزی که مانده، یک «قاعده‌ی مقایسه‌ی ثابت» است: طرح‌ها، کلاک‌ها، معیار مجاز بودن و نحوه‌ی گزارش.
-  - این کار نوشتنی است و آزمایش نمی‌خواهد.
+- **Data published in `results/`:**
+  - 929 study points with a successful run
+  - 726 S28 implementations (main and tight)
+  - 330 replicates
+  - ablation on 33 pairs
+  - in total about 2,100 Vivado implementations, with all scripts
+- **Verdict:** ✅ the data and scripts are open. What remains is a "fixed comparison rule": designs, clocks, validity criterion and reporting format.
+  - This is writing work and needs no experiment.
 
-## ایده‌ی ۱۶: دستیار هوش مصنوعی
+## Idea 16: AI assistant
 
-- اجرا نشده است. پیشنهاد هر دستیار را باید با یک اجرای Vivado سنجید، که شدنی است.
-- ولی خود دستیار تکرارپذیر نیست: پاسخ مدل زبانی از اجرایی به اجرای دیگر فرق می‌کند. پس نتیجه‌ای که بشود دوباره اندازه گرفت به دست نمی‌آید.
-- **حکم:** ❔ اکتشافی؛ اندازه‌گیری دقیق آن با قاعده‌های این پروژه ممکن نیست.
+- Not run. Each suggestion of an assistant could be checked with a Vivado run, which is feasible.
+- But the assistant itself is not reproducible: the answer of a language model differs from run to run. So no result that can be measured again is obtained.
+- **Verdict:** ❔ exploratory; an exact measurement is not possible under the rules of this project.
 
-## ایده‌هایی که منتظر اجرای Vivado هستند
+## Ideas waiting for a Vivado run
 
-همه‌ی کدها نوشته و با mock آزموده شده‌اند (`tests/`، بدون Vivado). اندازه‌گیری هر اجرا همان `cafe_impl.tcl` خود cafe است، پس عددها مستقیماً با S28 قابل مقایسه‌اند.
+All code is written and tested with a mock (`tests/`, no Vivado). The measurement of each run is cafe's own `cafe_impl.tcl`, so the numbers are directly comparable with S28.
 
-| ایده | چه اندازه‌گیری می‌شود | مرحله در `run_ideas.sh` | خروجی |
+| Idea | What is measured | Stage in `run_ideas.sh` | Output |
 |---|---|---|---|
-| ۱ | بعد از جای‌گذاری، هر جعبه‌ی (ستون × CR) که ۱ تا ۲ (یا ۸) slice استفاده‌شده دارد خالی می‌شود: PROHIBIT روی آن جعبه، unplace سلول‌ها، و جای‌گذاری دوباره‌ی فقط همان سلول‌ها. روی حصار cafe و روی baseline، در ۳۳ جفت | B | `results/S32_ideas_vivado/hooks.csv` |
-| ۲ | ستون‌های slice که داخل حصار ۰٪ (یا ≤ ۱۵٪) استفاده شده‌اند از حصار حذف می‌شوند و کل طرح دوباره جای‌گذاری می‌شود (حصار غیرمستطیلی) | B | همان |
-| ۴ | قبل از جای‌گذاری، BRAMها در یک pblock جدا با کمترین تعداد ستون BRAM نزدیک حصار می‌روند. ستون‌های BRAM استفاده‌شده هم شمرده می‌شوند. فقط طرح‌های BRAMدار | B | همان |
-| ۱۴ (بخش دوم) | ۳ تکرار برای هر ۶ حصار و baseline در ۶ جفت؛ successive halving در برابر یک اجرا برای هر حصار | C | `reps.csv` |
-| ۶ | ۱۸ حصار برای همان ۶ جفت (`-k 18`). انتخاب ترتیبی مدل‌محور ۶ تا در برابر ۶ تای ثابت cafe و ۶ تای تصادفی، نسبت به بهترینِ ۱۸ | D | `k18.csv` |
-| ۱۳ | پایه‌های ثابت دور (`--pins far`) با `--io-weight` ‏۰ و ۲، در برابر مقدار پیش‌فرض ۰٫۵ (کارزار ۲)؛ ۱۱ جفت xc7a100t | E | `pins_far_w0/`، `pins_far_w2/` |
-| خانواده‌های دیگر | cafe روی ۷ طرح × ۶ پارت از خانواده‌های دیگر، سپس ۵ + ۵ تکرار و آزمون Welch | F، G | `results/S35_other_families/` |
-| ۱۱ | frameهای متفاوت بین دو نسخه: ۵ نوع تغییر × (آزاد، pblock ‏۸۵٪، pblock ‏۵۰٪) × (تازه، incremental) × ۲ طرح × (xc7a100t، xc7a200t) | H | `results/S33_revision_floorplans/` |
-| ۱۲ | مجموع partialهای ۴ RM برای ۸ شکل ناحیه (پهنای ۰٫۳ تا ۱ × ارتفاع ۰٫۵ و ۱ CR)، با و بدون فشرده‌سازی | I | `results/S34_dfx_region_shape/` |
-| ۱۸ | `cafe::optimize` از داخل Vivado روی checkpoint سنتز ۳ جفت؛ آیا همان انتخاب و همان بایت خط فرمان را می‌دهد؟ | J | `app.csv` |
-| ۹، ۱۰ روی دای‌های دیگر | بیت‌استریم u، c و debug برای ۶ طرح × ۵ پارت (xc7s50، xc7a100t، xc7a200t، xc7z020، xc7k70t)، سپس بازپخش و بازنویسی | A | `results/S30_config_memory_dies/` |
+| 1 | After placement, every (column × CR) box with 1 to 2 (or 8) used slices is emptied: PROHIBIT on that box, unplace the cells, and place only those cells again. On the cafe fence and on the baseline, in 33 pairs | B | `results/S32_ideas_vivado/hooks.csv` |
+| 2 | Slice columns that are 0% (or ≤ 15%) used inside the fence are removed from the fence and the whole design is placed again (non-rectangular fence) | B | same |
+| 4 | Before placement, the BRAMs go into a separate pblock with the fewest BRAM columns near the fence. The used BRAM columns are also counted. BRAM designs only | B | same |
+| 14 (second part) | 3 replicates of each of the 6 fences and the baseline in 6 pairs; successive halving against one run per fence | C | `reps.csv` |
+| 6 | 18 fences for the same 6 pairs (`-k 18`). Model-based sequential choice of 6 against cafe's fixed 6 and 6 random ones, relative to the best of 18 | D | `k18.csv` |
+| 13 | Fixed far pins (`--pins far`) with `--io-weight` 0 and 2, against the default value 0.5 (campaign 2); 11 xc7a100t pairs | E | `pins_far_w0/`, `pins_far_w2/` |
+| Other families | cafe on 7 designs × 6 parts of other families, then 5 + 5 replicates and a Welch test | F, G | `results/S35_other_families/` |
+| 11 | Frames that differ between two versions: 5 kinds of change × (free, pblock 85%, pblock 50%) × (fresh, incremental) × 2 designs × (xc7a100t, xc7a200t) | H | `results/S33_revision_floorplans/` |
+| 12 | Total of the partials of 4 RMs for 8 region shapes (width 0.3 to 1 × height 0.5 and 1 CR), with and without compression | I | `results/S34_dfx_region_shape/` |
+| 18 | `cafe::optimize` from inside Vivado on the synthesis checkpoint of 3 pairs; does it give the same choice and the same bytes as the command line? | J | `app.csv` |
+| 9, 10 on other dies | u, c and debug bitstreams for 6 designs × 5 parts (xc7s50, xc7a100t, xc7a200t, xc7z020, xc7k70t), then replay and re-packing | A | `results/S30_config_memory_dies/` |
+| 9 acceptance | AMD's `SIM_CONFIGE2` configuration-engine model in xsim on the S30 files (u, c, keep, skip, one-bit-flipped control): CCLK cycles to DONE and CRC acceptance | K | `results/S37_config_sim/` |
 
-**پارت‌های خانواده‌های دیگر:**
+**Parts of the other families:**
 - Spartan-7: xc7s50
 - Kintex-7: xc7k70t
 - Zynq-7000: xc7z020
@@ -271,19 +272,19 @@
 - Artix UltraScale+: xcau15p
 - Kintex UltraScale+: xcku3p
 
-همه در S02 روی همین سیستم نصب و آزموده شده‌اند. تا امروز cafe فقط روی xc7a100t، xc7a200t و ZU3EG ارزیابی شده است. S02 فقط اندازه‌ی یک RTL ثابت را روی ۴۰ پارت اندازه گرفته، نه اثر حصار را.
+All were installed and tested on this system in S02. Until today cafe has only been evaluated on xc7a100t, xc7a200t and ZU3EG. S02 only measured the size of one fixed RTL on 40 parts, not the effect of a fence.
 
-**ریسک‌های شناخته‌شده‌ی این مراحل** (اگر رخ دهند، در نتیجه ثبت می‌شوند؛ عددی جایگزین نمی‌شود):
-- **ایده‌ی ۱:** `place_design` روی طرحی که بخشی از آن جای‌گذاری شده، فقط سلول‌های آزاد را جای می‌دهد. اگر Vivado سلولی را نپذیرد، آن اجرا FAILED ثبت می‌شود.
-- **خانواده‌ی Kintex UltraScale (xcku035):** این خانواده تا امروز با cafe اجرا نشده است. نوع سایت‌های I/O و BRAM آن ممکن است به اصلاح کد نیاز داشته باشد.
+**Known risks of these stages** (if they happen, they are recorded in the result; no number is substituted):
+- **Idea 1:** `place_design` on a partly placed design only places the free cells. If Vivado does not accept a cell, that run is recorded as FAILED.
+- **Kintex UltraScale family (xcku035):** this family has not been run with cafe so far. Its I/O and BRAM site types may need code changes.
 
-## روش بازتولید
+## How to reproduce
 
 ```bash
-# بدون Vivado (چند دقیقه)
+# without Vivado (a few minutes)
 python3 -I experiments/analysis/repack_study.py work <work>/S21/auto_7_080/v_ap098.bin results/S29_repack
 python3 -I experiments/analysis/ideas_offline.py
 python3 -m pytest -q
-# با Vivado (حدود ۴۸ ساعت، قابل ازسرگیری)
+# with Vivado (about 48 hours, resumable)
 VIVADO_SETTINGS=/path/to/settings64.sh bash cafe/eval/run_ideas.sh > ideas.log 2>&1
 ```

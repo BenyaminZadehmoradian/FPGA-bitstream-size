@@ -1,108 +1,108 @@
-# پاسخ به بازبینی مستقل مخزن
+# Response to the independent review of the repository
 
-هر بند بازبینی جدا بررسی شد: اول در کد یا داده تأیید شد که درست است، بعد رفع شد. بندهایی که درست نبودند با دلیل رد شده‌اند. بندهایی که اجرای Vivado لازم دارند در `cafe/eval/run_all2.sh` آمده‌اند.
+Each review item was checked separately: first it was confirmed in the code or data that it is correct, then it was fixed. Items that were not correct are rejected with a reason. Items that need a Vivado run are in `cafe/eval/run_all2.sh`.
 
-وضعیت‌ها:
-- ✅ رفع شد
-- 🟡 تا حدی درست بود و همان بخش رفع شد
-- ❌ درست نبود
-- ⏳ اجرای Vivado یا برد لازم دارد
+Status:
+- ✅ fixed
+- 🟡 partly correct, and that part was fixed
+- ❌ not correct
+- ⏳ needs a Vivado run or a board
 
-## باگ‌ها (B)
+## Bugs (B)
 
-| # | بند | وضعیت | چه شد |
+| # | Item | Status | What was done |
 |---|---|---|---|
-| B1 | سنتز کهنه دوباره استفاده می‌شد | ✅ | کلید prepare هش محتواست: منابع، XDC، generics، part، نسخه‌ی Vivado و اسکریپت (`flow.content_key`، `vivado_identity`). |
-| B2 | خروجی‌های اجرای قبلی می‌ماندند و اعمال می‌شدند | ✅ | خروجی‌ها پیش از انتخاب پاک می‌شوند. `cafe::apply` فقط وقتی کاری می‌کند که `summary.json` برنده داشته باشد. تست end-to-end دارد. |
-| B3 | XDC تحویلی همان پیکربندی اندازه‌گیری‌شده نبود | ✅ | pblock با `read_xdc` پیش از `opt_design` خوانده می‌شود. `best_pblock.xdc` کامل است: pblock، فیلتر سلول‌ها، پایه‌ها، IOSTANDARD، `CONTAIN_ROUTING` و گزینه‌های bitstream. یک اجرای تأیید روی همین فایل انجام می‌شود. |
-| B4 | پارس آرگومان در `cafe::optimize` | ✅ | `cafe::split_args` گزینه‌های `-out`، `--out` و `-o` را جدا می‌کند و بقیه را دست‌نخورده می‌فرستد. با tclsh تست شده است. |
-| B5 | خطر ایمنی برد | ✅ | downgrade ‏DRC فقط با `--allow-unplaced-io` انجام می‌شود. در آن حالت یا با `--io near`، `board_safe: false` و `BOARD_SAFETY.txt` نوشته می‌شود و `cafe::apply` هشدار می‌دهد. |
-| B6 | `COMPRESS` ماندگار نمی‌شد | ✅ | `set_property BITSTREAM.GENERAL.COMPRESS TRUE` داخل `best_pblock.xdc` است. |
-| B7 | hold و TNS در انتخاب دیده نمی‌شدند | ✅ | شرط WHS ≥ ۰ (یا نه بدتر از baseline) اضافه شد. TNS و THS از `timing.rpt` خوانده و گزارش می‌شوند. تست با WHS منفی دارد. |
-| B8 | نبود داده یعنی قبولی (fail-open) | ✅ | `ok()` اکنون fail-closed است: اجرایی که route یا WNS ندارد یا خطای مسیریابی دارد رد می‌شود. |
-| B9 | تقاضای BRAM و LUTRAM ناقص بود | ✅ | FIFO در شمارش BRAM می‌آید و ظرفیت SLICEM برای LUT حافظه بررسی می‌شود. |
-| B10 | فرض CLB دوتایی 7-series روی US+ | ✅ | لبه‌ی tile از مدل دیوایس خوانده می‌شود (`tile_first` و `tile_last`)، نه از زوج یا فرد بودن X. تست US+ دارد. |
-| B11 | باگ‌های رفع‌شده در cafe در `build.tcl` مانده بودند | ✅ کد، ⏳ داده | `build.tcl` تقاضا را از `report_utilization` می‌خواند. FIFO و DSP زیرسلول INTERNAL را نمی‌شمرند، BRAM با NAME انتخاب می‌شود و ارتفاع CR در UltraScale ‏۶۰ است. نقاط mix در S10 و S24 باید دوباره اجرا شوند (`run_all2.sh` مرحله‌ی ۵). |
-| B12 | ادامه‌ی اجرا تغییر تعریف را نمی‌دید | ✅ | `run.py` اگر `point.json` عوض شده باشد نقطه را دوباره اجرا می‌کند. jobهای cafe با هش (`prepare_key`، `impl_sha`، `xdc_sha`) مقایسه می‌شوند. |
-| B13 | Mock با seed ثابت قطعی نبود | ✅ | هر job یک RNG با seed از (seed، نام job) دارد. تست ‎-j 1 و ‎-j 6 نتیجه‌ی یکسان می‌دهد. |
-| B14 | `match_doc = 0` برای variantهای فشرده | ✅ | `match_doc` فقط برای سطرهای غیرفشرده پر می‌شود. ستون `compressed` اضافه شد و ۱۱۷۵ سطر در ۲۳ فایل منتشرشده اصلاح شد. |
-| B15 | quoting ناقص Tcl | ✅ | یک پیاده‌سازی مشترک (`cafe.flow.tcl`) با escape کامل هست. تست رفت‌وبرگشت با tclsh روی رشته‌های سخت دارد. |
-| B16 | ریزباگ‌های parser | 🟡 | `frame_diff` برای دو فایل یکسان صفر می‌دهد و importها و docstring اصلاح شدند. ولی ادعای «register 11 همیشه غلط است» فقط برای 7-series و UltraScale درست است. در Virtex-II، Spartan-3 و Virtex-4/5 آن register همان FLR است و `frame_words` بنچمارک‌های منتشرشده‌ی s3 و v2 از همان آمده است. پس خواندنش حذف نشد و اختیاری شد (`infer_flr=True`). پیش‌فرض آن را نمی‌خواند. |
-| B17 | متن گزارش cafe | ✅ | «N implemented» فقط floorplanها را می‌شمرد و ستون از دست رفتن WNS درست نام‌گذاری شد. |
-| B18 | خطاهای مقاوم‌نبودن | ✅ | فایل `FAILED` خالی خطا نمی‌دهد. اسکریپت‌های ادبیات بدون آرگومان یا با پوشه‌ی خالی پیام راهنما می‌دهند. |
-| B19 | اعتبارسنجی بر اساس خانواده | ✅ | `--config-mode SPIx8` روی 7-series رد می‌شود و `frame_words` برای `xcu5*` مقدار دارد. |
+| B1 | A stale synthesis was reused | ✅ | The prepare key is a content hash: sources, XDC, generics, part, Vivado version and script (`flow.content_key`, `vivado_identity`). |
+| B2 | Outputs of a previous run stayed and were applied | ✅ | Outputs are removed before the selection. `cafe::apply` only acts when `summary.json` has a winner. Has an end-to-end test. |
+| B3 | The delivered XDC was not the configuration that was measured | ✅ | The pblock is read with `read_xdc` before `opt_design`. `best_pblock.xdc` is complete: pblock, cell filter, pins, IOSTANDARD, `CONTAIN_ROUTING` and bitstream options. A confirmation run is made on this same file. |
+| B4 | Argument parsing in `cafe::optimize` | ✅ | `cafe::split_args` separates the options `-out`, `--out` and `-o` and passes the rest unchanged. Tested with tclsh. |
+| B5 | Board-safety risk | ✅ | The DRC downgrade happens only with `--allow-unplaced-io`. In that mode, or with `--io near`, `board_safe: false` and `BOARD_SAFETY.txt` are written, and `cafe::apply` warns. |
+| B6 | `COMPRESS` did not persist | ✅ | `set_property BITSTREAM.GENERAL.COMPRESS TRUE` is in `best_pblock.xdc`. |
+| B7 | Hold and TNS were not considered in the selection | ✅ | The condition WHS ≥ 0 (or not worse than the baseline) was added. TNS and THS are read from `timing.rpt` and reported. Has a test with a negative WHS. |
+| B8 | Missing data meant acceptance (fail-open) | ✅ | `ok()` is now fail-closed: a run without route or WNS, or with routing errors, is rejected. |
+| B9 | BRAM and LUTRAM demand was incomplete | ✅ | FIFOs are counted as BRAM, and the SLICEM capacity is checked for memory LUTs. |
+| B10 | 7-series paired-CLB assumption on US+ | ✅ | The tile edge is read from the device model (`tile_first` and `tile_last`), not from whether X is even or odd. Has a US+ test. |
+| B11 | Bugs fixed in cafe had stayed in `build.tcl` | ✅ code, ⏳ data | `build.tcl` reads the demand from `report_utilization`. FIFO and DSP do not count the INTERNAL sub-cell, BRAM is selected by NAME, and the CR height on UltraScale is 60. The mix points in S10 and S24 must be run again (`run_all2.sh` stage 5). |
+| B12 | Resuming did not notice a changed definition | ✅ | `run.py` runs a point again if `point.json` has changed. cafe jobs are compared by hash (`prepare_key`, `impl_sha`, `xdc_sha`). |
+| B13 | The mock with a fixed seed was not deterministic | ✅ | Each job has an RNG seeded from (seed, job name). A test gives the same result with -j 1 and -j 6. |
+| B14 | `match_doc = 0` for compressed variants | ✅ | `match_doc` is filled only for uncompressed rows. A `compressed` column was added, and 1175 rows in 23 published files were corrected. |
+| B15 | Incomplete Tcl quoting | ✅ | There is one shared implementation (`cafe.flow.tcl`) with complete escaping. Has a round-trip test with tclsh on hard strings. |
+| B16 | Small parser bugs | 🟡 | `frame_diff` gives zero for two identical files, and imports and the docstring were fixed. But the claim "register 11 is always wrong" is true only for 7-series and UltraScale. In Virtex-II, Spartan-3 and Virtex-4/5 that register is the FLR, and the `frame_words` of the published s3 and v2 benchmarks come from it. So reading it was not removed but made optional (`infer_flr=True`). The default does not read it. |
+| B17 | Text of the cafe report | ✅ | "N implemented" counts only the floorplans, and the WNS-loss column was named correctly. |
+| B18 | Robustness errors | ✅ | An empty `FAILED` file does not raise an error. The literature scripts print a help message without arguments or with an empty folder. |
+| B19 | Validation by family | ✅ | `--config-mode SPIx8` is rejected on 7-series, and `frame_words` has a value for `xcu5*`. |
 
-## ادعاها و روش (M)
+## Claims and method (M)
 
-بازتحلیل داده‌ی منتشرشده با `python3 -m cafe.eval.reanalyze` بازتولید می‌شود: [`results/S28_cafe_evaluation/reanalysis.md`](../results/S28_cafe_evaluation/reanalysis.md). همه‌ی عددهای بازبینی همان درآمدند.
+The re-analysis of the published data is reproduced with `python3 -m cafe.eval.reanalyze`: [`results/S28_cafe_evaluation/reanalysis.md`](../results/S28_cafe_evaluation/reanalysis.md). All numbers of the review came out the same.
 
-| # | بند | وضعیت | چه شد |
+| # | Item | Status | What was done |
 |---|---|---|---|
-| M1 | قدرت پیش‌بینی مدل تحلیلی اغراق شده بود | ✅ متن، ⏳ مدل بهتر | درون هر جفت Pearson میانه ۰٫۵۵ و Spearman میانه ۰٫۵۸ است. ارزان‌ترین تخمین فقط در ۶ از ۳۳ جفت کوچک‌ترین بود. متن README، `cafe/README.md` و `analysis.md` اصلاح شد. سازوکار پس از route درون جفت‌ها میانه‌ی r = ۰٫۹۴ دارد. بهبود مدل (ستون‌های INT، مسیر تا پایه‌ها) کار آینده است. |
-| M2 | «timing بدتر نمی‌شود» نادرست بود | ✅ | در ۱۸ از ۳۳ جفت WNS کمتر شد (تا −۱٫۲۶ ns). متن به «بدون نقض timing» تغییر کرد و گزینه‌ی `--timing no-worse` اضافه شد. |
-| M3 | سوگیری انتخاب در تکرارها | ✅ | عدد اصلی اکنون میانگین ۵ تکرار تازه است: **۲۱٫۲۵٪** (به جای ۲۲٫۸ یا ۲۱٫۵). `evaluate.py noise` فقط تکرارهای تازه را می‌آزماید. |
-| M4 | آزمون‌های چندگانه | ✅ | روی داده‌ی خام تکرارهای تازه (`noise_runs.csv`، منتشر شد): Holm ‏۲۶ از ۳۳ و Bonferroni ‏۲۱ از ۳۳ معنادار. Wilcoxon جفتی روی ۳۳ جفت p ≈ 6e-7. آزمون جایگشت دقیق در سطح هر جفت پس از Holm معنادار نمی‌شود، چون با ۵ در برابر ۵ کوچک‌ترین p ممکن ۰٫۰۰۷۹ است. تخمین پیشین (Holm ‏۳۲ از ۳۳) شامل اجرای انتخابی بود و خوش‌بینانه بود. |
-| M5 | «نویز ۶۸٪» فقط نویز جایابی نیست | ✅ | درست است: `SEED` در `lane.v` ثابت‌های RTL را عوض می‌کند. متن اصلاح شد و CV با netlist ثابت (میانگین ۴٫۲٪، حداکثر ۱۴٪) کنار آن آمد. |
-| M6 | R² = ۰٫۹۶ در ML تقریباً همان‌گویی است | ✅ | در متن «توضیح، نه پیش‌بینی» آمد. اعتبارسنجی گروهی بر اساس طراحی اضافه و اجرا شد: R² جای‌پا ۰٫۸۸ تا ۰٫۹۱ (در برابر ۰٫۹۶۷ تصادفی) و netlist سنتز ۰٫۶۸. شمارش DSP قدیمی US+ (۹ برابر) در بارگذاری اصلاح شد. ارجاع بخش اصلاح شد (D8). |
-| M7 | S28 حالت واقعی را نمی‌آزماید | ✅ پراکنده، ⏳ دور | مقایسه‌ی ablation روی زیرمجموعه‌ی یکسان اضافه شد: ناهم‌تراز ۱۱٫۵ در برابر cafe ‏۲۳٫۲ روی همان ۳۰ جفت، و `CONTAIN_ROUTING` ‏۳۸٫۰ در برابر ۲۸٫۷ روی همان ۸ جفت. پایه‌های ثابت پراکنده و دور با `--pins scatter|far` پیاده شدند (`cafe/pins.py`، `--synthetic-pins`) و اجرا شدند: با پایه‌های ثابت پراکنده صرفه‌جویی ۲۴٫۱٪ روی ۳۲ جفت است. حالت «دور» در حال اجراست. |
-| M8 | زمان کانفیگ اندازه‌گیری نشده | ✅ متن، ⏳ برد | قید «از اندازه و فرمول S08 حساب شده؛ S09 اجرا نشده» در README، README انگلیسی، `cafe/README.md` و `analysis.md` آمد. اندازه‌گیری روی برد نیاز به برد دارد. |
+| M1 | The predictive power of the analytic model was exaggerated | ✅ text, ⏳ better model | Within each pair the median Pearson is 0.55 and the median Spearman 0.58. The cheapest estimate was the smallest in only 6 of 33 pairs. The text of the README, `cafe/README.md` and `analysis.md` was corrected. The post-route mechanism has a median r = 0.94 within pairs. Improving the model (INT columns, route to the pins) is future work. |
+| M2 | "Timing does not get worse" was wrong | ✅ | In 18 of 33 pairs WNS went down (by up to −1.26 ns). The text was changed to "without a timing violation" and the option `--timing no-worse` was added. |
+| M3 | Selection bias in the replicates | ✅ | The main number is now the mean of 5 fresh replicates: **21.25%** (instead of 22.8 or 21.5). `evaluate.py noise` tests only fresh replicates. |
+| M4 | Multiple tests | ✅ | On the raw data of the fresh replicates (`noise_runs.csv`, published): Holm 26 of 33 and Bonferroni 21 of 33 significant. Paired Wilcoxon over 33 pairs p ≈ 6e-7. The exact permutation test cannot be significant per pair after Holm, because with 5 against 5 the smallest possible p is 0.0079. The previous estimate (Holm 32 of 33) included the selected run and was optimistic. |
+| M5 | "68% noise" is not only placement noise | ✅ | Correct: `SEED` in `lane.v` changes the RTL constants. The text was corrected, and the CV with a fixed netlist (mean 4.2%, max 14%) was placed next to it. |
+| M6 | R² = 0.96 in ML is almost a tautology | ✅ | The text now says "explanation, not prediction". Grouped validation by design was added and run: footprint R² 0.88 to 0.91 (against 0.967 random) and synthesis netlist 0.68. The old US+ DSP count (9 times) was fixed at loading. The section reference was fixed (D8). |
+| M7 | S28 does not test the real case | ✅ scattered, ⏳ far | The ablation comparison on the same subset was added: misaligned 11.5 against cafe 23.2 on the same 30 pairs, and `CONTAIN_ROUTING` 38.0 against 28.7 on the same 8 pairs. Fixed scattered and far pins were implemented with `--pins scatter|far` (`cafe/pins.py`, `--synthetic-pins`) and run: with fixed scattered pins the saving is 24.1% on 32 pairs. The "far" case is running. |
+| M8 | Configuration time not measured | ✅ text, ⏳ board | The caveat "computed from the size with the S08 formula; S09 was not run" is in the README, `cafe/README.md` and `analysis.md`. Measuring on a board needs a board. |
 
-## کیفیت کد (Q)
+## Code quality (Q)
 
-| # | بند | وضعیت | چه شد |
+| # | Item | Status | What was done |
 |---|---|---|---|
-| Q1 | کد تکراری بین cafe و آزمایش‌ها | 🟡 | quoting مشترک شد (`lib.tcl_quote` → `cafe.flow.tcl`) و آمار در `cafe/stats.py` است. دو مسیر Tcl جدا (`build.tcl` و `cafe_impl.tcl`) ماندند، چون آزمایش‌ها باید با همان کدی که داده‌ی منتشرشده را ساخت بازتولید شوند. منطق تقاضا در هر دو هم‌سان شد. |
-| Q2 | کش بر اساس نام، نه محتوا | ✅ | B1 و B12. |
-| Q3 | کارایی تولید کاندید | ✅ | `cr_xy` یک بار حساب می‌شود و هزینه‌ی هر کاندید از مجموعه‌های پیش‌محاسبه‌شده‌ی (ستون، ردیف CR) ساخته می‌شود. خروجی بیت‌به‌بیت همان است. روی دیوایس مصنوعی ۱۸۰ هزار slice، ۳٫۱ ثانیه در برابر ۲۴٫۷ (حدود ۸ برابر سریع‌تر). |
-| Q4 | مدیریت فرایند Vivado | ✅ | `start_new_session=True` و کشتن کل گروه (SIGTERM، سپس SIGKILL) در timeout و Ctrl-C. timeout پیش‌فرض ۶ ساعت است. |
-| Q5 | بلعیدن بی‌صدای خطا در Tcl | ✅ | خطاهای اندازه‌گیری در `measure_error` ثبت می‌شوند و انتخاب fail-closed است (B8). |
-| Q6 | قابلیت حمل و اثر جانبی | 🟡 | جداکننده‌ی PYTHONPATH بسته به سیستم‌عامل است و مقدار قبلی برگردانده می‌شود. بخش `/proc/meminfo` نادرست بود: از قبل داخل `try/except OSError` است و روی سیستم بدون آن فایل خطا نمی‌دهد. |
-| Q7 | ثابت‌های کالیبره‌نشده | ✅ | دلیل هر ثابت در ابتدای `candidates.py` نوشته شد (`DEFAULT_FILLS`، `SLICE_MARGIN`، `NEAR_COLS`، `io_weight`). همه از خط فرمان قابل تغییرند. |
-| Q8 | ورودی‌ها اعتبارسنجی نمی‌شوند | ✅ | `--clock` چند کلاک می‌پذیرد و قالب را بررسی می‌کند. `--fills`، `-k`، `-j`، `--bit-prop` و `--generic` بررسی می‌شوند و `--config-mode` با خانواده‌ی part. |
-| Q9 | lint | ✅ | pyflakes بدون هشدار. حکم H4 در S03 اکنون بر اساس MFW است و gzip هم کنارش می‌آید (نتیجه عوض نشد). |
-| Q10 | امنیت | — | ریسکی پیدا نشد. تنها ریسک سخت‌افزاری بود (B5). |
+| Q1 | Duplicated code between cafe and the experiments | 🟡 | Quoting was shared (`lib.tcl_quote` → `cafe.flow.tcl`) and statistics are in `cafe/stats.py`. The two separate Tcl paths (`build.tcl` and `cafe_impl.tcl`) remained, because the experiments must be reproducible with the same code that produced the published data. The demand logic was made the same in both. |
+| Q2 | Cache by name, not content | ✅ | B1 and B12. |
+| Q3 | Efficiency of candidate generation | ✅ | `cr_xy` is computed once, and the cost of each candidate is built from precomputed (column, CR row) sets. The output is bit-for-bit the same. On a synthetic device with 180 thousand slices, 3.1 seconds against 24.7 (about 8 times faster). |
+| Q4 | Vivado process management | ✅ | `start_new_session=True` and killing the whole group (SIGTERM, then SIGKILL) on timeout and Ctrl-C. The default timeout is 6 hours. |
+| Q5 | Silently swallowed errors in Tcl | ✅ | Measurement errors are recorded in `measure_error`, and the selection is fail-closed (B8). |
+| Q6 | Portability and side effects | 🟡 | The PYTHONPATH separator depends on the OS, and the previous value is restored. The `/proc/meminfo` part was not correct: it is already inside `try/except OSError` and does not fail on a system without that file. |
+| Q7 | Uncalibrated constants | ✅ | The reason for each constant is written at the top of `candidates.py` (`DEFAULT_FILLS`, `SLICE_MARGIN`, `NEAR_COLS`, `io_weight`). All can be changed from the command line. |
+| Q8 | Inputs are not validated | ✅ | `--clock` accepts several clocks and checks the format. `--fills`, `-k`, `-j`, `--bit-prop` and `--generic` are checked, and `--config-mode` against the part family. |
+| Q9 | Lint | ✅ | pyflakes without warnings. The H4 verdict in S03 is now based on MFW, with gzip next to it (the result did not change). |
+| Q10 | Security | — | No risk was found. The only risk was a hardware one (B5). |
 
-## بسته‌بندی (P)
+## Packaging (P)
 
-| # | بند | وضعیت | چه شد |
+| # | Item | Status | What was done |
 |---|---|---|---|
-| P1 | LICENSE نبود | ✅ | MIT برای کد (`LICENSE`) و CC BY 4.0 برای داده و متن (`LICENSE-data`). **انتخاب نهایی با صاحب مخزن است.** |
-| P2 | نصب و entry point نبود | ✅ | `pyproject.toml`؛ `pip install -e .` و دستور `cafe`. |
-| P3 | CITATION و DOI | ✅ CITATION، ⏳ DOI | `CITATION.cff` اضافه شد. DOI با اتصال مخزن به Zenodo و یک release ساخته می‌شود. |
-| P4 | خروجی خام Vivado آرشیو نشده | ⏳ | فایل‌های `runs/` در S28 هست. لاگ‌ها و bin کامل (چند گیگابایت) باید در Zenodo آرشیو شوند، نه در git. |
-| P5 | داده‌ی بیرونی بدون checksum | ⏳ | پیشنهاد: ثبت sha256 فایل‌های بنچمارک Yan/Koch و commit ‏VERSATILE هنگام آرشیو. |
-| P6 | تست و CI | ✅ | ۳۴ تست: Vivado جعلی end-to-end، اسکریپت‌های Tcl با tclsh، parser، `run.py`/lib، بازتحلیل S28 و ML. CI در `.github/workflows/ci.yml` شامل pytest، pyflakes، tclsh، mock و بازتحلیل است. |
+| P1 | No LICENSE | ✅ | MIT for the code (`LICENSE`) and CC BY 4.0 for data and text (`LICENSE-data`). **The final choice is the repository owner's.** |
+| P2 | No installation and entry point | ✅ | `pyproject.toml`; `pip install -e .` and the `cafe` command. |
+| P3 | CITATION and DOI | ✅ CITATION, ⏳ DOI | `CITATION.cff` was added. A DOI is created by connecting the repository to Zenodo and making a release. |
+| P4 | Raw Vivado output not archived | ⏳ | The `runs/` files are in S28. The logs and complete bins (several gigabytes) should be archived on Zenodo, not in git. |
+| P5 | External data without checksum | ⏳ | Proposal: record the sha256 of the Yan/Koch benchmark files and the VERSATILE commit when archiving. |
+| P6 | Tests and CI | ✅ | 34 tests: end-to-end with a fake Vivado, Tcl scripts with tclsh, parser, `run.py`/lib, S28 re-analysis and ML. CI in `.github/workflows/ci.yml` includes pytest, pyflakes, tclsh, mock and the re-analysis. |
 
-## مستندات (D)
+## Documentation (D)
 
-| # | بند | وضعیت | چه شد |
+| # | Item | Status | What was done |
 |---|---|---|---|
-| D1 | لینک شکسته‌ی `results/analysis.txt` | ✅ | → `literature_analysis/results/analysis.txt` |
-| D2 | تعداد مطالعه‌ها ناهماهنگ | ✅ | جدول کامل S01 تا S28 در README؛ `experiments/README.md` هم اصلاح شد. |
-| D3 | مسیر نتایج و انتشار | ✅ | دستور `run.py publish` اضافه شد و مسیرها در README و `experiments/README.md` درست شدند. |
-| D4 | SUMMARY فقط S01 تا S09 و xc7a35t تکراری | ✅ | `summary.py` همه‌ی مطالعه‌ها (با S27 و S28) را از `results/` می‌خواند و دیوایس تکراری حذف شد. |
-| D5 | تناقض درباره‌ی Duhem | ✅ | جمله‌ی کهنه‌ی «در دسترس نبود» از README و `references.md` حذف شد. |
-| D6 | اندازه‌های O-RLE جابه‌جا | ✅ | encoder ‏۶۷ و decoder ‏۷۵ KB (طبق `data/same_device_designs.csv`). |
-| D7 | مسیرهای شخصی | ✅ | متغیر `VIVADO_SETTINGS` در `smoke.sh` و `run_all.sh`؛ پوشه‌ی شخصی از متن حذف شد. |
-| D8 | ارجاع غلط «ML بخش ۱۴» | ✅ | → بخش‌های ۱۷٫۵ و ۲۰٫۵. |
-| D9 | `analysis.md` دفتر زمانی است | ✅ | [`findings.md`](findings.md) نتایج نهایی را جدا جمع می‌کند. بخش‌های منسوخ در `analysis.md` علامت دارند. README مطالعه‌ی S28 می‌گوید کدام عدد از اجرای اول است. |
-| D10 | جزئیات کهنه‌ی third_party و LUT هر lane | ✅ | S28 به فهرست کاربران اضافه شد. lane در Vivado حدود ۶۳ LUT است و در Yosys حدود ۷۵. |
-| D11 | زمان شروع و پایان در `environment.json` | ✅ | اجراهای تازه `first_point_finished` و `last_point_finished` را از `facts.txt` هر نقطه ثبت می‌کنند. فایل‌های منتشرشده یادداشت `span_note` گرفتند. |
-| D12 | README انگلیسی | ✅ | [`README.en.md`](../README.en.md) |
+| D1 | Broken link `results/analysis.txt` | ✅ | → `literature_analysis/results/analysis.txt` |
+| D2 | Inconsistent number of studies | ✅ | Full table of S01 to S28 in the README; `experiments/README.md` was fixed too. |
+| D3 | Results path and publishing | ✅ | The `run.py publish` command was added, and the paths in the README and `experiments/README.md` were fixed. |
+| D4 | SUMMARY only S01 to S09 and xc7a35t repeated | ✅ | `summary.py` reads all studies (including S27 and S28) from `results/`, and the repeated device was removed. |
+| D5 | Contradiction about Duhem | ✅ | The stale sentence "was not available" was removed from the README and `references.md`. |
+| D6 | O-RLE sizes swapped | ✅ | encoder 67 and decoder 75 KB (according to `data/same_device_designs.csv`). |
+| D7 | Personal paths | ✅ | The variable `VIVADO_SETTINGS` in `smoke.sh` and `run_all.sh`; the personal folder was removed from the text. |
+| D8 | Wrong reference "ML section 14" | ✅ | → sections 17.5 and 20.5. |
+| D9 | `analysis.md` is a chronological log | ✅ | [`findings.md`](findings.md) collects the final results separately. Outdated sections in `analysis.md` are marked. The S28 README says which number comes from the first run. |
+| D10 | Stale details of third_party and LUTs per lane | ✅ | S28 was added to the list of users. A lane is about 63 LUTs in Vivado and about 75 in Yosys. |
+| D11 | Start and end time in `environment.json` | ✅ | New runs record `first_point_finished` and `last_point_finished` from the `facts.txt` of each point. Published files got a `span_note`. |
+| D12 | English README | ✅ | The whole repository is now in English. |
 
-## آنچه باید روی Vivado اجرا شود
+## What must be run on Vivado
 
 ```bash
 export VIVADO_SETTINGS=/path/to/Vivado/<ver>/settings64.sh
 nohup bash cafe/eval/run_all2.sh > campaign2.log 2>&1 &
 ```
 
-| مرحله | کار | نیاز |
+| Stage | Task | Needs |
 |---|---|---|
-| ۰ | آمار تکرارهای کارزار اول با کد جدید (`noise_runs.csv`) | پوشه‌ی `cafe_runs/eval` کارزار اول؛ بدون Vivado |
-| ۱ | cafe روی ۳۳ جفت با کد فعلی (pblock پیش از opt، XDC کامل، اجرای تأیید، شرط WHS) | Vivado، حدود ۱۲ ساعت |
-| ۲ و ۳ | پایه‌های ثابت پراکنده و دور (M7) | Vivado، حدود ۱۲ ساعت هر کدام |
-| ۴ | تکرارهای کارزار دوم | Vivado، حدود ۱۰ ساعت |
-| ۵ | نقاط mix در S10 و S24 با تقاضای اصلاح‌شده (B11) | Vivado، حدود ۶ ساعت |
+| 0 | Statistics of the first-campaign replicates with the new code (`noise_runs.csv`) | The `cafe_runs/eval` folder of the first campaign; no Vivado |
+| 1 | cafe on 33 pairs with the current code (pblock before opt, complete XDC, confirmation run, WHS condition) | Vivado, about 12 hours |
+| 2 and 3 | Fixed scattered and far pins (M7) | Vivado, about 12 hours each |
+| 4 | Replicates of the second campaign | Vivado, about 10 hours |
+| 5 | mix points in S10 and S24 with the corrected demand (B11) | Vivado, about 6 hours |
 
-با `STAGES="0 1"` و مانند آن می‌شود فقط بعضی مرحله‌ها را اجرا کرد. اندازه‌گیری زمان کانفیگ (M8، S09) برد لازم دارد.
+With `STAGES="0 1"` and similar, only some stages can be run. Measuring the configuration time (M8, S09) needs a board.

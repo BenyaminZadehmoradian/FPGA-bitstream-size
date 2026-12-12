@@ -105,7 +105,7 @@ def two_stage(work, M, L):
     if ps:
         L.append("- Stage 2 (Vivado partial of the module): %d B; stage 1 + stage 2 = %d B." % (ps, s1 + ps))
     L += ["- The static part of this S20 design is small (a counter and the DFX interface); a real "
-          "\"mission-critical\" stage 1 is larger. A study with real static logic (S37) is planned, not built yet.", ""]
+          "\"mission-critical\" stage 1 is larger. A study with real static logic is planned (not built yet; S37 is now the SIM_CONFIGE2 study).", ""]
 
 
 def contain_first(L):
