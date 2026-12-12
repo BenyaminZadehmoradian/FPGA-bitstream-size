@@ -1,0 +1,262 @@
+[
+[
+"P1",
+"Performance of Partial Reconfiguration in FPGA Systems: A Survey and a Cost Model"
+],
+[
+"P2",
+"Lossless Compression Decoders for Bitstreams and Software Binaries Based on HLS"
+],
+[
+"P3",
+"Fast Start-up for Spartan-6 FPGAs using Dynamic Partial Reconfiguration"
+],
+[
+"P4",
+"FPGA Dynamic and Partial Reconfiguration: A Survey"
+],
+[
+"P5",
+"Analysis of the reconfiguration latency and energy overheads for a Xilinx Virtex-5 FPGA"
+],
+[
+"P6",
+"Decoding-Aware Compression of FPGA Bitstreams"
+],
+[
+"P7",
+"Configuration Bitstream Compression for Dynamically Reconfigurable FPGAs"
+],
+[
+"P8",
+"Configuration Compression for Virtex FPGAs"
+],
+[
+"P9",
+"Runlength Compression Techniques for FPGA Configurations"
+],
+[
+"P10",
+"Don't Care Discovery for FPGA Configuration Compression"
+],
+[
+"P11",
+"Bitstream Compression through Frame Removal and Partial Reconfiguration"
+],
+[
+"P12",
+"Hardware Decompression Techniques for FPGA-based Embedded Systems"
+],
+[
+"P13",
+"Bitstream Decompression for High Speed FPGA Configuration from Slow Memories"
+],
+[
+"P14",
+"Bitstream Compression Techniques for Virtex 4 FPGAs"
+],
+[
+"P15",
+"Reconfiguration Time Overhead on FPGAs: Reduction and Cost Model"
+],
+[
+"P16",
+"A Multi-Platform Controller Allowing for Maximum Dynamic Partial Reconfiguration Throughput"
+],
+[
+"P17",
+"Minimizing Partial Reconfiguration Overhead with Fully Streaming DMA Engines and Intelligent ICAP Controller"
+],
+[
+"P18",
+"A New Approach to Compress the Configuration Information of Programmable Devices"
+],
+[
+"P19",
+"FPGA Bitstream Compression and Decompression Based on LZ77 Algorithm and BMC Technique"
+],
+[
+"P20",
+"Configuration Compression for FPGA-based Embedded Systems"
+],
+[
+"P21",
+"Real-time Configuration Code Decompression for Dynamic FPGA Self-Reconfiguration"
+],
+[
+"P22",
+"Portable Module Relocation and Bitstream Compression for Xilinx FPGAs"
+],
+[
+"P23",
+"Lossless Compression of Bitstream Configuration Files: Towards FPGA Cloud"
+],
+[
+"P24",
+"VERSATILE: Very Fast Partial Reconfiguration Controller"
+],
+[
+"P25",
+"A Novel Architecture for LZSS Compression of Configuration Bitstreams Within FPGA"
+],
+[
+"P26",
+"ZyCAP: Efficient Partial Reconfiguration Management on the Xilinx Zynq"
+],
+[
+"P27",
+"Run-time Partial Reconfiguration Speed Investigation and Architectural Design Space Exploration"
+],
+[
+"P28",
+"RV-CAP: Enabling Dynamic Partial Reconfiguration for FPGA-Based RISC-V System-on-Chip"
+],
+[
+"P29",
+"Idle is the New Sleep: Configuration-Aware Alternative to Powering Off FPGA-Based DL Accelerators During Inactivity"
+],
+[
+"P30",
+"On Energy Efficiency of Reconfigurable Systems with Run-Time Partial Reconfiguration"
+],
+[
+"P31",
+"Power Consumption Model for Partial and Dynamic Reconfiguration"
+],
+[
+"P32",
+"A Physical Resource Management Approach to Minimizing FPGA Partial Reconfiguration Overhead"
+],
+[
+"P33",
+"A New Placement Approach to Minimizing FPGA Reconfiguration Data"
+],
+[
+"P34",
+"Architecture-Aware Reconfiguration-Centric Floorplanning for Partial Reconfiguration"
+],
+[
+"P35",
+"Design Flow and Run-Time Management for Compressed FPGA Configurations"
+],
+[
+"P36",
+"Reduction of Bitstream Size for Low-Cost iCE40 FPGAs"
+],
+[
+"P37",
+"Impact of Xilinx ISE MAP and Generate Programming Settings on FPGA Bitstream Size"
+],
+[
+"P38",
+"Partial Reconfiguration for Design Optimization"
+],
+[
+"P39",
+"Decoding-Aware Compression of FPGA Bitstreams"
+],
+[
+"P40",
+"A New Routing Approach to Minimizing FPGA Reconfiguration Data"
+],
+[
+"P41",
+"On the Placement and Granularity of FPGA Configurations"
+],
+[
+"P42",
+"A Novel Approach to Minimizing Reconfiguration Cost for LUT-Based FPGAs"
+],
+[
+"P43",
+"A Reconfiguration Aware Circuit Mapper for FPGAs"
+],
+[
+"P44",
+"Multi-layer Floorplanning on a Sequence of Reconfigurable Designs"
+],
+[
+"X0",
+"Chip placement with deep reinforcement learning"
+],
+[
+"X1",
+"DREAMPlaceFPGA: An Open-Source Analytical Placer for Large Scale Heterogeneous FPGAs"
+],
+[
+"X2",
+"RapidWright: Enabling Custom Crafted Implementations for FPGAs"
+],
+[
+"X3",
+"InTime: A Machine Learning Approach for Efficient Selection of FPGA CAD Tool Parameters"
+],
+[
+"X4",
+"DATuner: An Extensible Distributed Autotuning Framework for FPGA Design and Synthesis"
+],
+[
+"X5",
+"MicroBitstreams: Reducing Configuration Time of Encrypted Bitstreams"
+],
+[
+"X6",
+"FPGA-Diff: Differential Bitstream Mechanisms for Efficient Secure Remote Updates of FPGAs"
+],
+[
+"X7",
+"Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization"
+],
+[
+"X8",
+"GoAhead: A Partial Reconfiguration Framework"
+],
+[
+"X9",
+"BitMan: A Tool and API for FPGA Bitstream Manipulations"
+],
+[
+"X10",
+"Partial reconfiguration on FPGAs in practice \u2014 Tools and applications"
+],
+[
+"X11",
+"Floorplanning for partially reconfigurable FPGAs"
+],
+[
+"X12",
+"A survey of machine learning for electronic design automation"
+],
+[
+"X13",
+"Machine Learning for Electronic Design Automation: A Survey"
+],
+[
+"X14",
+"The Future of FPGA Acceleration in Datacenters and the Cloud"
+],
+[
+"X15",
+"Fast Startup for Spartan-6 FPGAs using Dynamic Partial Reconfiguration"
+],
+[
+"X16",
+"byteman: A Bitstream Manipulation Framework"
+],
+[
+"X17",
+"ChipNeMo: Domain-Adapted LLMs for Chip Design"
+],
+[
+"X18",
+"Bitstream relocation with local clock domains for partially reconfigurable FPGAs"
+],
+[
+"X19",
+"Automating Floorplanning for Partially Reconfigurable FPGAs"
+],
+[
+"X20",
+"Modular design of partially reconfigurable systems MILP floorplanning"
+]
+]

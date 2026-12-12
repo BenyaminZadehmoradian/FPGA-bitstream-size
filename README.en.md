@@ -75,7 +75,7 @@ See [`results/S28_cafe_evaluation/`](results/S28_cafe_evaluation/README.md) and 
 
 | Path | Contents |
 |---|---|
-| `docs/` | Analysis (`analysis.md`), references (`references.md`), factor map, the 18 follow-up ideas tested one by one (`ideas_report.md`) |
+| `docs/` | Analysis (`analysis.md`), references (`references.md`), factor map, the follow-up ideas tested one by one (`ideas_report.md`), full literature review with new and combined ideas (`literature_review.md`) |
 | `data/` | Numbers extracted from vendor documents and papers (CSV, each row with its source) |
 | `literature_analysis/` | Analysis of the literature data |
 | `tools/bitstream_frames.py` | Read-only Xilinx bitstream parser |

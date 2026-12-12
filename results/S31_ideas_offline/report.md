@@ -1,4 +1,4 @@
-# S31 — ideas 5, 7, 8, 14, 15 measured on existing Vivado runs (no new Vivado runs)
+# S31 — ideas 5, 7, 8, 14, 15 and 19 measured on existing Vivado runs (no new Vivado runs)
 
 > `python3 -I experiments/analysis/ideas_offline.py`. Data: S28 main + tight campaigns, 66 sets, 726 implementations; noise_runs.csv. Models: leave-one-design-out.
 
@@ -53,8 +53,8 @@ Data: 5 fresh baseline and 5 fresh cafe replicates per pair (noise_runs.csv). Se
 | measure | fixed 5 + 5 | sequential |
 |---|---|---|
 | pairs | 33 | 33 |
-| runs per pair (mean) | 10 | 6.11 |
-| total runs for all pairs | 330 | 202 |
+| runs per pair (mean) | 10 | 6.10 |
+| total runs for all pairs | 330 | 201 |
 | pairs where cafe is significantly smaller | 32 (p < 0.05, no correction) | 30.7 (mean over orders) |
 | same decision as fixed 5 + 5 (mean over orders) | | 31.7 of 33 |
 
@@ -76,6 +76,18 @@ Model of idea 5 (pre-placement features + baseline run). Train on xc7a100t sets 
 | zu3eg | a100t + 6 zu3eg designs | 22 | 3.4 | 3.76 |
 | zu3eg | same device only (other designs) | 22 | 1 | 4.57 |
 | zu3eg | no learning (cafe est_cost) | 22 | 3 | 3.66 |
+
+## Idea 19 (new, combined) — place-only screening
+
+All six floorplans are placed; only the k with the smallest placed footprint (column × clock region after place_design) are routed and written. Time = opt + place for all six + route + measure + bitstream for the k routed ones, from the measured stage times.
+
+| selector | sets | best floorplan found | mean regret (pp) | median | max | Vivado time saved |
+|---|---|---|---|---|---|---|
+| route the 1 smallest placed footprint(s) | 66 | 46 | 1.10 | 0.00 | 30.26 | 41.9% |
+| route the 2 smallest placed footprint(s) | 66 | 60 | 0.69 | 0.00 | 30.26 | 33.4% |
+| route the 3 smallest placed footprint(s) | 66 | 65 | 0.46 | 0.00 | 30.26 | 25.0% |
+
+Within-set Spearman between placed footprint and final compressed size: median 0.943 (n = 66); for comparison, cafe's pre-placement estimate: see idea 5.
 
 ## Limits
 

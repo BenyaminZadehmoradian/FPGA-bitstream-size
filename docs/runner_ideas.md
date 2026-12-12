@@ -45,8 +45,9 @@ grep -h "idea_\|bytes_compressed\|error" cafe_runs/eval2/bram@a100t/ideas/*/resu
 ls cafe_runs/eval2/bram@a100t/ideas/*/FAILED 2>/dev/null
 ```
 
-Expected: 9 job folders (ctrl, cl2, cl8, fcl2, fcl8, tr0, tr15, bp, fbp), each with `bytes_compressed=` in
-`result.txt`, and `idea_cleanup_cells`, `idea_trim_cols` or `idea_brampack_cols` in the matching jobs.
+Expected: 12 job folders (ctrl, cl2, cl8, fcl2, fcl8, tr0, tr15, bp, fbp, combo, ebd, febd), each with
+`bytes_compressed=` in `result.txt`, and `idea_cleanup_cells`, `idea_trim_cols` or `idea_brampack_cols` in the
+matching jobs. `ebd` and `febd` must also contain a `cafe.ebd` file (essential bits; `ls cafe_runs/eval2/bram@a100t/ideas/ebd/`).
 `ctrl` must have the same `bytes_compressed` as cafe's chosen floorplan in
 `cafe_runs/eval2/bram@a100t/cafe/results.csv` (Vivado is deterministic); write both numbers into the report.
 If a job FAILED, copy its `FAILED` file and the last 40 lines of its `impl.log` into the report.

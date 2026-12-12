@@ -368,10 +368,53 @@ def idea15(sets, L):
     return res
 
 
+def idea_screen(sets, L):
+    """New idea 19 (5 + 6 + 14 combined with the S10 mechanism): implement every floorplan
+    only up to placement, route only the k with the smallest placed footprint
+    (place_colcr). Vivado is deterministic, so the placed footprint of a candidate is the
+    one its full run had; the regret and the time are therefore exact for this data."""
+    T = lambda r, k: fnum(r.get(k)) or 0.0
+    L += ["## Idea 19 (new, combined) — place-only screening", "",
+          "All six floorplans are placed; only the k with the smallest placed footprint "
+          "(column × clock region after place_design) are routed and written. Time = opt + place for "
+          "all six + route + measure + bitstream for the k routed ones, from the measured stage times.", "",
+          "| selector | sets | best floorplan found | mean regret (pp) | median | max | Vivado time saved |",
+          "|---|---|---|---|---|---|---|"]
+    out = {}
+    for k in (1, 2, 3):
+        hit, reg, sav = 0, [], []
+        for s in sets:
+            c = [r for r in cand_rows(s) if r["done"] == "True"]
+            feas = [r for r in c if r["ok"]]
+            if not feas:
+                continue
+            best = min(feas, key=lambda r: r["rel"])
+            order = sorted(c, key=lambda r: (fnum(r["place_colcr"]), r["cid"]))[:k]
+            f = [r for r in order if r["ok"]]
+            chosen = min(f, key=lambda r: r["rel"]) if f else None
+            hit += chosen is best
+            reg.append(100 * ((chosen["rel"] if chosen else 1.0) - best["rel"]))
+            full = sum(T(r, "t_opt") + T(r, "t_place") + T(r, "t_route") + T(r, "t_measure") + T(r, "t_bitstream") for r in c)
+            scr = sum(T(r, "t_opt") + T(r, "t_place") for r in c) + \
+                sum(T(r, "t_route") + T(r, "t_measure") + T(r, "t_bitstream") for r in order)
+            sav.append(1 - scr / full)
+        L.append("| route the %d smallest placed footprint(s) | %d | %d | %.2f | %.2f | %.2f | %.1f%% |" % (
+            k, len(reg), hit, S.mean(reg), S.median(reg), max(reg), 100 * S.mean(sav)))
+        out[k] = (hit, S.mean(reg), S.mean(sav))
+    rho = []
+    for s in sets:
+        c = [r for r in cand_rows(s) if r["done"] == "True"]
+        if len({fnum(r["place_colcr"]) for r in c}) > 2:
+            rho.append(stats.spearmanr([fnum(r["place_colcr"]) for r in c], [r["rel"] for r in c]).statistic)
+    L += ["", "Within-set Spearman between placed footprint and final compressed size: median %.3f (n = %d); "
+          "for comparison, cafe's pre-placement estimate: see idea 5." % (S.median(rho), len(rho)), ""]
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sets = load_sets()
-    L = ["# S31 — ideas 5, 7, 8, 14, 15 measured on existing Vivado runs (no new Vivado runs)", "",
+    L = ["# S31 — ideas 5, 7, 8, 14, 15 and 19 measured on existing Vivado runs (no new Vivado runs)", "",
          "> `python3 -I experiments/analysis/ideas_offline.py`. Data: S28 main + tight campaigns, "
          "%d sets, %d implementations; noise_runs.csv. Models: leave-one-design-out." % (
              len(sets), sum(len(s["rows"]) for s in sets)), ""]
@@ -380,6 +423,7 @@ def main():
     idea7(sets, L)
     idea14(L)
     idea15(sets, L)
+    idea_screen(sets, L)
     L += ["## Limits", "",
           "- 11 designs on 3 devices; leave-one-design-out keeps a design out of its own training, "
           "but the designs share RTL blocks (PicoRV32, SHA, AES, lanes).",

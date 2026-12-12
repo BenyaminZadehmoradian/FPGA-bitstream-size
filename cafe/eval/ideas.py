@@ -7,6 +7,9 @@ are directly comparable with S28.
 
   hooks   ideas 1, 2, 4 - per pair:
             ctrl        cafe's floorplan again, no hook (determinism check)
+            combo       floorplan + brampack + trim 0 % + clean-up 2 in one run      (combined idea C5)
+            ebd / febd  floorplan / baseline with BITSTREAM.SEU.ESSENTIALBITS: essential bits and
+                        frames from Vivado's .ebd                                     (idea 23)
             cl2 / cl8   floorplan + post-place clean-up of buckets with <= 2 / 8 used slices  (idea 1)
             fcl2 / fcl8 baseline (no floorplan) + the same clean-up                          (idea 1)
             tr0 / tr15  floorplan, slice columns used <= 0 % / 15 % removed, placed again      (idea 2)
@@ -114,7 +117,13 @@ HOOKS = {
     "tr15": (True, [], [["trim", 0.15]]),
     "bp": (True, ["brampack"], []),
     "fbp": (False, ["brampack"], []),
+    # combined idea C5: BRAM packing + non-rectangular trim + clean-up in one run
+    "combo": (True, ["brampack"], [["trim", 0.0], ["cleanup", 2]]),
+    # idea 23: essential bits (SEU-sensitive configuration bits) with and without the floorplan
+    "ebd": (True, [], []),
+    "febd": (False, [], []),
 }
+EBD_PROPS = {"BITSTREAM.SEU.ESSENTIALBITS": "YES"}
 
 
 def cmd_hooks(a):
@@ -126,11 +135,15 @@ def cmd_hooks(a):
         for k, (fp, pre, post) in HOOKS.items():
             if k in ("bp", "fbp") and name not in BRAM_DESIGNS:
                 continue
+            if k == "combo" and name not in BRAM_DESIGNS:
+                pre = []
             if fp and best["cid"] == "free":
                 continue
             job = base_job(d, best, period, fp)
             job["idea_pre"] = pre
             job["idea_post"] = post
+            if k in ("ebd", "febd"):
+                job["bit_props"] = dict(EBD_PROPS)
             jobs.append((d / "ideas" / k, job))
     run_jobs(jobs, a, "hooks")
 
@@ -177,6 +190,17 @@ def floor_of(rows):
     return 0.0 if w is None or w >= 0 else w
 
 
+def ebd_counts(jd, fw):
+    """essential bits and essential frames from Vivado's .ebd (one 32-bit word per line)"""
+    f = next(iter(sorted(Path(jd).glob("*.ebd"))), None)
+    if f is None:
+        return None
+    words = [ln.strip() for ln in open(f, errors="replace") if len(ln.strip()) == 32 and set(ln.strip()) <= {"0", "1"}]
+    bits = sum(w.count("1") for w in words)
+    frames = sum(1 for i in range(0, len(words), fw) if any("1" in w for w in words[i:i + fw]))
+    return bits, frames, len(words) // fw
+
+
 def rep_hooks(src, L):
     recs = []
     for d, rows, summ in pairs(src, ["*"]):
@@ -199,6 +223,10 @@ def rep_hooks(src, L):
             for x in ("idea_cleanup_cells", "idea_trim_cols", "idea_brampack_cols", "idea_bram_cols_used"):
                 if x in r:
                     rec[k + "_" + x[5:]] = r[x]
+            if k in ("ebd", "febd"):
+                e = ebd_counts(d / "ideas" / k, 93 if "zu" in d.name or "au" in d.name or "ku" in d.name else 101)
+                if e:
+                    rec[k + "_ess_bits"], rec[k + "_ess_frames"], rec[k + "_frames"] = e
         recs.append(rec)
     if not recs:
         return []
@@ -210,6 +238,8 @@ def rep_hooks(src, L):
           "| variant | pairs run | feasible | median change | mean change | runs smaller than reference |",
           "|---|---|---|---|---|---|"]
     for k in HOOKS:
+        if k in ("ebd", "febd"):
+            continue
         ref = "baseline_bytes" if k.startswith("f") else "cafe_bytes"
         v = [100 * (r[k + "_bytes"] / r[ref] - 1) for r in recs
              if r.get(k + "_feasible") and r.get(k + "_bytes") and r.get(ref)]
@@ -221,6 +251,17 @@ def rep_hooks(src, L):
             k, n, nf, "%+.2f%%" % st.median(v) if v else "-", "%+.2f%%" % st.mean(v) if v else "-",
             sum(x < 0 for x in v)))
     L.append("")
+    ess = [r for r in recs if r.get("ebd_ess_frames") and r.get("febd_ess_frames")]
+    if ess:
+        fr = [100 * (r["ebd_ess_frames"] / r["febd_ess_frames"] - 1) for r in ess]
+        bi = [100 * (r["ebd_ess_bits"] / r["febd_ess_bits"] - 1) for r in ess]
+        L += ["## Idea 23 — essential bits (SEU-sensitive bits, Vivado .ebd) with cafe's floorplan vs baseline", "",
+              "| measure | pairs | median change | mean change | pairs with fewer |", "|---|---|---|---|---|",
+              "| essential frames (frames holding at least one essential bit) | %d | %+.1f%% | %+.1f%% | %d |" % (
+                  len(ess), st.median(fr), st.mean(fr), sum(x < 0 for x in fr)),
+              "| essential bits | %d | %+.1f%% | %+.1f%% | %d |" % (len(ess), st.median(bi), st.mean(bi), sum(x < 0 for x in bi)),
+              "", "Fewer essential frames shorten frame-by-frame scrubbing (repair time); fewer essential bits lower "
+              "the chance that an upset matters (Schmidt et al. 2017; Mousavi et al. 2023).", ""]
     return recs
 
 

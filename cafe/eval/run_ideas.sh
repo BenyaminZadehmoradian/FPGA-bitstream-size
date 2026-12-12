@@ -4,7 +4,7 @@
 #   VIVADO_SETTINGS=/path/to/settings64.sh  bash cafe/eval/run_ideas.sh > ideas.log 2>&1
 #
 #   A  S30  ideas 9/10 on other 7-series dies (u, c, debug bitstreams; then re-pack)   ~3 h
-#   B  S32  ideas 1, 2, 4: place hooks on the 33 campaign-2 pairs (cafe_runs/eval2)     ~6 h
+#   B  S32  ideas 1, 2, 4, 23, 29: place hooks and essential bits on the 33 campaign-2 pairs  ~8 h
 #   C  S32  idea 14: 3 replicates of every floorplan of 6 pairs                          ~2 h
 #   D  S32  idea 6: 18 floorplans for the same 6 pairs (cafe -k 18)                      ~3 h
 #   E  S32  idea 13: fixed far pins with --io-weight 0 and 2 (xc7a100t, 11 pairs)        ~5 h

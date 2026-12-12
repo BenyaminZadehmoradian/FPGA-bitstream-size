@@ -164,3 +164,62 @@ DS925 هم رسید ✅. فهرست منابع برای این مرحله کام
 | A23 | **UG904** – Incremental Implementation (`read_checkpoint -incremental`) و UG949 *Reduce QoR Variability* | 🟡 وب | پایه‌ی S25 |
 
 **P33 خوانده شد (۲۰۲۶-۱۱-۰۲).** گروه Fudan است، نه UCF. هدفش کمینه کردن *تفاوت* بین دو مدار متوالی (difference-based PR) است، نه اندازه‌ی full bitstream یا اندازه‌ی فشرده. نزدیک‌ترین آزمایش ما به آن S25 است. مقایسه در `analysis.md` بخش ۱۸.۱ آمده است.
+
+---
+
+## ۹. دور پنجم: مرور کامل ادبیات (۲۰۲۶-۱۲-۱۲)
+
+- **روش:** گلوله‌برفی روی گراف ارجاع (Semantic Scholar + OpenAlex) از ۶۶ بذر، به‌علاوه‌ی ۴۶ جست‌وجوی کلیدواژه‌ای.
+- **حجم:** ۴٬۳۲۹ رکورد یکتا؛ ۱٬۱۳۵ مرتبط در [`literature_analysis/review/corpus.csv`](../literature_analysis/review/corpus.csv).
+- **نتیجه:** نقشه‌ی کامل، کار پیشین نزدیک برای هر ایده، و ایده‌های تازه در [`literature_review.md`](literature_review.md).
+- **وضعیت دسترسی:** 🟡 یعنی فقط چکیده یا متن آزاد خوانده شد. هیچ‌کدام از این‌ها PDF کامل محلی ندارند.
+
+| شناسه | منبع | دسترسی | چرا مهم است |
+|---|---|---|---|
+| P45 | P. Stepien, M. Vasilko, *On Feasibility of FPGA Bitstream Compression During Placement and Routing*, FPL 2006, DOI 10.1109/fpl.2006.311306 | 🟡 | **نزدیک‌ترین کار به cafe:** P&R برای کم کردن پخش داده‌ی پیکربندی؛ تا ۵ برابر بدون خراب شدن timing |
+| P46 | A. Montone, F. Redaelli, M. D. Santambrogio, S. O. Memik, *A Reconfiguration-Aware Floorplacer for FPGAs*, ReConFig 2008, DOI 10.1109/reconfig.2008.36 | 🟡 | floorplan با دانه‌بندی پیکربندی |
+| P47 | L. Bozzoli, L. Sterpone, *An Optimized Frame-Driven Routing Algorithm for Reconfigurable SRAM-Based FPGAs*, IEEE Access 2020, DOI 10.1109/access.2020.2978632 | 🟡 | routing با frame کمتر؛ زمان بازپیکربندی تا ۴۰٪ کمتر |
+| P48 | A. Kulkarni, T. Davidson, K. Heyse, D. Stroobandt, *Improving reconfiguration speed for dynamic circuit specialization using placement constraints*, ReConFig 2014, DOI 10.1109/reconfig.2014.7032534 | 🟡 | قید مکان: بازپیکربندی ۱۴ برابر سریع‌تر (دانشگاه گنت) |
+| P49 | *Configuration Sharing Optimized Placement and Routing*, ReConFig 2010, DOI 10.1109/ReConFig.2010.58 | ❌ عنوان | P&R برای بیت‌های مشترک |
+| P50 | B. Al Farisi, K. Heyse, K. Bruneel, J. M. P. Cardoso, D. Stroobandt, *Enabling FPGA routing configuration sharing in DPR*, DAES 2014, DOI 10.1007/s10617-014-9143-8 | ❌ عنوان | اشتراک routing بین حالت‌ها |
+| P51 | U. Malik, O. Diessel, *The Entropy of FPGA Reconfiguration*, FPL 2006, DOI 10.1109/fpl.2006.311223 | 🟡 | کران نظری فشرده‌سازی |
+| P52 | U. Malik, *Configuration encoding techniques for fast FPGA reconfiguration*, PhD UNSW 2006, DOI 10.26190/unsworks/16104 | 🟡 | کدگذاری نسبت به «پیکربندی تهی»؛ فاصله‌ی ۵٪ تا حد نظری |
+| P53 | S. A. Razavi, M. Saheb Zamani, *Improving bitstream compression by modifying FPGA architecture*, FPGA 2013, DOI 10.1145/2435264.2435294 | 🟡 | ترتیب ورودی mux؛ فشرده‌سازی ۴۶٪ بهتر |
+| P54 | A. Abdelhadi, G. Lemieux, *Configuration Bitstream Reduction for SRAM-based FPGAs by Enumerating LUT Input Permutations*, ReConFig 2011, DOI 10.1109/reconfig.2011.20 | 🟡 | ۱۴٪ بیت کمتر برای LUT6 (ایده‌ی ۲۴) |
+| P55 | F. Hussain و همکاران، *Exploring FPGA Logic Block Architecture for Reduced Configuration Memory*, AECE 2022, DOI 10.4316/aece.2022.03002 | 🟡 | اشتراک جدول LUT با NPN؛ ۳۰٪ کمتر |
+| P56 | S. Ma, P. Ampadu, *Self-decompressing FPGA Bitstreams*, MWSCAS 2019, DOI 10.1109/mwscas.2019.8885346 | 🟡 | decompressor داخل خود FPGA |
+| P57 | Y. Guo و همکاران، *An Improved LZO Compression Algorithm for FPGA Configuration Bitstream Files*, CMC 2025, DOI 10.32604/cmc.2025.058688 | 🟡 | فشرده‌سازی در کاربرد فضایی |
+| P58 | J. Meyer, J. Noguera, M. Hübner و همکاران، *Embedded Systems Start-Up under Timing Constraints on Modern FPGAs*, FPL 2011, DOI 10.1109/fpl.2011.28 | 🟡 | boot دومرحله‌ای (ایده‌ی ۲۱) |
+| P59 | M. Hübner, J. Meyer و همکاران، *Fast Sequential FPGA Startup Based on Partial and Dynamic Reconfiguration*, ISVLSI 2010, DOI 10.1109/isvlsi.2010.19 | 🟡 | راه‌اندازی ترتیبی |
+| P60 | P. Ostler, M. Wirthlin, *Reducing Rad-Hard Memories for FPGA Configuration Storage on Space-bound Payloads*, USU 2011 | 🟡 | bootstrap فشرده کمتر از ۲٪ بزرگ‌ترین FPGA |
+| P61 | C. Sozio, G. Skipper, D. Hansen, A. Lukefahr و همکاران، *MicroBitstreams: Reducing Configuration Time of Encrypted Bitstreams*, PAINE 2023, DOI 10.1109/paine58317.2023.10317966 | 🟡 | ۸۸٫۷٪ زمان کمتر از encrypted |
+| P62 | I. Kennedy, *Fast reconfiguration through difference compression*, FCCM 2003, DOI 10.1109/FPGA.2003.1227263 | 🟡 | تفاوت + فشرده‌سازی |
+| P63 | S. Gören و همکاران، *Enabling difference-based dynamic partial self reconfiguration for large differences*, IDT 2013, DOI 10.1109/idt.2013.6727108 | 🟡 | flow تفاضلی |
+| P64 | J. Vliegen, N. Mentens, I. Verbauwhede, *A single-chip solution for the secure remote configuration of FPGAs using bitstream compression*, ReConFig 2013, DOI 10.1109/reconfig.2013.6732330 | 🟡 | به‌روزرسانی امن فشرده |
+| P65 | S. Mehra, T. Stefanov, N. Mentens, *FPGA-Diff: Differential Bitstream Mechanisms for Efficient Secure Remote Updates of FPGAs*, DSD 2026, DOI 10.23919/dsdcps00089.2026.00046 ([PDF](https://liacs.leidenuniv.nl/~stefanovtp/pdf/DSD_26_Sumiran.pdf)) | 🟡 | تفاوت full bitstream؛ تا ۹۷٪ زمان کمتر (ایده‌ی ۲۲) |
+| P66 | Y. Xiao, A. Hota, D. Park, A. DeHon, *HiPR*, FPL 2022, DOI 10.1109/fpl57034.2022.00022؛ *ExHiPR*, TRETS 2024, DOI 10.1145/3617837 | 🟡 | کامپایل incremental با PR |
+| P67 | L. Guo, P. Maidee, Y. Zhou, C. Lavin و همکاران، *RapidStream 2.0*, TRETS 2023, DOI 10.1145/3593025 | 🟡 | پیاده‌سازی موازی با PR |
+| P68 | M. Rabozzi و همکاران، MILP floorplanning، FCCM 2014، DOI 10.1109/fccm.2014.61؛ relocation-aware، IPDPSW 2015، DOI 10.1109/ipdpsw.2015.52 | 🟡 | floorplan PR |
+| P69 | A. Morales-Villanueva, A. Gordon-Ross, *Partial Region and Bitstream Cost Models*, IPDPSW 2015, DOI 10.1109/ipdpsw.2015.148 | 🟡 | مدل هزینه‌ی ناحیه |
+| P70 | PRFloor (FPGA 2016، DOI 10.1145/2847263.2847270)؛ FLORA (TECS 2019، DOI 10.1145/3358202)؛ DUPRFloor (TCAD 2020، DOI 10.1109/tcad.2020.3022345) | ❌ عنوان | floorplannerهای PR |
+| P71 | M. Nguyen, J. C. Hoe, *Amorphous Dynamic Partial Reconfiguration with Flexible Boundaries*, arXiv 1710.08270 (2017) | 🟡 | ناحیه‌ی غیرمستطیلی (ایده‌ی ۲) |
+| P72 | K. Manev, J. Powell, K. Matas, D. Koch, *byteman*, FPT 2022, DOI 10.1109/icfpt56656.2022.9974549؛ BitMan، DATE 2017 | 🟡 | relocation روی 7-series و US+ (ایده‌ی ۲۷) |
+| P73 | Bozzoli و Sterpone، *COMET* (2018)؛ De Sio و همکاران، *PyXEL*، SMACD 2023، DOI 10.1109/smacd58065.2023.10192116؛ Cao و همکاران، Integration 2026، DOI 10.1016/j.vlsi.2026.102916 | 🟡 | ابزارهای تحلیل حافظه‌ی پیکربندی |
+| P74 | J. A. Clemente و همکاران، *Configuration Mapping Algorithms to Reduce Energy and Time Reconfiguration Overheads*, TVLSI 2013, DOI 10.1109/tvlsi.2013.2271917 | 🟡 | انرژی و زمان |
+| P75 | A. Nafkha, Y. Louët, *Accurate measurement of power consumption overhead during FPGA DPR*, ISWCS 2016, DOI 10.1109/iswcs.2016.7600972 | 🟡 | روش اندازه‌گیری روی برد (S09) |
+| P76 | B. Schmidt, D. Ziener, J. Teich و همکاران، *Optimizing Scrubbing by Netlist Analysis … and Floorplanning*, Integration 2017, DOI 10.1016/j.vlsi.2017.06.012 | ✅ arXiv 1707.08134 | floorplan برای MTTR (ایده‌ی ۲۳) |
+| P77 | M. Mousavi و همکاران، *MTTR reduction of FPGA scrubbing*, MICPRO 2023, DOI 10.1016/j.micpro.2023.104841 | 🟡 | MTTR به‌طور میانگین ۲۵٪ کمتر |
+| P78 | C. Fibich, M. Horauer, R. Obermaisser, *Automated Bitstream-Level Cost-Reliability DSE*, TCAD 2025, DOI 10.1109/tcad.2025.3573225 | 🟡 | Pareto قابلیت اطمینان روی 7-series |
+| P79 | Al-Hyari و همکاران، FPL 2019، DOI 10.1109/fpl.2019.00060؛ Szentimrey و همکاران، TODAES 2020، DOI 10.1145/3373269؛ Pui و همکاران، ICCAD 2017، DOI 10.1109/iccad.2017.8203880؛ Yang و همکاران، TODAES 2025، DOI 10.1145/3773770 | 🟡 | ML برای routability و congestion |
+| P80 | M. Elgammal, K. Murray, V. Betz, *RLPlace*, TCAD 2021, DOI 10.1109/tcad.2021.3109863؛ A. Mirhoseini و همکاران، *Chip placement with deep RL*، arXiv 2004.10746 | 🟡 | RL برای placement |
+| P81 | N. Kapre و همکاران، *InTime*، FPGA 2015، DOI 10.1145/2684746.2689081؛ *Driving Timing Convergence … ML and Cloud*، FCCM 2015، DOI 10.1109/fccm.2015.36 | 🟡 | تنظیم ابزار با ML |
+| P82 | G. Liu و همکاران، *DATuner*، FPGA 2018، DOI 10.1145/3174243.3174978؛ Paletti و همکاران، *Dovado*، 2021، DOI 10.1109/ipdpsw52791.2021.00027؛ AutoDSE، TODAES 2022، DOI 10.1145/3494534 | 🟡 | autotuning و bandit |
+| P83 | L. Li و همکاران، *Hyperband* (arXiv 1603.06560)؛ S. Falkner و همکاران، *BOHB*، ICML 2018 (arXiv 1807.01774)؛ S. Belakaria و همکاران، *MESMO*، NeurIPS 2019 | 🟡 | جست‌وجوی چندسطحی و چندهدفه (ایده‌های ۱۴، ۱۹ و ۲۶) |
+| P84 | H. Wu و همکاران، *ChatEDA*، TCAD 2024، DOI 10.1109/tcad.2024.3383347؛ J. Pan و همکاران، *LLMs for EDA survey*، TODAES 2025، DOI 10.1145/3715324 | 🟡 | LLM برای EDA |
+| P85 | H. Lin و همکاران، *PACT*، arXiv 2608.23602 (2026)؛ S. Gu و همکاران، *LATCH*، arXiv 2610.16625 (2026) | 🟡 | عامل LLM روی DCP خود Vivado (ایده‌ی ۲۸) |
+| P86 | M. Trofin و همکاران، *MLGO*، arXiv 2101.04808 (2021) | 🟡 | ML برای اندازه‌ی کد در LLVM؛ تا ۷٪ |
+| P87 | L. Guo و همکاران، *AutoBridge*، FPGA 2021، DOI 10.1145/3431920.3439289 | 🟡 | floorplan درشت‌دانه در HLS (ایده‌ی ۳۰) |
+| P88 | A. Arora و همکاران، *Koios*، FPL 2021، DOI 10.1109/fpl53798.2021.00068؛ *VTR 9*، TRETS 2025، DOI 10.1145/3734798 | 🟡 | بنچمارک باز (ایده‌ی ۱۷) |
+| P89 | K. Arakadakis و همکاران، *Firmware Over-the-air Programming Techniques for IoT Networks – A Survey*، ACM CSUR 2021، DOI 10.1145/3472292 | 🟡 | delta + فشرده‌سازی در نرم‌افزار |
+| A24 | AMD UG909، *Tandem Configuration and PCIe* ([وب](https://docs.amd.com/r/en-US/ug909-vivado-partial-reconfiguration/Tandem-Configuration-and-PCIe)) | 🟡 وب | مرحله‌ی اول زیر ۱۲۰ ms (ایده‌ی ۲۱) |
+| D9 | Project X-Ray database ([prjxray-db](https://github.com/f4pga/prjxray-db)) | ✅ کد | ۴٬۹۷۴ از ۵٬۴۰۸ آدرس frame سری xc7a50t (۹۲٪) را دارد |
