@@ -182,3 +182,23 @@ def test_pins_usplus_clock_from_pin_function():
         pass
     else:
         raise AssertionError("expected an error when the clock cannot get a clock-capable pin")
+
+
+def test_pins_clock_on_p_side_and_small_package():
+    """S28 pins_far @zu3eg: clk landed on IO_L12N_..._GC_66 (DRC PLIO-9, N-type CCIO),
+    and io_wide (64 data ports) did not fit in the 62 non-CC pins of sbva484."""
+    from cafe import pins
+    io = []
+    for k in range(6):
+        io.append({"pin": f"F{k}", "bank": "66", "cr": "X1Y2", "clock_capable": "1" if k < 2 else "0",
+                   "func": f"IO_L12{'N' if k == 0 else 'P'}_T1U_N11_{'GC_' if k < 2 else ''}66"})
+    for k in range(10):
+        io.append({"pin": f"N{k}", "bank": "65", "cr": "X1Y1", "clock_capable": "1" if k < 4 else "0",
+                   "func": f"IO_L{k}P_T0U_N0_{'GC_' if k < 4 else ''}65"})
+    ports = [{"port": "clk", "direction": "IN", "pin": "", "is_clock": "1"},
+             {"port": "d[0]", "direction": "IN", "pin": "", "is_clock": "0"}]
+    xdc, _ = pins.plan(ports, io, "far")
+    assert "PACKAGE_PIN F1 [get_ports {clk}]" in xdc       # P side in the far bank, not F0 (N side)
+    many = [{"port": f"d[{i}]", "direction": "IN", "pin": "", "is_clock": "0"} for i in range(14)]
+    xdc, _ = pins.plan([ports[0]] + many, io, "scatter")   # 15 ports on 16 pins: data must use CC pins too
+    assert xdc.count("PACKAGE_PIN") == 15

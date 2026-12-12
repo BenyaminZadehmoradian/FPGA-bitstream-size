@@ -31,8 +31,17 @@ def _bus_key(port):
 CC_FUNC = re.compile(r"_(GC|HDGC|MRCC|SRCC|CC)(_|$)")
 
 
+N_SIDE = re.compile(r"_L\d+N_")
+
+
 def is_cc(pin):
     return str(pin.get("clock_capable")) == "1" or bool(CC_FUNC.search(pin.get("func") or ""))
+
+
+def clock_ok(pin):
+    """A single-ended clock must enter on the P side of a clock-capable pair:
+    Vivado DRC PLIO-9 rejects an N-type CCIO (S28 pins_far @zu3eg)."""
+    return is_cc(pin) and not N_SIDE.search(pin.get("func") or "")
 
 
 def load(ports_csv, iopins_csv):
@@ -72,39 +81,43 @@ def plan(ports, pins, mode):
     order = sorted(banks, key=lambda b: (bank_dist(b), b))
     if mode == "far":
         order = order[::-1]
+    # reserve one P-side clock-capable pin per clock input first (far: in the far
+    # banks, otherwise in bank order); data ports then use every other pin,
+    # non-clock-capable pins first (a small package such as zu3eg sbva484 has
+    # fewer non-CC pins than io_wide has ports)
+    bank_seq = order if mode != "scatter" else sorted(banks)
+    cand = [p for b in bank_seq for p in banks[b] if clock_ok(p)]
+    if len(cand) < len(clocks):
+        raise ValueError(f"no free clock-capable pin for {len(clocks) - len(cand)} clock input(s)")
+    reserved = {p["pin"] for p in cand[:len(clocks)]}
     chosen = {}
-    used_pins = set()
+    used_pins = set(reserved)
+
+    def free(b):
+        return sorted((p for p in banks[b] if p["pin"] not in reserved), key=lambda p: is_cc(p))
+
     if mode == "scatter":
-        pools = [[p for p in banks[b] if not is_cc(p)] for b in sorted(banks)]
-        i = 0
-        for port in data:
-            for _ in range(len(pools)):
+        base = [free(b) for b in sorted(banks)]
+        todo = list(data)
+        for phase in (False, True):          # non-CC pins round-robin first, then CC pins
+            pools = [[p for p in pl if is_cc(p) == phase] for pl in base]
+            i = 0
+            while todo and any(pools):
                 pool = pools[i % len(pools)]
                 i += 1
                 if pool:
                     pin = pool.pop(0)
-                    chosen[port["port"]] = pin
+                    chosen[todo.pop(0)["port"]] = pin
                     used_pins.add(pin["pin"])
-                    break
     else:
-        pool = []
-        for b in order:
-            pool += [p for p in banks[b] if not is_cc(p)]
+        pool = [p for b in order for p in free(b) if not is_cc(p)] + [p for b in order for p in free(b) if is_cc(p)]
         for port, pin in zip(data, pool):
             chosen[port["port"]] = pin
             used_pins.add(pin["pin"])
     if len(chosen) < len(data):
         raise ValueError(f"not enough package pins for {len(data)} ports")
-    # clocks: a clock-capable pin, preferably in a bank already used
-    first_banks = [pin["bank"] for pin in chosen.values()] or order
-    cc = [p for b in list(dict.fromkeys(first_banks)) + order for p in banks.get(b, [])
-          if is_cc(p) and p["pin"] not in used_pins]
-    if len(cc) < len(clocks):
-        # an unplaceable clock input fails place_design later (S28 io_wide@zu3eg); fail here instead
-        raise ValueError(f"no free clock-capable pin for {len(clocks) - len(cc)} clock input(s)")
-    for port, pin in zip(clocks, cc):
+    for port, pin in zip(clocks, cand):
         chosen[port["port"]] = pin
-        used_pins.add(pin["pin"])
     lines = [f"# synthetic pin plan '{mode}' (cafe.pins) - evaluation only, not a board pinout"]
     for port in sorted(chosen, key=_bus_key):
         lines.append(f"set_property PACKAGE_PIN {chosen[port]['pin']} [get_ports {{{port}}}]")
