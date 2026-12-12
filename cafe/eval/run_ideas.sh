@@ -13,12 +13,13 @@
 #   H  S33  idea 11: revision pairs (frames that differ)                                 ~6 h
 #   I  S34  idea 12: DFX region shapes                                                   ~3 h
 #   J  S32  idea 18: cafe::optimize inside Vivado on 3 pairs                             ~1.5 h
+#   K  S37  configuration in simulation: SIM_CONFIGE2 in xsim on S30 files (needs A)     ~1-3 h
 #   Z  reports into results/ (no Vivado)
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 if ! command -v vivado >/dev/null && [ -n "${VIVADO_SETTINGS:-}" ]; then set +u; source "$VIVADO_SETTINGS"; set -u; fi
 PY=${PYTHON:-python3}; J=${JOBS:-6}; E=cafe/eval/evaluate.py; I=cafe/eval/ideas.py
-STAGES=${STAGES:-"A B C D E F G H I J Z"}
+STAGES=${STAGES:-"A K B C D E F G H I J Z"}
 want() { [[ " $STAGES " == *" $1 "* ]]; }
 need_vivado() { command -v vivado >/dev/null || { echo "vivado not found: set VIVADO_SETTINGS=/path/to/settings64.sh"; exit 1; }; }
 SIX="pico4@a100t sha4@a200t aes2@zu3eg dsp@a100t bram@a200t logic_s@zu3eg"
@@ -28,6 +29,9 @@ if want A; then need_vivado; echo "== A (S30): $(date)"
   $PY experiments/run.py run S30 -j $J
   $PY experiments/run.py publish S30
   $PY -I experiments/analysis/repack_study.py --dies work/S30 results/S30_config_memory_dies
+fi
+if want K; then need_vivado; echo "== K (S37 SIM_CONFIGE2): $(date)"
+  $PY -I experiments/analysis/simcfg_study.py work/S30 work/S37 results/S37_config_sim
 fi
 if want B; then need_vivado; echo "== B (ideas 1, 2, 4): $(date)"; $PY $I hooks -j $J --src eval2; fi
 if want C; then need_vivado; echo "== C (idea 14): $(date)"; $PY $I reps -j $J -n 3 --src eval2 --only $SIX; fi

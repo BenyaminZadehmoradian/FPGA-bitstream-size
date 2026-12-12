@@ -221,5 +221,11 @@ DS925 هم رسید ✅. فهرست منابع برای این مرحله کام
 | P87 | L. Guo و همکاران، *AutoBridge*، FPGA 2021، DOI 10.1145/3431920.3439289 | 🟡 | floorplan درشت‌دانه در HLS (ایده‌ی ۳۰) |
 | P88 | A. Arora و همکاران، *Koios*، FPL 2021، DOI 10.1109/fpl53798.2021.00068؛ *VTR 9*، TRETS 2025، DOI 10.1145/3734798 | 🟡 | بنچمارک باز (ایده‌ی ۱۷) |
 | P89 | K. Arakadakis و همکاران، *Firmware Over-the-air Programming Techniques for IoT Networks – A Survey*، ACM CSUR 2021، DOI 10.1145/3472292 | 🟡 | delta + فشرده‌سازی در نرم‌افزار |
+| P90 | *Cycle-accurate configuration layer model for Xilinx Virtex FPGAs*، RADECS 2011، DOI 10.1109/radecs.2011.6131394 | 🟡 | شبیه‌سازی منطقی لایه‌ی کانفیگ؛ بدون توان |
+| P91 | X. Tang و همکاران، *FPGA-SPICE*، TVLSI 2018، DOI 10.1109/tvlsi.2018.2883923 | 🟡 | SPICE برای معماری آکادمیک؛ نه دای AMD |
+| P92 | *Time models of dynamic and static reconfiguration in FPGAs*، ELEKTRO 2014، DOI 10.1109/elektro.2014.6848936 | 🟡 | مدل زمان از پارامتر دیوایس و طول فایل |
+| P93 | *Dynamic Partial Reconfiguration Profitability for Real-Time Systems*، IEEE LES 2020، DOI 10.1109/les.2020.3004302 | 🟡 | کران بدترین‌حالت زمان DPR |
+| P94 | *Energy Efficiency Evaluation of DPR in FPGAs*، Energies 2018، DOI 10.3390/en11040739 | 🟡 | انرژی DPR روی ZedBoard (اندازه‌گیری) |
+| A25 | AMD UG900، *SelectMAP Simulation* (`SIM_CONFIGE2/E3`) ([وب](https://docs.amd.com/r/2025.2-English/ug900-vivado-logic-simulation/SelectMAP-Simulation)) | ✅ وب | مدل رسمی موتور کانفیگ؛ CRC، IDCODE، DONE؛ بدون توان و بدون ذخیره‌ی داده |
 | A24 | AMD UG909، *Tandem Configuration and PCIe* ([وب](https://docs.amd.com/r/en-US/ug909-vivado-partial-reconfiguration/Tandem-Configuration-and-PCIe)) | 🟡 وب | مرحله‌ی اول زیر ۱۲۰ ms (ایده‌ی ۲۱) |
 | D9 | Project X-Ray database ([prjxray-db](https://github.com/f4pga/prjxray-db)) | ✅ کد | ۴٬۹۷۴ از ۵٬۴۰۸ آدرس frame سری xc7a50t (۹۲٪) را دارد |
